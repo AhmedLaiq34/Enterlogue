@@ -54,7 +54,7 @@ The plan recommended these. The owner approved D1 to D5 by name; these stood.
 | 27 | Merge | CSV export of all public tables to `.local/backups/`, because `pg_dump` is missing | Some copy before the merge | Install the PostgreSQL client tools |
 | 28 | Merge | Migration 009 not applied to the shared database at merge time. Applied on 3 December at the owner's instruction | It drops a column; the owner's data | Restore from the export |
 | 29 | Close | Removed 10 worktrees and 34 merged local branches; kept remote branches | Local ones are recoverable from the saved list; remote deletion is outward-facing | `.local/backups/deleted-branches-20261203.txt` |
-| 30 | Close | Dropped seven leftover test databases; kept `qwiklog_base` and `qwiklog_smoke` | The two kept ones are from earlier evaluation work, not Phase 1 | Drop them if no longer needed |
+| 30 | Close | Dropped seven leftover test databases; kept `enterlogue_base` and `enterlogue_smoke` | The two kept ones are from earlier evaluation work, not Phase 1 | Drop them if no longer needed |
 | 31 | Close | Moved the plan, log, findings and ADR 002 into `docs/Phase 1 Docs/` and updated two code comments | The owner asked for a folder like Phase 0's, which holds ADR 001 | Move back |
 | 32 | Close | The zero-credit rule applies to each line, not only to a return whose credit is zero in all, and is checked in Python, not the database | Any zero line books that line as a loss; no new migration | `posting/returns.py`; a stricter trigger would be migration 010 |
 

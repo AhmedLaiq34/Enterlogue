@@ -1,7 +1,7 @@
-"""How well the product's number reader (qwiklog/capture/numbers.py) reads amounts. Research only.
+"""How well the product's number reader (enterlogue/capture/numbers.py) reads amounts. Research only.
 
     set -a; . ./.env; set +a
-    PYTHONPATH=services/api:. QWIKLOG_BUDGET=research .venv/bin/python -m research.number_reader_eval
+    PYTHONPATH=services/api:. ENTERLOGUE_BUDGET=research .venv/bin/python -m research.number_reader_eval
 
 Phrases are batched ten to a call, then the hardest are read one at a time, as most entries send
 one phrase (skip that with --no-singles). number-reader-eval-2026-12-01.jsonl is the same run made
@@ -11,9 +11,9 @@ import json
 import sys
 import time
 
-from qwiklog.ai import gateway
-from qwiklog.capture import numbers
-from qwiklog.errors import Problem
+from enterlogue.ai import gateway
+from enterlogue.capture import numbers
+from enterlogue.errors import Problem
 from research import number_words as n
 from research.number_words_list import OTHER
 

@@ -12,8 +12,8 @@ import psycopg
 from psycopg import errors
 import pytest
 
-from qwiklog.platform.db import session
-from qwiklog.platform.manage import create_shop, seed
+from enterlogue.platform.db import session
+from enterlogue.platform.manage import create_shop, seed
 
 
 @pytest.fixture
@@ -22,8 +22,8 @@ def new_shop(disposable_database, monkeypatch):
     a purchase of 4 sugar (net 400, 100 owed to Noor) and a sale of 2 milk (300, 100 owed by Aslam)."""
     def create():
         token, shop_id, actor = uuid4().hex, uuid4(), uuid4()
-        monkeypatch.setenv("QWIKLOG_DEMO_TOKEN", token)
-        with psycopg.connect(os.environ["QWIKLOG_MIGRATOR_DSN"]) as conn:
+        monkeypatch.setenv("ENTERLOGUE_DEMO_TOKEN", token)
+        with psycopg.connect(os.environ["ENTERLOGUE_MIGRATOR_DSN"]) as conn:
             seed(conn, shop_id, actor, "Ledger constraint test")
         with session(token) as (conn, _, _):
             conn.execute("""INSERT INTO products (shop_id, name, unit, sale_price_paisa)
@@ -636,7 +636,7 @@ def test_reversal_and_replacement_in_one_transaction(shop):
 # ---- who may write, which shop, and the isolation level --------------------------------------------------
 
 def writer_connection(shop, token):
-    conn = psycopg.connect(os.environ["QWIKLOG_WRITER_DSN"])
+    conn = psycopg.connect(os.environ["ENTERLOGUE_WRITER_DSN"])
     conn.execute("SELECT set_config('app.shop_id', %s, true), set_config('app.token_hash', %s, true)",
                  (str(shop.id), sha256(token.encode()).hexdigest()))
     return conn
@@ -644,7 +644,7 @@ def writer_connection(shop, token):
 
 def test_a_viewers_credential_cannot_post(shop):
     viewer, token = uuid4(), uuid4().hex
-    with psycopg.connect(os.environ["QWIKLOG_MIGRATOR_DSN"]) as conn:
+    with psycopg.connect(os.environ["ENTERLOGUE_MIGRATOR_DSN"]) as conn:
         conn.execute("INSERT INTO shop_actors VALUES (%s, %s, 'viewer')", (shop.id, viewer))
         conn.execute("INSERT INTO shop_credentials (token_hash, shop_id, actor_id) VALUES (%s, %s, %s)",
                      (sha256(token.encode()).hexdigest(), shop.id, viewer))
@@ -661,7 +661,7 @@ def test_posting_under_repeatable_read_is_refused_for_every_kind(shop, kind):
     before = snapshot(shop)
     draft = uuid4()
     with pytest.raises(errors.ActiveSqlTransaction):
-        with psycopg.connect(os.environ["QWIKLOG_WRITER_DSN"]) as conn:
+        with psycopg.connect(os.environ["ENTERLOGUE_WRITER_DSN"]) as conn:
             conn.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ")
             conn.execute("SELECT set_config('app.shop_id', %s, true), set_config('app.token_hash', %s, true)",
                          (str(shop.id), sha256(shop.token.encode()).hexdigest()))
@@ -696,8 +696,8 @@ def test_the_reader_and_other_shops_cannot_call_the_new_functions(shop, new_shop
 
 def test_seeding_opens_the_shop_once_and_creating_a_shop_posts_nothing(disposable_database, monkeypatch):
     token, shop_id, actor = uuid4().hex, uuid4(), uuid4()
-    monkeypatch.setenv("QWIKLOG_DEMO_TOKEN", token)
-    with psycopg.connect(os.environ["QWIKLOG_MIGRATOR_DSN"]) as conn:
+    monkeypatch.setenv("ENTERLOGUE_DEMO_TOKEN", token)
+    with psycopg.connect(os.environ["ENTERLOGUE_MIGRATOR_DSN"]) as conn:
         seed(conn, shop_id, actor, "Seeded")
         seed(conn, shop_id, actor, "Seeded")
         created, _ = create_shop(conn, "Empty")
@@ -705,5 +705,5 @@ def test_seeding_opens_the_shop_once_and_creating_a_shop_posts_nothing(disposabl
         events = conn.execute("SELECT kind, total_paisa, actor_id, payload_hash FROM ledger_events").fetchall()
         assert events == [{"kind": "opening", "total_paisa": 100000, "actor_id": actor,
                            "payload_hash": "migration-009"}]
-    with psycopg.connect(os.environ["QWIKLOG_MIGRATOR_DSN"]) as conn:
+    with psycopg.connect(os.environ["ENTERLOGUE_MIGRATOR_DSN"]) as conn:
         assert conn.execute("SELECT count(*) FROM ledger_events WHERE shop_id = %s", (created,)).fetchone()[0] == 0

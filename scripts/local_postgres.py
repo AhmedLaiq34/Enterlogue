@@ -35,9 +35,9 @@ def main():
             subprocess.run(control + ["stop", "-m", "fast"], check=True)
             return
         password = os.environ["POSTGRES_PASSWORD"]
-        port = int(os.environ.get("QWIKLOG_DB_PORT", "55432"))
+        port = int(os.environ.get("ENTERLOGUE_DB_PORT", "55432"))
         if not 1 <= port <= 65535:
-            raise SystemExit("QWIKLOG_DB_PORT must be a TCP port.")
+            raise SystemExit("ENTERLOGUE_DB_PORT must be a TCP port.")
         if not (data / "PG_VERSION").exists():
             with tempfile.NamedTemporaryFile(mode="w", dir=storage) as secret:
                 secret.write(password + "\n")
@@ -52,8 +52,8 @@ def main():
                              dbname="postgres", autocommit=True) as conn:
             if Path(conn.execute("SHOW data_directory").fetchone()[0]).resolve() != data.resolve():
                 raise SystemExit("Configured port is serving a different database cluster.")
-            if not conn.execute("SELECT 1 FROM pg_database WHERE datname='qwiklog'").fetchone():
-                conn.execute("CREATE DATABASE qwiklog")
+            if not conn.execute("SELECT 1 FROM pg_database WHERE datname='enterlogue'").fetchone():
+                conn.execute("CREATE DATABASE enterlogue")
         print(f"PostgreSQL is ready on 127.0.0.1:{port}. Data lives in {data}.")
 
 

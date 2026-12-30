@@ -1,7 +1,7 @@
 """Whole sentences through the product's capture code with the live model: what reaches the card.
 
     set -a; . ./.env; set +a
-    PYTHONPATH=services/api:. QWIKLOG_BUDGET=research .venv/bin/python -m research.number_pipeline_live
+    PYTHONPATH=services/api:. ENTERLOGUE_BUDGET=research .venv/bin/python -m research.number_pipeline_live
 """
 import json
 import sqlite3
@@ -9,9 +9,9 @@ import time
 from uuid import uuid4
 
 from evals import run
-from qwiklog import capture
-from qwiklog.ai import gateway
-from qwiklog.errors import Problem
+from enterlogue import capture
+from enterlogue.ai import gateway
+from enterlogue.errors import Problem
 from research import number_words as n
 
 OUT = n.OUT.with_name("number-pipeline-live-2026-12-01.jsonl")

@@ -1,14 +1,14 @@
 """Six spoken prices through the real entry prompt and the product's checks. Research only.
 
     set -a; . ./.env; set +a
-    PYTHONPATH=services/api:. QWIKLOG_BUDGET=research .venv/bin/python -m research.number_words_product
+    PYTHONPATH=services/api:. ENTERLOGUE_BUDGET=research .venv/bin/python -m research.number_words_product
 """
 import json
 import time
-from qwiklog import capture
-from qwiklog.ai import gateway
-from qwiklog.capture import provider
-from qwiklog.errors import Problem
+from enterlogue import capture
+from enterlogue.ai import gateway
+from enterlogue.capture import provider
+from enterlogue.errors import Problem
 from evals import run
 
 catalog = run.catalog("dev-1")

@@ -15,8 +15,8 @@ import psycopg
 import pytest
 from httpx import ASGITransport, AsyncClient
 
-from qwiklog.main import app
-from qwiklog.platform.manage import create_shop
+from enterlogue.main import app
+from enterlogue.platform.manage import create_shop
 from tests.groq_stub import stub_groq
 from tests.ask.scripted import aslam_balance, script
 
@@ -29,7 +29,7 @@ SOURCE = {"purchase": "khareedi", "sale": "becha"}
 @pytest.fixture
 async def shop(disposable_database):
     """A shop with nothing in it: no opening cash, no stock, no debts. The PKR 2,000 is opened through the API."""
-    with psycopg.connect(os.environ["QWIKLOG_MIGRATOR_DSN"]) as conn:
+    with psycopg.connect(os.environ["ENTERLOGUE_MIGRATOR_DSN"]) as conn:
         _, token = create_shop(conn, "Phase 1 acceptance")
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test",
                            headers={"Authorization": f"Bearer {token}"}) as client:

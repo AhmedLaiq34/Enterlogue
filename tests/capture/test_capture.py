@@ -1,9 +1,9 @@
 import pytest
 
 from evals.run import exact_search
-from qwiklog import capture
-from qwiklog.ai import gateway
-from qwiklog.errors import Problem
+from enterlogue import capture
+from enterlogue.ai import gateway
+from enterlogue.errors import Problem
 from tests.capture.stub import fact, line, reading, run
 
 
@@ -72,7 +72,7 @@ def test_voice_stays_off_until_enabled_and_another_providers_key_changes_nothing
     (bytes(capture.MAX_AUDIO_BYTES + 1), "audio/webm", 413),
 ], ids=["empty", "unsupported type", "oversize"])
 def test_invalid_audio_precedes_provider_request(monkeypatch, data, mime, status):
-    monkeypatch.setenv("QWIKLOG_TRANSCRIPTION_MODE", "openai")
+    monkeypatch.setenv("ENTERLOGUE_TRANSCRIPTION_MODE", "openai")
     monkeypatch.setattr(gateway, "completion", lambda *_a, **_k: pytest.fail("unexpected call"))
     with pytest.raises(Problem) as raised:
         capture.transcribe(data, mime)
@@ -80,7 +80,7 @@ def test_invalid_audio_precedes_provider_request(monkeypatch, data, mime, status
 
 
 def test_an_old_paid_speech_setting_fails_closed(monkeypatch):
-    monkeypatch.setenv("QWIKLOG_TRANSCRIPTION_MODE", "openai")
+    monkeypatch.setenv("ENTERLOGUE_TRANSCRIPTION_MODE", "openai")
     with pytest.raises(Problem) as audio:
         capture.transcribe(b"audio", "audio/webm")
     assert audio.value.status == 503

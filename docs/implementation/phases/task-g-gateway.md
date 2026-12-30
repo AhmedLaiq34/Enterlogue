@@ -4,7 +4,7 @@
 
 **For:** Stream B (language and AI). **Written:** 5 December 2026, from the approved build plan (section 10, Task G; section 3; section 4; section 18) and the code. This plan details the build plan. It does not change it. Where the code and the build plan disagree, the section "Found on the code" says so, and the section "Questions for the owner" asks.
 
-**In plain words.** Today every model call in the product uses one model, and each call is one system message plus one user message. Ask needs more. It needs a different model for each job, a chat with several messages, and a model that can call tools. Think of Aslam's shop. The owner asks "Aslam se abhi kitne paise lene hain?" Ask must first call a tool to find Aslam, then a tool to read his balance, then a tool to say "finish". Each of those is one call to the model, and each call must be counted against the shop's daily allowance and written into the audit record. G2 lets each job pick its own model (`QWIKLOG_GROQ_MODEL_REVIEW`, `QWIKLOG_GROQ_MODEL_ASK_STEP` and so on). G3 teaches the gateway to send a chat and to receive a tool call. G4 adds the two Ask jobs (`ask_step` and `ask_reply`) with their own reply limits, and records every Ask step in PostgreSQL. Entry keeps working exactly as before at every step.
+**In plain words.** Today every model call in the product uses one model, and each call is one system message plus one user message. Ask needs more. It needs a different model for each job, a chat with several messages, and a model that can call tools. Think of Aslam's shop. The owner asks "Aslam se abhi kitne paise lene hain?" Ask must first call a tool to find Aslam, then a tool to read his balance, then a tool to say "finish". Each of those is one call to the model, and each call must be counted against the shop's daily allowance and written into the audit record. G2 lets each job pick its own model (`ENTERLOGUE_GROQ_MODEL_REVIEW`, `ENTERLOGUE_GROQ_MODEL_ASK_STEP` and so on). G3 teaches the gateway to send a chat and to receive a tool call. G4 adds the two Ask jobs (`ask_step` and `ask_reply`) with their own reply limits, and records every Ask step in PostgreSQL. Entry keeps working exactly as before at every step.
 
 ## 0. Ground rules
 
@@ -22,11 +22,11 @@ How to run tests: `make -C ops test` for everything. For one file: `set -a && . 
 
 ## 1. What G1 left us (read from `fix/qwen-json-mode`)
 
-Facts that G2 to G4 build on. Line numbers are those of `services/api/qwiklog/ai/gateway.py` on that branch.
+Facts that G2 to G4 build on. Line numbers are those of `services/api/enterlogue/ai/gateway.py` on that branch.
 
 | Fact | Where |
 | --- | --- |
-| One model for everything: `model_name()` reads `QWIKLOG_GROQ_MODEL`, default `qwen/qwen3.8-27b` | lines 136 to 137 |
+| One model for everything: `model_name()` reads `ENTERLOGUE_GROQ_MODEL`, default `qwen/qwen3.8-27b` | lines 136 to 137 |
 | `MODELS` (allowed models), `ROLES`, `REASONING_ROOM`, `OUTPUT_CEILINGS` (Qwen only: 1,000 output tokens a minute) | lines 27 to 40 |
 | `completion(role, instruction, text, response_format, output_tokens, *, check=None)` builds exactly one system and one user message. For Qwen with a `json_schema` it switches to JSON-object mode, adds one re-ask on a refused or wrong-shaped reply. gpt-oss never re-asks | lines 310 to 334 |
 | `_attempt` sends the request, reserves quota before the network call, records `tokens` and `latency_ms`, and accepts only `finish_reason == "stop"` | lines 337 to 450 |
@@ -44,14 +44,14 @@ Also found: `e1c2b10` on the same branch already limits the review's labels to t
 Existing callers keep working. `completion` and `structured` keep their signatures and results. The new, general function is `chat`.
 
 ```python
-# qwiklog/ai/gateway.py  (names and types the code must have after G4)
+# enterlogue/ai/gateway.py  (names and types the code must have after G4)
 
 ROLES = {"entry", "numbers", "review", "question", "research", "clarify", "ask_step", "ask_reply"}
-ROLE_MODEL_ENV = {role: "QWIKLOG_GROQ_MODEL_" + role.upper() for role in ROLES}
+ROLE_MODEL_ENV = {role: "ENTERLOGUE_GROQ_MODEL_" + role.upper() for role in ROLES}
 ROLE_DEFAULT: dict[str, str] = {}   # G2 creates it empty; G4a fills ask_step and ask_reply with "openai/gpt-oss-20b" (the gate may change them)
 
 def model_name(role: str | None = None) -> str:
-    """The role's setting; else the role's own default (ROLE_DEFAULT); else QWIKLOG_GROQ_MODEL; else DEFAULT_MODEL.
+    """The role's setting; else the role's own default (ROLE_DEFAULT); else ENTERLOGUE_GROQ_MODEL; else DEFAULT_MODEL.
     role None means the global default (research code and tests that name no role)."""
 def model_settings(role: str | None = None) -> tuple[str, str]:        # (model, key); 503 if model not in MODELS
 def output_cap(role: str, text: str, model: str, lines: int = 1) -> int  # unchanged signature; knows every role
@@ -81,18 +81,18 @@ How existing callers keep working:
 
 ### Role table
 
-"Charge" is the allowance a call counts against. It does not change: `product` (the shop's daily allowance and the person's per-minute rate) unless `QWIKLOG_BUDGET=research`, and the `research` role always counts as research. Every model's own account limits (requests and tokens a minute and a day, output tokens a minute for Qwen) are counted per model, as today.
+"Charge" is the allowance a call counts against. It does not change: `product` (the shop's daily allowance and the person's per-minute rate) unless `ENTERLOGUE_BUDGET=research`, and the `research` role always counts as research. Every model's own account limits (requests and tokens a minute and a day, output tokens a minute for Qwen) are counted per model, as today.
 
 | Role | Env var | Default model | Reply cap (output tokens) | Charge | Built in |
 | --- | --- | --- | --- | --- | --- |
-| `entry` | `QWIKLOG_GROQ_MODEL_ENTRY` | `QWIKLOG_GROQ_MODEL`, else `qwen/qwen3.8-27b` | `250 + room + len(text) + 80 * items`, at most 1,000 (unchanged) | shop | G2 |
-| `numbers` | `QWIKLOG_GROQ_MODEL_NUMBERS` | same | caller's size `40 + 30 * phrases`, plus 350 room on gpt-oss (unchanged) | shop | G2 |
-| `review` | `QWIKLOG_GROQ_MODEL_REVIEW` | same | `min(1000, 120 + 70 * lines + room)` (unchanged) | shop | G2 |
-| `question` | `QWIKLOG_GROQ_MODEL_QUESTION` | same | `120 + room` (unchanged). Removed with today's Ask in task 4.10 | shop | G2 |
-| `research` | `QWIKLOG_GROQ_MODEL_RESEARCH` | same | the caller's cap | research | G2 |
-| `clarify` | `QWIKLOG_GROQ_MODEL_CLARIFY` | same | `120 + room` (a short choice among offered labels) | shop | G2 |
-| `ask_step` | `QWIKLOG_GROQ_MODEL_ASK_STEP` | `openai/gpt-oss-20b` (owner, 4 Dec; provisional until the gate) | 700 on gpt-oss (350 + 350 room), 350 on Qwen | shop | G4 |
-| `ask_reply` | `QWIKLOG_GROQ_MODEL_ASK_REPLY` | `openai/gpt-oss-20b` (provisional; the gate chooses) | 400 on gpt-oss (120 + 280 room), 120 on Qwen | shop | G4 |
+| `entry` | `ENTERLOGUE_GROQ_MODEL_ENTRY` | `ENTERLOGUE_GROQ_MODEL`, else `qwen/qwen3.8-27b` | `250 + room + len(text) + 80 * items`, at most 1,000 (unchanged) | shop | G2 |
+| `numbers` | `ENTERLOGUE_GROQ_MODEL_NUMBERS` | same | caller's size `40 + 30 * phrases`, plus 350 room on gpt-oss (unchanged) | shop | G2 |
+| `review` | `ENTERLOGUE_GROQ_MODEL_REVIEW` | same | `min(1000, 120 + 70 * lines + room)` (unchanged) | shop | G2 |
+| `question` | `ENTERLOGUE_GROQ_MODEL_QUESTION` | same | `120 + room` (unchanged). Removed with today's Ask in task 4.10 | shop | G2 |
+| `research` | `ENTERLOGUE_GROQ_MODEL_RESEARCH` | same | the caller's cap | research | G2 |
+| `clarify` | `ENTERLOGUE_GROQ_MODEL_CLARIFY` | same | `120 + room` (a short choice among offered labels) | shop | G2 |
+| `ask_step` | `ENTERLOGUE_GROQ_MODEL_ASK_STEP` | `openai/gpt-oss-20b` (owner, 4 Dec; provisional until the gate) | 700 on gpt-oss (350 + 350 room), 350 on Qwen | shop | G4 |
+| `ask_reply` | `ENTERLOGUE_GROQ_MODEL_ASK_REPLY` | `openai/gpt-oss-20b` (provisional; the gate chooses) | 400 on gpt-oss (120 + 280 room), 120 on Qwen | shop | G4 |
 
 "Room" is `REASONING_ROOM[role]` when the model is a gpt-oss model, and 0 otherwise (the existing rule). New `REASONING_ROOM` entries: `clarify: 280`, `ask_step: 350`, `ask_reply: 280`.
 
@@ -108,21 +108,21 @@ Every model a setting names must be in `MODELS`. A role setting naming another m
 
 | File | Change |
 | --- | --- |
-| `services/api/qwiklog/ai/gateway.py` | Add `clarify` to `ROLES` and `REASONING_ROOM`; add `ROLE_MODEL_ENV` and an empty `ROLE_DEFAULT` (Phase 3 steps A5 and A6 need only G2; G4a fills it); add `openai/gpt-oss-safeguard-20b` to `MODELS`; `model_name(role=None)`, `model_settings(role=None)`; `_attempt` and `completion` resolve the model from the role; `output_cap` handles `clarify`; `prompt_version` in the gateway event also hashes the model (see section 6, item 6); `structured` passes the role's model to `output_cap` |
-| `services/api/qwiklog/capture/review.py` | `gateway.model_name()` becomes `gateway.model_name("review")` (one line, in `check`) |
-| `services/api/qwiklog/capture/graph.py` | The 4-item limit (`MAX_ITEMS`, line 66) applies when the entry or the review model has an output ceiling: `gateway.model_name("entry") in gateway.OUTPUT_CEILINGS or gateway.model_name("review") in gateway.OUTPUT_CEILINGS`. Same behaviour when nothing is set |
-| `README.md` (the settings table), `.env.example` | Add the six `QWIKLOG_GROQ_MODEL_<ROLE>` settings with "unset means `QWIKLOG_GROQ_MODEL`" |
+| `services/api/enterlogue/ai/gateway.py` | Add `clarify` to `ROLES` and `REASONING_ROOM`; add `ROLE_MODEL_ENV` and an empty `ROLE_DEFAULT` (Phase 3 steps A5 and A6 need only G2; G4a fills it); add `openai/gpt-oss-safeguard-20b` to `MODELS`; `model_name(role=None)`, `model_settings(role=None)`; `_attempt` and `completion` resolve the model from the role; `output_cap` handles `clarify`; `prompt_version` in the gateway event also hashes the model (see section 6, item 6); `structured` passes the role's model to `output_cap` |
+| `services/api/enterlogue/capture/review.py` | `gateway.model_name()` becomes `gateway.model_name("review")` (one line, in `check`) |
+| `services/api/enterlogue/capture/graph.py` | The 4-item limit (`MAX_ITEMS`, line 66) applies when the entry or the review model has an output ceiling: `gateway.model_name("entry") in gateway.OUTPUT_CEILINGS or gateway.model_name("review") in gateway.OUTPUT_CEILINGS`. Same behaviour when nothing is set |
+| `README.md` (the settings table), `.env.example` | Add the six `ENTERLOGUE_GROQ_MODEL_<ROLE>` settings with "unset means `ENTERLOGUE_GROQ_MODEL`" |
 | `docs/decisions/` | No new file. G exit asks ADR 004 part 2 or ADR 006 to record the defaults: do that in ADR 006 amendment part 2 (role defaults), written after G4a. Part 1 (tools and labels) is separate and comes first |
 
-**Contract.** See section 2. One more rule: `QWIKLOG_GROQ_MODEL_RESEARCH` unset keeps research on `QWIKLOG_GROQ_MODEL`. `research/generation.py` still calls `gateway.model_settings()` with no role, which is the global model. **Do not set `QWIKLOG_GROQ_MODEL_RESEARCH` while the frozen research experiment runs.** Research runs for the Ask study (Phase 4 step 4 uses role `research`) may set it: the ban is lifted for those runs only. (Question 5.)
+**Contract.** See section 2. One more rule: `ENTERLOGUE_GROQ_MODEL_RESEARCH` unset keeps research on `ENTERLOGUE_GROQ_MODEL`. `research/generation.py` still calls `gateway.model_settings()` with no role, which is the global model. **Do not set `ENTERLOGUE_GROQ_MODEL_RESEARCH` while the frozen research experiment runs.** Research runs for the Ask study (Phase 4 step 4 uses role `research`) may set it: the ban is lifted for those runs only. (Question 5.)
 
 **Tests** (`tests/ai/test_gateway_roles.py`, new; offline)
 
 | Test | Asserts |
 | --- | --- |
-| `test_each_role_resolves_its_own_model` | For each of the six roles, setting its variable gives that model in the request body; unset gives `QWIKLOG_GROQ_MODEL`; both unset gives Qwen |
+| `test_each_role_resolves_its_own_model` | For each of the six roles, setting its variable gives that model in the request body; unset gives `ENTERLOGUE_GROQ_MODEL`; both unset gives Qwen |
 | `test_unknown_role_fails` | `chat("nope", ...)` and `completion("nope", ...)` raise `ValueError` before any network call |
-| `test_model_outside_the_list_is_refused` | `QWIKLOG_GROQ_MODEL_REVIEW=llama-3.3-70b-versatile` gives a 503 `Problem`, no network call |
+| `test_model_outside_the_list_is_refused` | `ENTERLOGUE_GROQ_MODEL_REVIEW=llama-3.3-70b-versatile` gives a 503 `Problem`, no network call |
 | `test_quota_and_audit_unchanged_for_entry` | The same entry call before and after G2 writes the same `calls` row (model, tokens, output, charge) and the same `model.request` and `model.result` fields, except `prompt_version` (which now includes the model) |
 | `test_roles_on_different_models_count_separately` | Entry on Qwen and review on `gpt-oss-120b` in one graph run: two `calls` rows with two models; the Qwen per-minute output limit does not count the gpt-oss call |
 | `test_output_cap_per_role_model` | `output_cap` for `clarify` is `120 + 280` on gpt-oss and `120` on Qwen; existing caps unchanged (the existing `test_each_model_gets_its_own_reply_limit` still passes) |
@@ -141,7 +141,7 @@ Every model a setting names must be in `MODELS`. A role setting naming another m
 
 | File | Change |
 | --- | --- |
-| `services/api/qwiklog/ai/gateway.py` | `chat()` (section 2). `_attempt` is split into `_send(role, messages, output_tokens, response_format, tools)` plus the existing handling. For tools: `request["tools"]`, `request["tool_choice"] = "required"`, no `response_format`, `reasoning_effort: "low"` on gpt-oss as today; accept `finish_reason` `tool_calls` or `stop`; `message.content` may be null; an `InvalidReply` is not turned into a 502 |
+| `services/api/enterlogue/ai/gateway.py` | `chat()` (section 2). `_attempt` is split into `_send(role, messages, output_tokens, response_format, tools)` plus the existing handling. For tools: `request["tools"]`, `request["tool_choice"] = "required"`, no `response_format`, `reasoning_effort: "low"` on gpt-oss as today; accept `finish_reason` `tool_calls` or `stop`; `message.content` may be null; an `InvalidReply` is not turned into a 502 |
 | `tests/groq_stub.py` | `role_of(request)` returns `"ask_step"` when the request has `tools` and no `response_format`, and `"json_object"`-mode requests keep their role from the caller; add `tool_response(name, arguments, *, tokens=3616)` which builds Groq's reply shape (`finish_reason: "tool_calls"`, no `content`) |
 | `tests/ai/test_gateway_tools.py` | new |
 
@@ -178,19 +178,19 @@ Every model a setting names must be in `MODELS`. A role setting naming another m
 
 | File | Change |
 | --- | --- |
-| `services/api/qwiklog/ai/gateway.py` | Add the roles to `ROLES` and `REASONING_ROOM`, and fill `ROLE_DEFAULT` (created empty in G2) with the two Ask roles; `output_cap` returns 700 or 350 for `ask_step` and 400 or 120 for `ask_reply` (table in section 2: `350 + room` and `120 + room`) |
-| `README.md`, `.env.example` | `QWIKLOG_GROQ_MODEL_ASK_STEP`, `QWIKLOG_GROQ_MODEL_ASK_REPLY` |
+| `services/api/enterlogue/ai/gateway.py` | Add the roles to `ROLES` and `REASONING_ROOM`, and fill `ROLE_DEFAULT` (created empty in G2) with the two Ask roles; `output_cap` returns 700 or 350 for `ask_step` and 400 or 120 for `ask_reply` (table in section 2: `350 + room` and `120 + room`) |
+| `README.md`, `.env.example` | `ENTERLOGUE_GROQ_MODEL_ASK_STEP`, `ENTERLOGUE_GROQ_MODEL_ASK_REPLY` |
 | `tests/ai/test_gateway_ask_roles.py` | new |
 
-**Charge.** The mechanism is unchanged (reserve estimated input plus the cap before the call, replace it with the tokens Groq reports). Both roles count against the shop's daily allowance (`QWIKLOG_SHOP_DAILY_TOKENS`, default 100,000) and the person's per-minute rate (`QWIKLOG_ACTOR_RPM`, default 10), or the research allowance when `QWIKLOG_BUDGET=research`. G4 does not change either default. What Ask costs against them: about 10,000 to 12,500 tokens a question is about 8 to 10 questions a shop a day, shared with entries. **A question is 4 to 7 model calls, so one person can send only about two questions in a minute under the default rate of 10** (question 3).
+**Charge.** The mechanism is unchanged (reserve estimated input plus the cap before the call, replace it with the tokens Groq reports). Both roles count against the shop's daily allowance (`ENTERLOGUE_SHOP_DAILY_TOKENS`, default 100,000) and the person's per-minute rate (`ENTERLOGUE_ACTOR_RPM`, default 10), or the research allowance when `ENTERLOGUE_BUDGET=research`. G4 does not change either default. What Ask costs against them: about 10,000 to 12,500 tokens a question is about 8 to 10 questions a shop a day, shared with entries. **A question is 4 to 7 model calls, so one person can send only about two questions in a minute under the default rate of 10** (question 3).
 
 **Tests** (`tests/ai/test_gateway_ask_roles.py`)
 
 | Test | Asserts |
 | --- | --- |
-| `test_ask_roles_default_to_gpt_oss_20b_and_follow_their_settings` | With nothing set, `ask_step` and `ask_reply` use `openai/gpt-oss-20b` even when `QWIKLOG_GROQ_MODEL` is Qwen; their own variables override |
+| `test_ask_roles_default_to_gpt_oss_20b_and_follow_their_settings` | With nothing set, `ask_step` and `ask_reply` use `openai/gpt-oss-20b` even when `ENTERLOGUE_GROQ_MODEL` is Qwen; their own variables override |
 | `test_ask_caps` | Request `max_completion_tokens` is 700 and 400 on gpt-oss; 350 and 120 on Qwen; never above Qwen's 1,000-a-minute output limit |
-| `test_ask_calls_are_charged_to_the_shop_or_to_research` | After `QWIKLOG_SHOP_DAILY_TOKENS` is used by `ask_step` calls, an `entry` call from the same shop is refused with "This shop has used today's model allowance"; with `QWIKLOG_BUDGET=research` the research allowance is used and the shop's is not |
+| `test_ask_calls_are_charged_to_the_shop_or_to_research` | After `ENTERLOGUE_SHOP_DAILY_TOKENS` is used by `ask_step` calls, an `entry` call from the same shop is refused with "This shop has used today's model allowance"; with `ENTERLOGUE_BUDGET=research` the research allowance is used and the shop's is not |
 | `test_the_person_rate_counts_every_step` | 11 `ask_step` calls in a minute from one actor: the 11th is a 429 with `Retry-After` |
 | `test_a_shop_call_without_a_shop_is_refused` | Extended with `ask_step` and `ask_reply` (the existing parametrised test) |
 
@@ -234,9 +234,9 @@ ALTER TABLE public.questions
 | File | Change |
 | --- | --- |
 | `db/migrations/011_ask_steps.sql` | new (above) |
-| `services/api/qwiklog/ai/audit.py` | The `INSERT INTO public.interpretation_steps` also writes `tool` and `args_hash` (from `step.get("tool")`, `step.get("args_hash")`). `question()` accepts the new dispositions (it already writes whatever `turn["disposition"]` holds) |
-| `services/api/qwiklog/ai/audit.py` | `def args_hash(arguments: dict) -> str` (SHA-256 of `json.dumps(arguments, sort_keys=True, separators=(",", ":"), ensure_ascii=False)`) |
-| `services/api/qwiklog/platform/manage.py` | No change: `purge_audit` already clears `input` and `raw_output` of every step. A test proves it for the Ask nodes |
+| `services/api/enterlogue/ai/audit.py` | The `INSERT INTO public.interpretation_steps` also writes `tool` and `args_hash` (from `step.get("tool")`, `step.get("args_hash")`). `question()` accepts the new dispositions (it already writes whatever `turn["disposition"]` holds) |
+| `services/api/enterlogue/ai/audit.py` | `def args_hash(arguments: dict) -> str` (SHA-256 of `json.dumps(arguments, sort_keys=True, separators=(",", ":"), ensure_ascii=False)`) |
+| `services/api/enterlogue/platform/manage.py` | No change: `purge_audit` already clears `input` and `raw_output` of every step. A test proves it for the Ask nodes |
 | `db/README.md` | One paragraph: "Upgrade for Ask's steps" |
 | `tests/platform/test_ask_steps_migration.py` | new |
 
@@ -252,7 +252,7 @@ ALTER TABLE public.questions
 | `test_purge_clears_ask_inputs_and_tool_results_only` | After `purge_audit(conn, 0)`, `input` and `raw_output` of an `ask_tool` row are null; `tool`, `args_hash`, `parsed` stay |
 | `test_the_readiness_check_still_passes` | `readiness.failures()` is empty |
 
-**Exit check:** `T tests/platform tests/ai tests/system/test_audit.py -q` passes. On a copy of the shared database (a `pg_dump` copy, or a throwaway database from `make -C ops local-db`), `python -m qwiklog.platform.manage migrate` applies 011 once, and a second run skips it. **Spend:** none.
+**Exit check:** `T tests/platform tests/ai tests/system/test_audit.py -q` passes. On a copy of the shared database (a `pg_dump` copy, or a throwaway database from `make -C ops local-db`), `python -m enterlogue.platform.manage migrate` applies 011 once, and a second run skips it. **Spend:** none.
 
 ## 6. Found on the code (the approved plan, and what to do)
 
@@ -265,7 +265,7 @@ ALTER TABLE public.questions
 | 5 | **G1's exit "a test for each Groq 400 code" is open.** The G3 test `test_every_refusal_code_reaches_the_caller` covers the three codes on the tool path. The structured path's three codes need three more cases in `tests/ai/test_gateway_json_mode.py` | Add them in G3's pull request (about 15 lines), so G1's exit is met |
 | 6 | `research/generation.py` is frozen research code and calls `gateway.model_settings()` with no role | Left alone. `model_settings(role=None)` still returns the global model. See question 5 |
 | 8 | **What the prompt registry hashes.** Phase 3 B1 hashes the template instruction. `gateway.py` appends the Qwen schema suffix and the re-ask note to the instruction before it hashes it for the audit | The registry hashes the instruction as written, before those two additions. G3 keeps the gateway's own hash as it is; Phase 4 steps 12 and 14 register their prompts and the tool-spec hash (G3's `schema_hash`) so the release manifest (Phase 6.5) works |
-| 7 | `QWIKLOG_ACTOR_RPM` is 10. An Ask question is 4 to 7 calls | Question 3 |
+| 7 | `ENTERLOGUE_ACTOR_RPM` is 10. An Ask question is 4 to 7 calls | Question 3 |
 
 ## 7. Live-model spend
 
@@ -284,7 +284,7 @@ ALTER TABLE public.questions
 | No automatic switch to another model | (stated in G2) | Not a fallback. An unavailable model fails clearly. A role's own default (`ask_step` on `gpt-oss-20b`) is a setting's default, not a switch |
 | Ask step waits | "Ask step waits" (new, built in Phase 4) | Not built here. Trigger: the gateway answers 429 with `Retry-After` of 60 seconds or less during a question. The loop waits and repeats the step, up to 120 seconds in all, and the wait is not counted as a call. Why: a question is about 10,000 tokens and a minute allows 8,000 on gpt-oss-20b. G3 and G4 only return the 429 |
 | Word-list exception: the `aur`/`and` count in `output_cap` | "Word-list exceptions" (new) | **Keeps it, time-limited.** `gateway.output_cap` counts the items of an entry by the words `aur` and `and`. Removal: Phase 3 step A8. Exit grep: no `aur` in `gateway.py`. G2 to G4 do not touch it |
-| A role with no setting uses `QWIKLOG_GROQ_MODEL` | none (an ordinary setting with a default) | Not listed, per the register's own rule. Said here so it can be inspected |
+| A role with no setting uses `ENTERLOGUE_GROQ_MODEL` | none (an ordinary setting with a default) | Not listed, per the register's own rule. Said here so it can be inspected |
 
 **This plan adds no fallback.** The Ask loop's own retry of an invalid step and its wait for the per-minute window are in the Phase 4 plan.
 
@@ -314,6 +314,6 @@ ALTER TABLE public.questions
 | --- | --- | --- |
 | 1 | Migration 011 goes to G4b (Ask's step records), and Phase 2's first migration becomes 012 (the full table is in build plan section 3). Is that right? | Settled by the council: yes. 011 merges after 010 and before 012 to 023; 024 and 011 each list every node name if they merge second. Nothing else is affected: no Phase 2 migration exists yet |
 | 2 | An Ask question cannot finish inside one minute under Groq's 8,000-tokens-a-minute limit (about 3,600 tokens a call, 4 to 7 calls). What should the loop do when the gateway says "busy, retry in N seconds"? | Let the loop wait for the window, at most about 120 seconds in all for one question, and show the owner "waiting for the model's per-minute allowance". Also cut each call to about 2,500 tokens by shortening the tool descriptions (task 4.3d). Add one register row for the wait ("Ask step waits", section 8). If you say no: the question fails with the 429 message after spending its tokens |
-| 3 | `QWIKLOG_ACTOR_RPM` is 10 a minute. An Ask question uses 4 to 7 calls. Raise the default to 20? | Yes. It is only a ceiling on one person's speed. Not a production setting yet |
-| 4 | Should `QWIKLOG_GROQ_MODEL` (the global model) also move `ask_step` and `ask_reply`? | No. Their own default is `gpt-oss-20b` (your 4 December decision), so one global setting cannot move the agent onto Qwen by accident (Qwen can write only 1,000 output tokens a minute). Only the Ask variables change them |
-| 5 | Is it acceptable that `QWIKLOG_GROQ_MODEL_RESEARCH` must stay unset while the frozen research experiment runs? | Yes, with one lift: research runs for the Ask study may set it. The frozen experiment itself must not. The research code is frozen, and the setting exists for later runs |
+| 3 | `ENTERLOGUE_ACTOR_RPM` is 10 a minute. An Ask question uses 4 to 7 calls. Raise the default to 20? | Yes. It is only a ceiling on one person's speed. Not a production setting yet |
+| 4 | Should `ENTERLOGUE_GROQ_MODEL` (the global model) also move `ask_step` and `ask_reply`? | No. Their own default is `gpt-oss-20b` (your 4 December decision), so one global setting cannot move the agent onto Qwen by accident (Qwen can write only 1,000 output tokens a minute). Only the Ask variables change them |
+| 5 | Is it acceptable that `ENTERLOGUE_GROQ_MODEL_RESEARCH` must stay unset while the frozen research experiment runs? | Yes, with one lift: research runs for the Ask study may set it. The frozen experiment itself must not. The research code is frozen, and the setting exists for later runs |

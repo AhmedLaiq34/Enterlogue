@@ -12,13 +12,13 @@ Three notes that govern everything below:
 
 1. **The product's Ask is not the research arms.** The product's Ask is an agent with fixed tools (ADR 006). The study compares text-to-SQL arms on fixed inputs. The paper's system section describes the product as built.
 2. **Research SQL runs only on a synthetic research database**, a separate PostgreSQL database with its own role, and the tenant is bound by row-level security and a session setting, never by a predicate the model writes (R0.5). `qwiklog_ask_reader`, the `ask` views of migration 010 and the shared development database are never widened for the study.
-3. **`qwiklog/research/` stays frozen.** Its files, `research/fixtures.py`, `research/manifest.py`, `research/pilot.py` and `research/results/dev-pilot-1-offline.json` do not change. The CI step "Research pilot is unchanged" keeps passing. The repaired harness is new code in `research/study/` and `research/db/` that reads the frozen pieces and never edits them. **Import rule (one sentence, used by R0.1 and R0.3):** `research/study/` may import `qwiklog.ai.gateway`, `qwiklog.errors` and, read-only, the frozen `qwiklog.research` modules, and nothing else from `qwiklog`. This keeps "product code must not change research results" (build plan section 3) true while R0 repairs what the plan lists.
+3. **`enterlogue/research/` stays frozen.** Its files, `research/fixtures.py`, `research/manifest.py`, `research/pilot.py` and `research/results/dev-pilot-1-offline.json` do not change. The CI step "Research pilot is unchanged" keeps passing. The repaired harness is new code in `research/study/` and `research/db/` that reads the frozen pieces and never edits them. **Import rule (one sentence, used by R0.1 and R0.3):** `research/study/` may import `enterlogue.ai.gateway`, `enterlogue.errors` and, read-only, the frozen `enterlogue.research` modules, and nothing else from `enterlogue`. This keeps "product code must not change research results" (build plan section 3) true while R0 repairs what the plan lists.
 
 ## 2. What exists, checked on the code (5 December 2026)
 
 | Piece | Where | Fact |
 | --- | --- | --- |
-| Three arms | `services/api/qwiklog/research/__init__.py`, `generation.py` | `prompt_for` gives plain: question, schema, keys, metrics, today. Value adds `candidates`. Graph adds `paths` |
+| Three arms | `services/api/enterlogue/research/__init__.py`, `generation.py` | `prompt_for` gives plain: question, schema, keys, metrics, today. Value adds `candidates`. Graph adds `paths` |
 | Rules decide success | `research/__init__.py` `prepare` | The rule interpreter `intent.analyze` makes a `spec`. If its status is `clarify` or `unsupported`, the answer is forced to that whatever the model said (`validator_override`). Otherwise `sql.validate` rebuilds the one expected query from the spec and rejects any SQL whose token signature differs |
 | Measure hint for graph only | `registry.paths_for(metric, candidates)` | The graph's `paths` are computed from the metric the rules chose. Plain and value never see it |
 | No joins | `sql.py` | `build_query` makes one single-table `SELECT COALESCE(SUM(col),0)`; `_signature` rejects anything else. `DIMENSION_EDGES` holds three one-step edges |
@@ -29,8 +29,8 @@ Three notes that govern everything below:
 | Manifest | `research/manifest.py` | 12 development families (3 stock, 3 sales, 2 balance, 2 ambiguous, 1 partial, 1 unsupported) in four forms; as-of 27 November 2026; 144 generations |
 | Pilot compare | `research/pilot.py` `compare` | Checks the displayed text and the SQL string by regex (`sum(column)`, `from relation where`): the scorer also reads SQL text |
 | CI | `.github/workflows/ci.yml` | "Research pilot is unchanged": `python -m research.pilot | diff research/results/dev-pilot-1-offline.json -` |
-| Frozen test | `tests/research/test_frozen.py` | `glob("*.py")` of `qwiklog/research/` (not recursive): it may import only `ai.gateway` and `errors`. Nothing outside it imports `research` |
-| Gateway | `ai/gateway.py` | `MODELS` holds three models (Qwen, `gpt-oss-20b`, `gpt-oss-120b`). `ROLES` has `research`. `completion(role, instruction, text, response_format, output_tokens)`. The research role is charged to `QWIKLOG_RESEARCH_DAILY_TOKENS` (default 50,000) whatever the model. `REASONING_ROOM` has no `research` entry |
+| Frozen test | `tests/research/test_frozen.py` | `glob("*.py")` of `enterlogue/research/` (not recursive): it may import only `ai.gateway` and `errors`. Nothing outside it imports `research` |
+| Gateway | `ai/gateway.py` | `MODELS` holds three models (Qwen, `gpt-oss-20b`, `gpt-oss-120b`). `ROLES` has `research`. `completion(role, instruction, text, response_format, output_tokens)`. The research role is charged to `ENTERLOGUE_RESEARCH_DAILY_TOKENS` (default 50,000) whatever the model. `REASONING_ROOM` has no `research` entry |
 | Other `research/` files | `number_words*.py`, `number_reader_eval.py`, `probes/` | The number-word experiment and the review-model probe. Not part of the study; they stay |
 | Ask lab | `evals/ask/lab/` (untracked in the working tree on 5 December, with `README_TRACKED.md` and `runs/` but no `shop.json`; Track E E7 / Phase 4 step 1 commits it in week 1) | A PostgreSQL synthetic shop (39 entries, two shops), `views.sql` (the prototype of migration 010), `tools.guard` (sqlglot 30.37.0, `exp.Connector` skipped), questions S01 to S08 |
 
@@ -62,7 +62,7 @@ If the model fails the table or Groq lists it as preview when R0 starts, the cho
 | --- | --- |
 | Phase 0 (frozen research code, pilot in CI) | Met |
 | Second Groq account key and its own gateway store file | Met (used by evaluation runs) |
-| G2 merged (a model per role; `ROLE_DEFAULT` is created there, empty) | Wanted for live runs (week 2). The research role may set `QWIKLOG_GROQ_MODEL_RESEARCH` for the study: task G's ban on per-role model settings is lifted for research runs only. Until G2 merges, R0 sets `QWIKLOG_GROQ_MODEL` in the study's own process, as `research/probes/review_models.py` does |
+| G2 merged (a model per role; `ROLE_DEFAULT` is created there, empty) | Wanted for live runs (week 2). The research role may set `ENTERLOGUE_GROQ_MODEL_RESEARCH` for the study: task G's ban on per-role model settings is lifted for research runs only. Until G2 merges, R0 sets `ENTERLOGUE_GROQ_MODEL` in the study's own process, as `research/probes/review_models.py` does |
 | `openai/gpt-oss-safeguard-20b` in `gateway.MODELS` | A one-line change to a shared product file: G2 (Stream B, week 2) includes the `MODELS` line, or it is sent as its own small reviewed pull request (R0.0) |
 | Phase 4 merged (migration 010, and the Ask fixture shop ported into `evals/ask/fixture/` by Track E E7) | Needed for **R1** only (the plan: R1 follows Phase 4). R0 uses the lab copy in `evals/ask/lab/` (committed in week 1) |
 | `sqlglot` pinned in `services/api/pyproject.toml` | Phase 4 step 11 pins it for the product (30.37.0 in the lab). Whichever of step 11 and R0.1 merges first adds the pin; the other reuses it. Both change `uv.lock`, so rebase on it |
@@ -121,10 +121,10 @@ If the model fails the table or Groq lists it as preview when R0 starts, the cho
 #### R0.3 Equal information, and the oracle-path arm (tasks 2 and 4)
 
 - **Goal:** no arm gets a measure hint; add the arm that gets the right path by hand.
-- **Files:** `research/study/arms.py` (new, about 200 lines), `research/study/registry.py` (new: the metric registry `posted-facts-v1` copied by value from `qwiklog/research/registry.py`, so the study owns its copy), `tests/research/test_study_arms.py`.
+- **Files:** `research/study/arms.py` (new, about 200 lines), `research/study/registry.py` (new: the metric registry `posted-facts-v1` copied by value from `enterlogue/research/registry.py`, so the study owns its copy), `tests/research/test_study_arms.py`.
 - **Contract:** `build(question, as_of, arm, catalog, *, oracle=None) -> {"instructions": str, "prompt": str, "arm_inputs": dict}`; arms `plain`, `value`, `graph`, `oracle`.
   - `plain`: question, compact schema, keys and cardinalities, **all** metric definitions, shop calendar. This is what every arm gets.
-  - `value`: plain plus ranked entity candidates. They come from the frozen `qwiklog.research.intent._rank` run on the question's tokens, which the import rule of section 1 allows. This code retrieval **is** the treatment being studied: it is a named exception to the no-code-language rule, kept inside the frozen research package and never imported by the product, and `tests/research/test_frozen.py` is its exit test. The candidate bytes are identical for value, graph and oracle (test).
+  - `value`: plain plus ranked entity candidates. They come from the frozen `enterlogue.research.intent._rank` run on the question's tokens, which the import rule of section 1 allows. This code retrieval **is** the treatment being studied: it is a named exception to the no-code-language rule, kept inside the frozen research package and never imported by the product, and `tests/research/test_frozen.py` is its exit test. The candidate bytes are identical for value, graph and oracle (test).
   - `graph`: value plus a **path menu computed from the candidates and the registry alone**: for every metric whose entity role fits a candidate, the approved role- and grain-aware path (steps, keys, cardinality, role, grain). It lists every measure's path per candidate, so it is not a hint about which measure the question wants. The rule interpreter's `spec` is **not** called in the study (test: the module does not import `intent.analyze`).
   - `oracle`: value plus `oracle_path`, written by hand per family in the manifest (`research/study/probe/` data, R0.5): the correct ordered steps and grain, in the graph's entry format. For the 12 original families it equals the graph's one edge; its value shows on the probe set.
   - Same instructions, same context ceiling, temperature 0, zero solved examples, one attempt (`refinement/retrieval.md`).
@@ -138,7 +138,7 @@ If the model fails the table or Groq lists it as preview when R0 starts, the cho
 - **Files:** `research/study/run.py` (new, about 200 lines), `tests/research/test_study_run.py`.
 - **Contract:** `python -m research.study.run --manifest <path> --arms plain value oracle --model <id> --out <dir> [--max-tokens-today N] [--repeat K]`.
   - The unit of work is **one utterance with all its arms**, run together, so every pair is made on the same day (a mid-run stop never separates a pair). Order is shuffled with a fixed seed.
-  - One call site, `call_model(instructions, prompt) -> (candidate, meta)`, over `gateway.completion("research", ..., CANDIDATE strict schema, 512 + 350)`. The model comes from `QWIKLOG_GROQ_MODEL_RESEARCH` once G2 lands, else `QWIKLOG_GROQ_MODEL`. If the gateway signature changes in G2 or G3, only this function changes.
+  - One call site, `call_model(instructions, prompt) -> (candidate, meta)`, over `gateway.completion("research", ..., CANDIDATE strict schema, 512 + 350)`. The model comes from `ENTERLOGUE_GROQ_MODEL_RESEARCH` once G2 lands, else `ENTERLOGUE_GROQ_MODEL`. If the gateway signature changes in G2 or G3, only this function changes.
   - A 429 waits the stated `Retry-After` (a wait over 300 seconds stops the run cleanly with "resume after <time>"). A refused call is written `status: "not_attempted"`, `reason: "quota"` and is retried on resume; it is never written wrong. A 503 for a missing key or model stops the run. There is **no switch to another model**.
   - Output: `<dir>/predictions.jsonl` (append only; ids already `ok` are skipped), `<dir>/run.json` (settings, model, commit, prompt hashes, tokens used, started, stopped).
   - `--max-tokens-today` stops after the stated tokens (the day's allowance), saying how many remain.
@@ -151,13 +151,13 @@ If the model fails the table or Groq lists it as preview when R0 starts, the cho
 - **Goal:** a place where joins and grain can go wrong, and 12 questions that need it. This is the "new gold data" of option A, small, and also the headroom check's evidence.
 - **Files:** `research/db/create.py` (new, about 150 lines), `research/db/README.md` is not written (the command's `--help` and `research/study/` docstrings carry the use), `research/study/probe/manifest.jsonl` (12 families), `research/study/probe/oracle.jsonl`, `research/db/fixture-probe.jsonl` (exported rows, hashed in the manifest), `tests/research/test_research_db.py`.
 - **Contract:**
-  - `python -m research.db.create --name qwiklog_research` creates a **new database** on the local cluster with the migrator DSN, applies migrations 001 to the newest file in `db/migrations/` (schema only), creates `qwiklog_research_reader` (NOLOGIN) with `SELECT` on `ledger_events`, `ledger_lines`, `ledger_journal`, `ledger_allocations`, `products`, `parties` and the `report_*` views **in that database only**, and loads the shop. It refuses the name `qwiklog` and any database that holds a shop it did not create. The product's roles and the shared database are not touched.
+  - `python -m research.db.create --name enterlogue_research` creates a **new database** on the local cluster with the migrator DSN, applies migrations 001 to the newest file in `db/migrations/` (schema only), creates `enterlogue_research_reader` (NOLOGIN) with `SELECT` on `ledger_events`, `ledger_lines`, `ledger_journal`, `ledger_allocations`, `products`, `parties` and the `report_*` views **in that database only**, and loads the shop. It refuses the name `enterlogue` and any database that holds a shop it did not create. The product's roles and the shared database are not touched.
   - Rows come from the Ask lab's seed (`evals/ask/lab/seed.py`, later Track E E7's fixture at `evals/ask/fixture/seed.py`), which posts through the product's API with a stubbed model, then exported to `fixture-probe.jsonl`. The loader inserts them as the migrator with `session_replication_role = replica` (they were validated when posted). The fixture's sha256 is in the manifest.
-  - Runtime queries run as `SET LOCAL ROLE qwiklog_research_reader`, in a `READ ONLY` transaction, `statement_timeout = '3s'`, `app.shop_id` set by the runner. **The tenant binding is the row-level security the migrations already force on the fact tables (policies on `qwiklog_current_shop()`, which reads `app.shop_id`)**; where a table has no policy for this role, `create.py` adds one. A model's SQL carries no shop predicate and could not defeat one.
+  - Runtime queries run as `SET LOCAL ROLE enterlogue_research_reader`, in a `READ ONLY` transaction, `statement_timeout = '3s'`, `app.shop_id` set by the runner. **The tenant binding is the row-level security the migrations already force on the fact tables (policies on `qwiklog_current_shop()`, which reads `app.shop_id`)**; where a table has no policy for this role, `create.py` adds one. A model's SQL carries no shop predicate and could not defeat one.
   - Probe families (12, each in Roman Urdu and a code-mixed form, 24 utterances), all needing two or more steps on the base tables, for example: "Aslam ki aakhri payment kis bill par lagi?"; "Jin gahakon ne is hafte cheeni li un mein se kis ka udhaar baqi hai?"; a supplier's due after a return; sales net of returns by customer; credit bills counted as sales not purchases (the lab's S04 trap). The lab's S01 to S08 are reused where they fit. Each family has gold figures from hand-written SQL on the base tables, the hand-written oracle path, and the traps a wrong join falls into (a line-grain duplicate, the supplier role).
   - Gold is computed independently of the arms and of the product's tools; the two lab exceptions (product sales through `report_sale_lines`, profit through `reports.profit`) are re-derived from receipts for any probe family that uses them.
 - **Tests:** two shops in the database: the reader sees no other shop's row, **including for a query written with `WHERE ... OR 1=1`, a `UNION` over another shop's rows and a subquery on the same tables**; the role cannot write, create or read outside its list; the database name guard; gold SQL equals the hand receipt arithmetic for all 12 families.
-- **Exit check:** `.venv/bin/python -m research.db.create --name qwiklog_research_test && .venv/bin/python -m pytest tests/research/test_research_db.py` passes (CI: the postgres service is there; the tests make and drop a throwaway database).
+- **Exit check:** `.venv/bin/python -m research.db.create --name enterlogue_research_test && .venv/bin/python -m pytest tests/research/test_research_db.py` passes (CI: the postgres service is there; the tests make and drop a throwaway database).
 - **Owner stream:** C, with A reviewing the grants. **Depends on:** R0.1; the lab copy; the owner's answer to question 2.
 
 #### R0.6 Commit the stopping rule, then run (tasks 4 and 5)
@@ -385,7 +385,7 @@ Also within a minute: 8,000 tokens means about 5 generations a minute at 1,500 t
 
 | Name | Purpose | Tables touched |
 | --- | --- | --- |
-| (none) | The study's role and database are made by `research/db/create.py`, in the research database only | none in `qwiklog` |
+| (none) | The study's role and database are made by `research/db/create.py`, in the research database only | none in `enterlogue` |
 
 ## 10. Live-model spend (each step needs the owner's go-ahead; all runs share the second account's research counter, so one run a day)
 
@@ -394,7 +394,7 @@ Order across all plans: G1 check; **R0.0 qualification**; Phase 4 periods; 3A L1
 | Step | Tokens | Model | Allowance | Days |
 | --- | --- | --- | --- | --- |
 | R0.0 qualification | about 30,000 | research candidate | 50,000 research default | 1 |
-| R0.6 headroom check, about 200 generations (96 + 32 + 72) | about 360,000 (range 300,000 to 450,000) | the research model | raise `QWIKLOG_RESEARCH_DAILY_TOKENS` to 190,000 | 2 |
+| R0.6 headroom check, about 200 generations (96 + 32 + 72) | about 360,000 (range 300,000 to 450,000) | the research model | raise `ENTERLOGUE_RESEARCH_DAILY_TOKENS` to 190,000 | 2 |
 | R2.2 frozen run | 576 generations: 0.58 to 1.4 million (section 7) | the research model | same | 3 to 8 |
 | R2.2 repeats | 96 generations: 0.1 to 0.24 million | same | same | 1 to 2 |
 
@@ -407,7 +407,7 @@ R0's total, 390,000 tokens, replaces "to be estimated" in the build plan's live-
 | The study shrinks to 24 families if review time or quota runs short (register, section 3) | **Keep.** Declared before the held-out set is opened; chosen by the custodian with a seed (R1.4) |
 | Quota refusals (R0.4) | **Not a fallback.** A refused call waits and is retried; it is recorded `not_attempted` and never scored wrong |
 | An unavailable research model | **No substitute.** The run stops and says so; the owner changes the setting. This matches G2 |
-| Code retrieval in the value arm (spelling variants, fuzzy ranking in `qwiklog/research/intent.py`) | **Register row (frozen research only).** *Trigger:* a study run of the value, graph or oracle arm. *What happens:* code, not a model, ranks entity candidates from the question's tokens and adds them to the prompt. *Why:* it is the experiment's treatment, a named exception to the no-code-language rule, product-isolated (the frozen research package, never imported by the product; exit test `tests/research/test_frozen.py`) |
+| Code retrieval in the value arm (spelling variants, fuzzy ranking in `enterlogue/research/intent.py`) | **Register row (frozen research only).** *Trigger:* a study run of the value, graph or oracle arm. *What happens:* code, not a model, ranks entity candidates from the question's tokens and adds them to the prompt. *Why:* it is the experiment's treatment, a named exception to the no-code-language rule, product-isolated (the frozen research package, never imported by the product; exit test `tests/research/test_frozen.py`) |
 
 This track adds one register row (the last one above) and no other fallback.
 
@@ -431,7 +431,7 @@ This track adds one register row (the last one above) and no other fallback.
 
 1. **Research model.** Name `openai/gpt-oss-safeguard-20b` (add it to `MODELS`) after the R0.0 test; fall back to `gpt-oss-120b` on free days if it fails. Recommend yes.
 2. **Path probe set.** The 12 development families cannot show a join or grain error, so R0 needs 12 probe questions on the research database (about 6 to 9 hours of authoring). Recommend yes; otherwise the stopping rule fires by construction.
-3. **Frozen means untouched.** Leave `qwiklog/research/` and the v1 pilot byte-identical and put the repaired harness in `research/study/`. Recommend yes. (The alternative edits frozen files and the CI diff.)
+3. **Frozen means untouched.** Leave `enterlogue/research/` and the v1 pilot byte-identical and put the repaired harness in `research/study/`. Recommend yes. (The alternative edits frozen files and the CI diff.)
 4. **Validation split of 12 families**, which the plan lists as missing but does not size. Recommend 12.
 5. **Supervisor.** A date for the R0.8 meeting and who decides the venue. Recommend the week R0.7 finishes.
 6. **Reviewers' languages.** Which of the three people read and write Roman Urdu and Urdu script fluently? The rotation (section 6) needs two such readers on every family.

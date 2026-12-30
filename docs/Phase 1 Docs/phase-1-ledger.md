@@ -5,7 +5,7 @@
 **Status:** approved by the owner on 2 December 2026, including all of D1 to D5 as recommended (D6 to D10 are the recommendations in section 2 and were not objected to). Nothing is built.
 **Written:** 2 December 2026, against `main` at `fe04eda`.
 **For:** the lead agent of a new session (Sonnet) and the subagents it starts.
-**Implements:** [build plan](../../QWIKLOG_BUILD_PLAN.md) section 8. **Rules of the books:** [`refinement/bookkeeping.md`](../../refinement/bookkeeping.md). If this plan and that specification disagree on accounting, stop and ask the owner.
+**Implements:** [build plan](../../ENTERLOGUE_BUILD_PLAN.md) section 8. **Rules of the books:** [`refinement/bookkeeping.md`](../../refinement/bookkeeping.md). If this plan and that specification disagree on accounting, stop and ask the owner.
 
 ---
 
@@ -23,7 +23,7 @@ Every bookkeeping operation in the specification posts correctly and reconciles:
 2. `refinement/bookkeeping.md`, all of it.
 3. This plan, all of it. A subagent reads section 0, 3, 4, its own task and the files that task names.
 4. `db/migrations/002_ledger.sql`, `004_settlements.sql`, `005_actor_roles.sql`.
-5. `services/api/qwiklog/ledger/*.py`, `api_models.py`, `main.py`, `platform/manage.py`.
+5. `services/api/enterlogue/ledger/*.py`, `api_models.py`, `main.py`, `platform/manage.py`.
 6. Web agents: `apps/web/AGENTS.md` and the guide it points to, before writing any Next.js code.
 
 Do not read or edit `docs/course/`, `docs/assessment/` or `refinement/delivery.md`.
@@ -40,22 +40,22 @@ Do not read or edit `docs/course/`, `docs/assessment/` or `refinement/delivery.m
 | Fallbacks | Add none without reporting it. New ones go in the build plan's section 3 register (section 8 below lists the expected ones) |
 | Language | No code interprets the user's words. Phase 1 touches `capture/` only for the one message in task P2 |
 | Tests | Never call Groq, never read a real key. No task is done without its tests |
-| Frozen research | `services/api/qwiklog/research/`, `research/` and `research/results/` do not change. The pilot output must stay identical |
+| Frozen research | `services/api/enterlogue/research/`, `research/` and `research/results/` do not change. The pilot output must stay identical |
 | Secrets | Never commit `.env`, keys, `.local/`, `course-lectures/`, `PHASE_PROMPTS/` |
 | Size of change | The smallest change that does the whole task. No options, settings or abstractions this plan does not name |
 
 ### 0.4 Environment traps (each has caused or would cause a wrong result)
 
 1. **The main checkout is stale.** `/home/ahmed-laiq/code/Generative_AI_Project` is 17 commits behind `origin/main`. Fetch, and create worktrees from `origin/main`.
-2. **The shared `.venv` imports the main checkout's code.** Its editable path is `/home/ahmed-laiq/code/Generative_AI_Project/services/api`. `pytest` overrides it, but `python -m qwiklog...`, `uvicorn` and the browser tests' server do not. In every worktree run:
+2. **The shared `.venv` imports the main checkout's code.** Its editable path is `/home/ahmed-laiq/code/Generative_AI_Project/services/api`. `pytest` overrides it, but `python -m enterlogue...`, `uvicorn` and the browser tests' server do not. In every worktree run:
 
    ```bash
    cd <worktree>; set -a; . ./.env; set +a
    export PYTHONPATH="$PWD/services/api"
-   .venv/bin/python -c "import qwiklog; print(qwiklog.__file__)"   # must print a path in this worktree
+   .venv/bin/python -c "import enterlogue; print(enterlogue.__file__)"   # must print a path in this worktree
    ```
 
-3. **Do not apply 009 to the shared `qwiklog` database before it merges.** `migrate` refuses a file that changed after it was applied, and 009 drops a column that code on `main` reads. Do not run `make -C ops init-db` from a Phase 1 branch. Tests make their own databases; a manual try uses a throwaway database whose name starts `qwiklog_p1_`, dropped afterwards.
+3. **Do not apply 009 to the shared `enterlogue` database before it merges.** `migrate` refuses a file that changed after it was applied, and 009 drops a column that code on `main` reads. Do not run `make -C ops init-db` from a Phase 1 branch. Tests make their own databases; a manual try uses a throwaway database whose name starts `enterlogue_p1_`, dropped afterwards.
 4. **The database must be running:** `make -C ops local-db` from the main checkout (the data directory is there). It was stopped when this plan was written.
 5. **Ports 8765 and 3765 are fixed** for browser tests. One agent at a time runs `e2e`; the lead schedules it. `.next` is per worktree.
 6. **A migration that inserts events and then alters tables** fails with "pending trigger events" unless `SET CONSTRAINTS ALL IMMEDIATE` runs in between (appendix A does this).
@@ -241,7 +241,7 @@ All new functions: `SET search_path = pg_catalog, pg_temp`, `REVOKE ALL ... FROM
 ### 3.8 Python structure
 
 ```
-services/api/qwiklog/ledger/
+services/api/enterlogue/ledger/
   posting/__init__.py    HANDLERS, confirm(), insert_event()
   posting/base.py        Posting, stock_on_hand(), issue_cost(), tenders(), payments()
   posting/merchandise.py sale, purchase (moved from posting.py)
@@ -375,7 +375,7 @@ Every task ends with: its tests pass, the full backend suite passes, lint passes
 
 ### P1. Migration 009 (agent: database)
 
-**Files:** `db/migrations/009_ledger_completion.sql`, `services/api/qwiklog/platform/manage.py` (seed, create_shop), `tests/platform/`, `db/README.md` (upgrade section).
+**Files:** `db/migrations/009_ledger_completion.sql`, `services/api/enterlogue/platform/manage.py` (seed, create_shop), `tests/platform/`, `db/README.md` (upgrade section).
 
 1. Start from appendix A, which ran on a throwaway database over 001 to 008 with posted data.
 2. Add the functions, triggers and guards of 3.7.
@@ -511,7 +511,7 @@ At most three agents at once. Do not split further: the tasks share `api_models.
 1. **Before P1:** decisions in section 2 answered, ADR 002 written.
 2. **After wave 2:** 009, posting core and the split are done. This is the first point worth a pull request. Report what is ready; push only if told.
 3. **After wave 4:** all backend kinds and corrections.
-4. **After P9:** everything. Merging is the owner's decision. Before it, the owner should take a copy of the `qwiklog` database (`pg_dump`), because 009 drops a column (D4).
+4. **After P9:** everything. Merging is the owner's decision. Before it, the owner should take a copy of the `enterlogue` database (`pg_dump`), because 009 drops a column (D4).
 
 Also stop if: a specification question has no answer here; a test on `main` fails before any change; a fixture's numbers cannot be met; the plan's schema proves wrong in a way that changes section 3.
 

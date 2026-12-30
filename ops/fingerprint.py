@@ -8,7 +8,7 @@
 fixed seed. `print` writes one line per report, "<sha256>  <path>", from the canonical JSON (sorted keys) of
 each answer with generated timestamps removed. Two stacks holding the same books print the same lines, which is
 how the restore rehearsal (ops/rehearse_restore.sh) checks a restore. The token is read from --token or
-QWIKLOG_TOKEN and never printed. --insecure accepts the proxy's local certificate authority (tls internal).
+ENTERLOGUE_TOKEN and never printed. --insecure accepts the proxy's local certificate authority (tls internal).
 """
 from __future__ import annotations
 
@@ -119,13 +119,13 @@ def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("command", choices=("populate", "print", "entry"))
     parser.add_argument("--base", default="https://localhost:8443")
-    parser.add_argument("--token", default=os.environ.get("QWIKLOG_TOKEN", ""))
+    parser.add_argument("--token", default=os.environ.get("ENTERLOGUE_TOKEN", ""))
     parser.add_argument("--insecure", action="store_true", help="accept the proxy's local certificate authority")
     parser.add_argument("--events", type=int, default=300)
     parser.add_argument("--seed", type=int, default=6)
     args = parser.parse_args(argv)
     if not args.token:
-        parser.error("give --token or set QWIKLOG_TOKEN")
+        parser.error("give --token or set ENTERLOGUE_TOKEN")
     client = Client(args.base, args.token, args.insecure)
     if args.command == "populate":
         print(f"Posted {populate(client, args.events, args.seed)} entries.")

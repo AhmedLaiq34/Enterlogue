@@ -7,7 +7,7 @@ from zoneinfo import ZoneInfo
 import psycopg
 import pytest
 
-from qwiklog.ledger import create_settlement, party_statement
+from enterlogue.ledger import create_settlement, party_statement
 from test_posting import approve, balances, invoice, line, post
 
 
@@ -19,7 +19,7 @@ def backdate(shop, event_id, days):
     """Move a posted event to an earlier business day, as the owner of the tables."""
     with shop.session() as (_, shop_id, _):
         pass
-    with psycopg.connect(os.environ["QWIKLOG_MIGRATOR_DSN"]) as conn:
+    with psycopg.connect(os.environ["ENTERLOGUE_MIGRATOR_DSN"]) as conn:
         conn.execute("SELECT set_config('app.shop_id', %s, true)", (shop_id,))
         conn.execute("UPDATE ledger_events SET business_date = business_date - %s WHERE id = %s", (days, event_id))
 

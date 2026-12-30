@@ -1,6 +1,6 @@
 # Start here
 
-Read [docs/Current_Status_4_December_2026.md](docs/Current_Status_4_December_2026.md) before doing any work: its "Start here" section says which plan and documents your task needs. The plan is [QWIKLOG_BUILD_PLAN.md](QWIKLOG_BUILD_PLAN.md); per-phase steps are in `docs/implementation/phases/`.
+Read [docs/Current_Status_4_December_2026.md](docs/Current_Status_4_December_2026.md) before doing any work: its "Start here" section says which plan and documents your task needs. The plan is [ENTERLOGUE_BUILD_PLAN.md](ENTERLOGUE_BUILD_PLAN.md); per-phase steps are in `docs/implementation/phases/`.
 
 Until submission, [the submission plan](NEW_PROPOSED_CUT_DOWN_PLAN.md) governs and overrides the phase plans.
 

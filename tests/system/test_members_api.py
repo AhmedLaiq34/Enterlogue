@@ -183,8 +183,8 @@ def test_the_database_refuses_removing_the_last_owner():
     import psycopg
 
     aslam, identifier, shop = owner()
-    digest = sha256(aslam.cookies["qwiklog_session"].encode()).hexdigest()
-    with psycopg.connect(os.environ["QWIKLOG_WRITER_DSN"]) as conn:
+    digest = sha256(aslam.cookies["enterlogue_session"].encode()).hexdigest()
+    with psycopg.connect(os.environ["ENTERLOGUE_WRITER_DSN"]) as conn:
         with pytest.raises(psycopg.Error) as err:
             conn.execute("SELECT public.qwiklog_remove_member(%s, %s)", (digest, user_id(identifier)))
     assert err.value.sqlstate == "QW409"

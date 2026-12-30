@@ -89,6 +89,6 @@ def test_the_writer_cannot_insert_a_shop_directly():
 
     import psycopg
 
-    with psycopg.connect(os.environ["QWIKLOG_WRITER_DSN"]) as conn:
+    with psycopg.connect(os.environ["ENTERLOGUE_WRITER_DSN"]) as conn:
         with pytest.raises(psycopg.errors.InsufficientPrivilege):
             conn.execute("INSERT INTO public.shops (name) VALUES ('Direct')")

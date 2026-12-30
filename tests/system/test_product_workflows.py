@@ -117,7 +117,7 @@ async def test_aslam_clarification_uses_posted_receipts(client, monkeypatch, rec
     assert (await client.post("/api/ask", json={**request, "selection": "r9"})).status_code == 409
     # A separate credential for this shop cannot resume another actor's turn.
     token = uuid4().hex
-    with psycopg.connect(os.environ["QWIKLOG_MIGRATOR_DSN"]) as conn:
+    with psycopg.connect(os.environ["ENTERLOGUE_MIGRATOR_DSN"]) as conn:
         conn.execute(
             "INSERT INTO shop_credentials (shop_id, actor_id, token_hash) "
             "SELECT shop_id, %s, %s FROM parties WHERE id=%s",

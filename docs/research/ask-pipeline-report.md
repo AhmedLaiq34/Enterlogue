@@ -1,6 +1,6 @@
 # Ask: a reading agent with fixed tools, measured in a lab
 
-**Written:** 3 December 2026, by the Ask design session, for the owner and the orchestrator. **Decision:** [ADR 006](../decisions/006-ask-agent.md). **Plan:** [build plan, section 11](../../QWIKLOG_BUILD_PLAN.md). **Handoff:** [build plan, section 11](../../QWIKLOG_BUILD_PLAN.md).
+**Written:** 3 December 2026, by the Ask design session, for the owner and the orchestrator. **Decision:** [ADR 006](../decisions/006-ask-agent.md). **Plan:** [build plan, section 11](../../ENTERLOGUE_BUILD_PLAN.md). **Handoff:** [build plan, section 11](../../ENTERLOGUE_BUILD_PLAN.md).
 
 Owner's decisions of 4 December 2026 (form A, SQL tool on but never authoritative) are in ADR 006 and the build plan, section 11.
 

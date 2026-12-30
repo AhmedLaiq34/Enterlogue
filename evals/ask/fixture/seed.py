@@ -6,7 +6,7 @@ entry's business date back to its planned day. Moving dates is done only here, a
 database: the product always posts with today's date. Entries are posted in date order, so every posting check
 (cash available, stock available) held when it ran. The fixture's today is Thursday 3 December 2026.
 
-The caller points QWIKLOG_MIGRATOR_DSN, _WRITER_DSN and _READER_DSN at a migrated, disposable database.
+The caller points ENTERLOGUE_MIGRATOR_DSN, _WRITER_DSN and _READER_DSN at a migrated, disposable database.
 """
 
 from __future__ import annotations
@@ -132,17 +132,17 @@ def _reply(url, **kwargs):
 @contextmanager
 def _stand_in():
     """No key and no model call: the gateway answers in-process, with its own throwaway quota store."""
-    from qwiklog.ai import gateway
-    names = ("GROQ_API_KEY", "QWIKLOG_GROQ_FREE_PLAN_CONFIRMED", "QWIKLOG_GATEWAY_DB", "QWIKLOG_CONTINUATION_KEY_FILE",
-             "QWIKLOG_TRANSCRIPTION_MODE", "QWIKLOG_GROQ_MODEL")
+    from enterlogue.ai import gateway
+    names = ("GROQ_API_KEY", "ENTERLOGUE_GROQ_FREE_PLAN_CONFIRMED", "ENTERLOGUE_GATEWAY_DB", "ENTERLOGUE_CONTINUATION_KEY_FILE",
+             "ENTERLOGUE_TRANSCRIPTION_MODE", "ENTERLOGUE_GROQ_MODEL")
     saved_env = {name: os.environ.get(name) for name in names}
     saved_post, saved_reserve = gateway.httpx.post, gateway._reserve
     with TemporaryDirectory() as scratch:
-        os.environ.update(GROQ_API_KEY="fixture-stub", QWIKLOG_GROQ_FREE_PLAN_CONFIRMED="1",
-                          QWIKLOG_GATEWAY_DB=str(Path(scratch) / "gateway.sqlite3"),
-                          QWIKLOG_CONTINUATION_KEY_FILE=str(Path(scratch) / "continuation.key"),
-                          QWIKLOG_TRANSCRIPTION_MODE="disabled")
-        os.environ.pop("QWIKLOG_GROQ_MODEL", None)
+        os.environ.update(GROQ_API_KEY="fixture-stub", ENTERLOGUE_GROQ_FREE_PLAN_CONFIRMED="1",
+                          ENTERLOGUE_GATEWAY_DB=str(Path(scratch) / "gateway.sqlite3"),
+                          ENTERLOGUE_CONTINUATION_KEY_FILE=str(Path(scratch) / "continuation.key"),
+                          ENTERLOGUE_TRANSCRIPTION_MODE="disabled")
+        os.environ.pop("ENTERLOGUE_GROQ_MODEL", None)
         gateway.httpx.post = _reply
         gateway._reserve = lambda *args, **kwargs: None    # stand-in calls: no quota bookkeeping (about 90 calls)
         try:
@@ -244,7 +244,7 @@ async def _other_shop(client):
 
 
 async def _post_all(token, other_token):
-    from qwiklog.main import app
+    from enterlogue.main import app
     transport = httpx.ASGITransport(app=app)
     async with httpx.AsyncClient(transport=transport, base_url="http://fixture",
                                  headers={"Authorization": f"Bearer {token}"}) as client:
@@ -258,38 +258,38 @@ async def _post_all(token, other_token):
 
 
 @contextmanager
-def throwaway_database(prefix="qwiklog_ask_"):
+def throwaway_database(prefix="enterlogue_ask_"):
     """A new migrated database for the three DSNs while the block runs; dropped afterwards."""
     from psycopg import sql
     from psycopg.conninfo import make_conninfo
 
-    from qwiklog.platform.manage import migrate
-    names = ("QWIKLOG_MIGRATOR_DSN", "QWIKLOG_WRITER_DSN", "QWIKLOG_READER_DSN")
+    from enterlogue.platform.manage import migrate
+    names = ("ENTERLOGUE_MIGRATOR_DSN", "ENTERLOGUE_WRITER_DSN", "ENTERLOGUE_READER_DSN")
     database = prefix + uuid4().hex[:12]
     original = {name: os.environ[name] for name in names}
-    with psycopg.connect(original["QWIKLOG_MIGRATOR_DSN"], autocommit=True) as admin:
+    with psycopg.connect(original["ENTERLOGUE_MIGRATOR_DSN"], autocommit=True) as admin:
         admin.execute(sql.SQL("CREATE DATABASE {}").format(sql.Identifier(database)))
     try:
         for name in names:
             os.environ[name] = make_conninfo(original[name], dbname=database)
-        with psycopg.connect(os.environ["QWIKLOG_MIGRATOR_DSN"]) as conn:
+        with psycopg.connect(os.environ["ENTERLOGUE_MIGRATOR_DSN"]) as conn:
             migrate(conn)
         yield database
     finally:
         os.environ.update(original)
-        with psycopg.connect(original["QWIKLOG_MIGRATOR_DSN"], autocommit=True) as admin:
+        with psycopg.connect(original["ENTERLOGUE_MIGRATOR_DSN"], autocommit=True) as admin:
             admin.execute(sql.SQL("DROP DATABASE IF EXISTS {} WITH (FORCE)").format(sql.Identifier(database)))
 
 
 def build() -> Fixture:
     """Make both shops in the database the DSNs name, post the story, and move the dates."""
-    from qwiklog.platform.manage import create_shop
-    with psycopg.connect(os.environ["QWIKLOG_MIGRATOR_DSN"]) as conn:
+    from enterlogue.platform.manage import create_shop
+    with psycopg.connect(os.environ["ENTERLOGUE_MIGRATOR_DSN"]) as conn:
         shop_id, token = create_shop(conn, LAB_SHOP)
         other_id, other_token = create_shop(conn, OTHER_SHOP)
     with _stand_in():
         lab, other_events = asyncio.run(_post_all(token, other_token))
-    with psycopg.connect(os.environ["QWIKLOG_MIGRATOR_DSN"]) as conn:
+    with psycopg.connect(os.environ["ENTERLOGUE_MIGRATOR_DSN"]) as conn:
         superuser = conn.execute("SELECT rolsuper OR rolbypassrls FROM pg_roles WHERE rolname = current_user"
                                  ).fetchone()[0]
         assert superuser, "moving dates needs a migrator that bypasses row-level security (a throwaway database)"

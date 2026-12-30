@@ -9,13 +9,13 @@ from pathlib import Path
 
 import pytest
 
-from qwiklog.ask import help_index
-from qwiklog.ask.labels import Session
-from qwiklog.ask.reader import AskReader
-from qwiklog.ask.schemas import tool_specs
-from qwiklog.ask.service import answer
-from qwiklog.ask.tools import Tools
-from qwiklog.errors import Problem
+from enterlogue.ask import help_index
+from enterlogue.ask.labels import Session
+from enterlogue.ask.reader import AskReader
+from enterlogue.ask.schemas import tool_specs
+from enterlogue.ask.service import answer
+from enterlogue.ask.tools import Tools
+from enterlogue.errors import Problem
 from helpers import shop_today
 from scripted import call, say, script
 
@@ -27,7 +27,7 @@ TODAY = date(2026, 12, 3)
 def index_file(tmp_path, monkeypatch):
     path = tmp_path / "help-index.json"
     help_index.build(FIXTURE, path, "stub")
-    monkeypatch.setenv("QWIKLOG_ASK_HELP_INDEX", str(path))
+    monkeypatch.setenv("ENTERLOGUE_ASK_HELP_INDEX", str(path))
     return path
 
 
@@ -36,7 +36,7 @@ def tools(help=None):
 
 
 def test_search_help_is_absent_without_an_index(monkeypatch):
-    monkeypatch.delenv("QWIKLOG_ASK_HELP_INDEX", raising=False)
+    monkeypatch.delenv("ENTERLOGUE_ASK_HELP_INDEX", raising=False)
     assert "search_help" not in tools().names
     assert "search_help" not in [spec["function"]["name"] for spec in tool_specs(sql=False)]
     names = [spec["function"]["name"] for spec in tool_specs(sql=False, help=True)]
@@ -86,7 +86,7 @@ def test_an_unreadable_index_is_a_503(tmp_path, monkeypatch):
             path.unlink(missing_ok=True)
         else:
             path.write_text(content, encoding="utf-8")
-        monkeypatch.setenv("QWIKLOG_ASK_HELP_INDEX", str(path))
+        monkeypatch.setenv("ENTERLOGUE_ASK_HELP_INDEX", str(path))
         with pytest.raises(Problem) as err:
             tools()
         assert err.value.status == 503, content

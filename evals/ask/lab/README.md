@@ -4,8 +4,8 @@ Throwaway. Git-ignored (`.local/`). Nothing here is product code.
 
 | File | What it is |
 | --- | --- |
-| `seed.py` | Builds the database `qwiklog_asklab` on the local cluster: "Lab Kiryana Store" with 39 entries from 2 November to 3 December 2026, posted through the app's API, then dated back; plus "Other Shop" for isolation checks. Uses the project's `.venv` |
-| `views.sql` | Prototype of migration 010: schema `ask` with six views, and the role `qwiklog_asklab_reader` that can read only them |
+| `seed.py` | Builds the database `enterlogue_asklab` on the local cluster: "Lab Kiryana Store" with 39 entries from 2 November to 3 December 2026, posted through the app's API, then dated back; plus "Other Shop" for isolation checks. Uses the project's `.venv` |
+| `views.sql` | Prototype of migration 010: schema `ask` with six views, and the role `enterlogue_asklab_reader` that can read only them |
 | `gold.py` → `questions.jsonl` | 34 ledger questions (X2) and 12 SQL or hostile questions (X3), with gold answers from hand-written SQL |
 | `periods.py` → `periods.jsonl` | 40 period phrases (X5) and the code that turns a typed period into dates |
 | `kb.py` → `kb_pilot.jsonl`, `help_queries.jsonl` | 25 pilot help passages and 85 help questions (X1) |
@@ -23,7 +23,7 @@ Lab's today: Thursday 3 December 2026; weeks start on Monday.
 
 ```
 rm -rf .local/ask-lab        # includes .venv, .uv-cache and .hf-cache (embedding models)
-# then, with the migrator DSN:  DROP DATABASE qwiklog_asklab;  DROP ROLE qwiklog_asklab_reader;
+# then, with the migrator DSN:  DROP DATABASE enterlogue_asklab;  DROP ROLE enterlogue_asklab_reader;
 ```
 
 **Changes made during the runs (3 December 2026)**

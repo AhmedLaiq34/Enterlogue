@@ -1,6 +1,6 @@
 # AI tool declaration
 
-FAST-NUCES AI-4009 Generative AI, Assignment 4 (R&D Product track). Project: Qwiklog (QuikLog).
+FAST-NUCES AI-4009 Generative AI, Assignment 4 (R&D Product track). Project: Enterlogue (submitted as Qwiklog, also written QuikLog).
 
 ## 1. AI tools used to build the project
 

@@ -12,9 +12,9 @@ from decimal import Decimal
 
 from fastapi.testclient import TestClient
 
-from qwiklog.ask.reader import AskReader
-from qwiklog.ask.tools import Tools
-from qwiklog.main import app
+from enterlogue.ask.reader import AskReader
+from enterlogue.ask.tools import Tools
+from enterlogue.main import app
 from test_posting import invoice, line, post
 import test_tools_sales
 from test_tools_sales import COST, PRICE, T

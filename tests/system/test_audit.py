@@ -8,9 +8,9 @@ import psycopg
 import pytest
 from psycopg.rows import dict_row
 
-from qwiklog.ai import audit
-from qwiklog.platform import manage
-from qwiklog.platform.db import session
+from enterlogue.ai import audit
+from enterlogue.platform import manage
+from enterlogue.platform.db import session
 from tests.groq_stub import stub_groq
 from tests.ask.scripted import call, limited, script
 
@@ -113,7 +113,7 @@ async def test_records_are_private_to_the_shop_and_written_once(client, groq):
     groq(REPLY)
     await client.post("/api/drafts", json={"text": WORDS})
     other = uuid4().hex
-    with psycopg.connect(os.environ["QWIKLOG_MIGRATOR_DSN"]) as conn:
+    with psycopg.connect(os.environ["ENTERLOGUE_MIGRATOR_DSN"]) as conn:
         shop = uuid4()
         conn.execute("INSERT INTO shops (id, name) VALUES (%s, 'Other')", (shop,))
         conn.execute("INSERT INTO shop_credentials (token_hash, shop_id, actor_id) VALUES (%s, %s, %s)",
@@ -174,7 +174,7 @@ async def test_steps_are_private_to_the_shop_written_once_and_purged(client):
         with audit.interpretation(token, "entry", WORDS) as outcome:
             outcome["steps"] = STEPS[:1]
     old, new = [row["interpretation_id"] for row in steps_of(token)]
-    with psycopg.connect(os.environ["QWIKLOG_MIGRATOR_DSN"]) as conn:
+    with psycopg.connect(os.environ["ENTERLOGUE_MIGRATOR_DSN"]) as conn:
         _, other = manage.create_shop(conn, "Other")
     assert steps_of(other) == []
     with session(other, capability="audit.write") as (conn, _, _):
@@ -192,7 +192,7 @@ async def test_steps_are_private_to_the_shop_written_once_and_purged(client):
             conn.execute(change)
     with pytest.raises(psycopg.errors.InsufficientPrivilege), session(token, readonly=True) as (conn, _, _):
         conn.execute("SELECT * FROM interpretation_steps")
-    with psycopg.connect(os.environ["QWIKLOG_MIGRATOR_DSN"]) as conn:
+    with psycopg.connect(os.environ["ENTERLOGUE_MIGRATOR_DSN"]) as conn:
         conn.execute("UPDATE interpretation_steps SET created_at = now() - interval '181 days'"
                      " WHERE interpretation_id = %s", (old,))
         manage.purge_audit(conn, 180)
@@ -204,7 +204,7 @@ async def test_steps_are_private_to_the_shop_written_once_and_purged(client):
 async def test_the_gateway_log_holds_no_shop_words(client, groq):
     groq(REPLY)
     await client.post("/api/drafts", json={"text": WORDS})
-    with sqlite3.connect(os.environ["QWIKLOG_GATEWAY_DB"]) as log:
+    with sqlite3.connect(os.environ["ENTERLOGUE_GATEWAY_DB"]) as log:
         text = "\n".join(str(row) for table in ("events", "calls") for row in log.execute(f"SELECT * FROM {table}"))
     assert "model.result" in text
     for private in ("Aslam", "doodh", "becha"):
@@ -215,7 +215,7 @@ async def test_retention_clears_only_old_raw_replies(client, groq):
     groq(REPLY)
     await client.post("/api/drafts", json={"text": WORDS})
     await client.post("/api/drafts", json={"text": WORDS})
-    with psycopg.connect(os.environ["QWIKLOG_MIGRATOR_DSN"], row_factory=dict_row) as conn:
+    with psycopg.connect(os.environ["ENTERLOGUE_MIGRATOR_DSN"], row_factory=dict_row) as conn:
         old, new = [r["id"] for r in rows(client, "SELECT id FROM interpretations ORDER BY created_at")]
         conn.execute("UPDATE interpretations SET created_at = now() - interval '181 days' WHERE id = %s", (old,))
         manage.purge_audit(conn, 180)
@@ -257,13 +257,13 @@ async def test_a_failed_review_fails_the_entry_and_keeps_every_step(client, groq
 
 
 async def test_no_model_is_called_inside_a_database_transaction(client, monkeypatch):
-    from qwiklog.ai import gateway
+    from enterlogue.ai import gateway
 
     stub_groq(monkeypatch, REPLY)
     send, open_transactions = gateway.httpx.post, []
 
     def post(url, **kwargs):
-        with psycopg.connect(os.environ["QWIKLOG_MIGRATOR_DSN"]) as conn:
+        with psycopg.connect(os.environ["ENTERLOGUE_MIGRATOR_DSN"]) as conn:
             open_transactions.append(conn.execute(
                 "SELECT count(*) FROM pg_stat_activity WHERE datname = current_database()"
                 " AND usename IN ('qwiklog_reader', 'qwiklog_writer') AND xact_start IS NOT NULL").fetchone()[0])

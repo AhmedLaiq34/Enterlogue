@@ -3,8 +3,8 @@
 import pytest
 from pydantic import ValidationError
 
-from qwiklog.api_models import AskInput
-from qwiklog.main import ask_agent
+from enterlogue.api_models import AskInput
+from enterlogue.main import ask_agent
 from scripted import call, script
 from test_posting import invoice, line, post
 from test_tools_records import party

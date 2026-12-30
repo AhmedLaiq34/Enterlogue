@@ -3,9 +3,9 @@ from datetime import date
 
 import pytest
 
-from qwiklog.ai import gateway
-from qwiklog.ask.questions import prepare_product, reply_product
-from qwiklog.capture import words
+from enterlogue.ai import gateway
+from enterlogue.ask.questions import prepare_product, reply_product
+from enterlogue.capture import words
 from research.fixtures import CATALOG as ASK_CATALOG
 from tests.capture.stub import fact, line, reading, run
 

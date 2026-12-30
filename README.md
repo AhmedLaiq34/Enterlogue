@@ -23,9 +23,9 @@ FAST-NUCES AI-4009 Generative AI, Assignment 4 (R&D Product track).
 
 **Quick start:** `python3 scripts/configure.py && docker compose up -d --wait`, then open <https://localhost:8443> ([details](#run-the-packaged-stack-docker)). Tests: `make -C ops test` and `npm test --prefix apps/web` ([details](#verification-and-research)).
 
-**Configuration.** Every setting Enterlogue reads is listed, commented, in [.env.example](.env.example). `scripts/configure.py` (or `make -C ops setup`) writes `.env` with the database DSNs, passwords and a demo shop token; you add `GROQ_API_KEY` and `QWIKLOG_GROQ_FREE_PLAN_CONFIRMED=1` yourself ([Model setup](#model-setup)). Optional settings choose a model per role, set quotas and allowances, turn on speech (`QWIKLOG_TRANSCRIPTION_MODE=groq`) and help search (`QWIKLOG_ASK_HELP_INDEX`), and configure sign-in. Never commit `.env`.
+**Configuration.** Every setting Enterlogue reads is listed, commented, in [.env.example](.env.example). `scripts/configure.py` (or `make -C ops setup`) writes `.env` with the database DSNs, passwords and a demo shop token; you add `GROQ_API_KEY` and `ENTERLOGUE_GROQ_FREE_PLAN_CONFIRMED=1` yourself ([Model setup](#model-setup)). Optional settings choose a model per role, set quotas and allowances, turn on speech (`ENTERLOGUE_TRANSCRIPTION_MODE=groq`) and help search (`ENTERLOGUE_ASK_HELP_INDEX`), and configure sign-in. Never commit `.env`.
 
-**Current status (6 December 2026).** Built and merged: the ledger (Phase 1), the entry graph, the model gateway for every role (Task G), the Ask agent's views, tools, SQL guard, agent loop, reply, scorer, help hook, measures and panel (Phase 4 steps 1 to 15 and 17 to 19), the Ask agent answering `POST /api/ask` with its panel mounted in the dashboard (Phase 4 step 21), account and shop endpoints (Phase 2 steps 1 to 6), the review checks and token reporting (3A steps A1 and A2), the packaged Compose stack (Phase 6, 6.1 to 6.3) and the research study. Study results: [research/results/submission/](research/results/submission); paper: [paper/qwiklog_paper.tex](paper/qwiklog_paper.tex). Engineering evidence (CI, Compose, secrets, observability): [docs/submission/ENGINEERING_EVIDENCE.md](docs/submission/ENGINEERING_EVIDENCE.md). The old Ask code (`ask/questions.py`, `reporting/`) is no longer routed; its removal (Phase 4 step 22) is not done. Web sign-in pages, sentences for every transaction kind, the voice review screen, Telegram and backups are cut until after submission.
+**Current status (6 December 2026).** Built and merged: the ledger (Phase 1), the entry graph, the model gateway for every role (Task G), the Ask agent's views, tools, SQL guard, agent loop, reply, scorer, help hook, measures and panel (Phase 4 steps 1 to 15 and 17 to 19), the Ask agent answering `POST /api/ask` with its panel mounted in the dashboard (Phase 4 step 21), account and shop endpoints (Phase 2 steps 1 to 6), the review checks and token reporting (3A steps A1 and A2), the packaged Compose stack (Phase 6, 6.1 to 6.3) and the research study. Study results: [research/results/submission/](research/results/submission); paper: [paper/enterlogue_paper.tex](paper/enterlogue_paper.tex). Engineering evidence (CI, Compose, secrets, observability): [docs/submission/ENGINEERING_EVIDENCE.md](docs/submission/ENGINEERING_EVIDENCE.md). The old Ask code (`ask/questions.py`, `reporting/`) is no longer routed; its removal (Phase 4 step 22) is not done. Web sign-in pages, sentences for every transaction kind, the voice review screen, Telegram and backups are cut until after submission.
 
 ## Run the shop
 
@@ -51,14 +51,14 @@ To create a real shop with no demo records, run `make -C ops create-shop SHOP_NA
 A clean machine needs only Git, Docker with Compose v2, and Python 3 (for the one setup script). Nothing else is installed on the host. From a fresh clone:
 
 ```bash
-git clone https://github.com/AhmedLaiq34/QuikLog.git && cd QuikLog
+git clone https://github.com/AhmedLaiq34/Enterlogue.git && cd Enterlogue
 python3 scripts/configure.py        # writes .env (mode 0600) with fresh database passwords and a demo token
 docker compose up -d --wait         # builds both images the first time (several minutes), then starts everything
 docker compose run --rm manage seed-demo                                  # optional: the fictional demo shop
 docker compose run --rm manage create-shop --shop-name "Ali General Store" # a real shop; prints its token once
 ```
 
-Open <https://localhost:8443> for the landing page; the shop app is at `/app`. The certificate comes from Caddy's own local authority, so the browser warns until you trust it; to trust it, copy the root certificate out with `docker compose cp proxy:/data/caddy/pki/authorities/local/root.crt .` and add it to your system or browser store. The demo shop's token is `QWIKLOG_DEMO_TOKEN` in `.env` (`make -s -C ops shop-token`). To read entries and questions, add the Groq settings to `.env` as in [Model setup](#model-setup) and run `docker compose up -d` again.
+Open <https://localhost:8443> for the landing page; the shop app is at `/app`. The certificate comes from Caddy's own local authority, so the browser warns until you trust it; to trust it, copy the root certificate out with `docker compose cp proxy:/data/caddy/pki/authorities/local/root.crt .` and add it to your system or browser store. The demo shop's token is `ENTERLOGUE_DEMO_TOKEN` in `.env` (`make -s -C ops shop-token`). To read entries and questions, add the Groq settings to `.env` as in [Model setup](#model-setup) and run `docker compose up -d` again.
 
 | Service | What it is | Receives |
 | --- | --- | --- |
@@ -70,13 +70,13 @@ Open <https://localhost:8443> for the landing page; the shop app is at `/app`. T
 | `manage` | Setup commands, only with `docker compose run` (profile `tools`) | the three DSNs and the demo token |
 | `bot` | Placeholder for the Telegram bot (not built yet; profile `telegram`, never started by `up`) | nothing |
 
-- **Nothing is exposed beyond this machine by default.** Only the proxy publishes ports, on 127.0.0.1. To show the stack on a local network, set `QWIKLOG_BIND_ADDRESS=0.0.0.0` and `QWIKLOG_SITE` to the host's name in `.env`; a phone must then trust the local certificate. For a public name that points at the host, set `QWIKLOG_TLS` to an email address and Caddy fetches a public certificate. Hosting it publicly is not part of this setup.
+- **Nothing is exposed beyond this machine by default.** Only the proxy publishes ports, on 127.0.0.1. To show the stack on a local network, set `ENTERLOGUE_BIND_ADDRESS=0.0.0.0` and `ENTERLOGUE_SITE` to the host's name in `.env`; a phone must then trust the local certificate. For a public name that points at the host, set `ENTERLOGUE_TLS` to an email address and Caddy fetches a public certificate. Hosting it publicly is not part of this setup.
 - **Secrets stay in `.env`**, which Git and the image build both ignore. Each service lists the variables it receives in `compose.yaml`; none reads the whole file. The database container never sees the model key, and the dashboard sees no secret.
-- **Ports and names:** `QWIKLOG_HTTPS_PORT` (8443), `QWIKLOG_HTTP_PORT` (8080), `QWIKLOG_SITE` (localhost). The API's memory limit is `QWIKLOG_HOST_MEMORY_API` (3g until the help search's embedding model is sized).
-- **An existing checkout:** `python3 scripts/configure.py` never rewrites an existing `.env`; it only appends `QWIKLOG_WRITER_PASSWORD` and `QWIKLOG_READER_PASSWORD`, which the stack needs, taken from the DSNs already there. The stack's database is its own volume and does not touch the native database on port 55432.
+- **Ports and names:** `ENTERLOGUE_HTTPS_PORT` (8443), `ENTERLOGUE_HTTP_PORT` (8080), `ENTERLOGUE_SITE` (localhost). The API's memory limit is `ENTERLOGUE_HOST_MEMORY_API` (3g until the help search's embedding model is sized).
+- **An existing checkout:** `python3 scripts/configure.py` never rewrites an existing `.env`; it only appends `ENTERLOGUE_WRITER_PASSWORD` and `ENTERLOGUE_READER_PASSWORD`, which the stack needs, taken from the DSNs already there. The stack's database is its own volume and does not touch the native database on port 55432.
 - **Check it:** `ops/smoke.sh` (or `make -C ops smoke`) checks health and readiness through the proxy, the dashboard, a structured entry posted and read back, the Urdu-script locale, non-root users and that no secret is where it should not be. CI builds the images and runs it whenever packaging files change.
 - **Stop or remove:** `docker compose down` stops the stack and keeps the data; `docker compose down -v` deletes the volumes and with them every shop's books.
-- **Help search:** the knowledge base's passages are not written yet, so the packaged stack runs Ask without help search and does not pass `QWIKLOG_ASK_HELP_INDEX` (a path in `.env` names a file on the host, not in the container).
+- **Help search:** the knowledge base's passages are not written yet, so the packaged stack runs Ask without help search and does not pass `ENTERLOGUE_ASK_HELP_INDEX` (a path in `.env` names a file on the host, not in the container).
 
 ## Reconcile a purchase and a credit sale
 
@@ -116,12 +116,12 @@ Use a key from a Groq **Free** organization. Put it in the untracked root enviro
 
 ```dotenv
 GROQ_API_KEY=your-key
-QWIKLOG_GROQ_FREE_PLAN_CONFIRMED=1
+ENTERLOGUE_GROQ_FREE_PLAN_CONFIRMED=1
 ```
 
-The model choice, its measured limits and its risks are recorded in [ADR 001](docs/Phase%200%20Docs/001-groq-free-tier-measurements.md). `qwen/qwen3.8-27b` is the code default, so the model line is optional. Each model role can run on its own model: `QWIKLOG_GROQ_MODEL_ENTRY`, `_NUMBERS`, `_REVIEW`, `_QUESTION`, `_RESEARCH` and `_CLARIFY`. Unset means `QWIKLOG_GROQ_MODEL`. Ask's two roles, `QWIKLOG_GROQ_MODEL_ASK_STEP` and `QWIKLOG_GROQ_MODEL_ASK_REPLY`, default to `openai/gpt-oss-20b` instead, so the global setting does not move them. A model outside the allowed list is refused before any call; there is no automatic switch to another model. Do not set `QWIKLOG_GROQ_MODEL_RESEARCH` while the frozen research experiment runs.
+The model choice, its measured limits and its risks are recorded in [ADR 001](docs/Phase%200%20Docs/001-groq-free-tier-measurements.md). `qwen/qwen3.8-27b` is the code default, so the model line is optional. Each model role can run on its own model: `ENTERLOGUE_GROQ_MODEL_ENTRY`, `_NUMBERS`, `_REVIEW`, `_QUESTION`, `_RESEARCH` and `_CLARIFY`. Unset means `ENTERLOGUE_GROQ_MODEL`. Ask's two roles, `ENTERLOGUE_GROQ_MODEL_ASK_STEP` and `ENTERLOGUE_GROQ_MODEL_ASK_REPLY`, default to `openai/gpt-oss-20b` instead, so the global setting does not move them. A model outside the allowed list is refused before any call; there is no automatic switch to another model. Do not set `ENTERLOGUE_GROQ_MODEL_RESEARCH` while the frozen research experiment runs.
 
-**Why the free-plan confirmation is needed.** The project spends no money. Enterlogue refuses every Groq call unless it has both `GROQ_API_KEY` and `QWIKLOG_GROQ_FREE_PLAN_CONFIRMED=1`. The code cannot tell from a key whether the account is free or pay-as-you-go, so a person checks and records it. Without this, a key from a paid account would be billed for every typed entry and question.
+**Why the free-plan confirmation is needed.** The project spends no money. Enterlogue refuses every Groq call unless it has both `GROQ_API_KEY` and `ENTERLOGUE_GROQ_FREE_PLAN_CONFIRMED=1`. The code cannot tell from a key whether the account is free or pay-as-you-go, so a person checks and records it. Without this, a key from a paid account would be billed for every typed entry and question.
 
 Before adding the line, open the [Groq console](https://console.groq.com) and check your plan. A console that offers **Upgrade to Dev Plan** is on the Free plan.
 
@@ -129,7 +129,7 @@ The line only records that check. It does not change anything at Groq, and nothi
 
 Each team member sets these in their own `.env`. Never commit `.env` or share a key in chat.
 
-The fallbacks and silent defaults in the code are listed in the [build plan](QWIKLOG_BUILD_PLAN.md), section 3.
+The fallbacks and silent defaults in the code are listed in the [build plan](ENTERLOGUE_BUILD_PLAN.md), section 3.
 
 ## How entries and questions are read
 
@@ -156,22 +156,22 @@ Code also checks what the words say, and the card shows what it filled in:
 
 Ask Enterlogue interprets a question into a supported measure, then reads the figure and its receipts from PostgreSQL. Choosing an offered customer or product resumes the question without another model call. If the measure or time period is unclear, the shopkeeper can type a short reply, which uses one call. Both use a signed continuation that expires after 15 minutes. The dashboard keeps the typed words when quota or the provider is unavailable.
 
-To enable speech, set `QWIKLOG_TRANSCRIPTION_MODE=groq` and restart the API. Recorded browser audio uses local FFmpeg to convert the clip to mono PCM before Groq transcription. A 16 kHz mono PCM WAV works directly. Keep clips within 10 MiB and two minutes. Audio budgets use `QWIKLOG_GROQ_AUDIO_RPM`, `QWIKLOG_GROQ_AUDIO_RPD`, `QWIKLOG_GROQ_AUDIO_ASH` and `QWIKLOG_GROQ_AUDIO_ASD`. Review the transcript before creating an entry.
+To enable speech, set `ENTERLOGUE_TRANSCRIPTION_MODE=groq` and restart the API. Recorded browser audio uses local FFmpeg to convert the clip to mono PCM before Groq transcription. A 16 kHz mono PCM WAV works directly. Keep clips within 10 MiB and two minutes. Audio budgets use `ENTERLOGUE_GROQ_AUDIO_RPM`, `ENTERLOGUE_GROQ_AUDIO_RPD`, `ENTERLOGUE_GROQ_AUDIO_ASH` and `ENTERLOGUE_GROQ_AUDIO_ASD`. Review the transcript before creating an entry.
 
-Every model call uses the local gateway. Set `QWIKLOG_GROQ_RPM`, `QWIKLOG_GROQ_RPD`, `QWIKLOG_GROQ_TPM`, `QWIKLOG_GROQ_TPD` and `QWIKLOG_GROQ_OTPM` (output tokens a minute, which Groq limits on the default model) at or below the organization’s actual limits. 
+Every model call uses the local gateway. Set `ENTERLOGUE_GROQ_RPM`, `ENTERLOGUE_GROQ_RPD`, `ENTERLOGUE_GROQ_TPM`, `ENTERLOGUE_GROQ_TPD` and `ENTERLOGUE_GROQ_OTPM` (output tokens a minute, which Groq limits on the default model) at or below the organization’s actual limits. 
 
 Beneath the account's limits, the gateway keeps its own allowances:
 
 | Setting | Default | Limits |
 | --- | ---: | --- |
-| `QWIKLOG_SHOP_DAILY_TOKENS` | 100,000 | Tokens one shop may use in 24 hours |
-| `QWIKLOG_ACTOR_RPM` | 10 | Model requests one person may send in a minute |
-| `QWIKLOG_RESEARCH_DAILY_TOKENS` | 50,000 | Tokens experiment and evaluation runs may use in 24 hours, so they cannot use up the shops' quota |
-| `QWIKLOG_BUDGET` | `product` | Set to `research` to charge a process's calls to that allowance |
+| `ENTERLOGUE_SHOP_DAILY_TOKENS` | 100,000 | Tokens one shop may use in 24 hours |
+| `ENTERLOGUE_ACTOR_RPM` | 10 | Model requests one person may send in a minute |
+| `ENTERLOGUE_RESEARCH_DAILY_TOKENS` | 50,000 | Tokens experiment and evaluation runs may use in 24 hours, so they cannot use up the shops' quota |
+| `ENTERLOGUE_BUDGET` | `product` | Set to `research` to charge a process's calls to that allowance |
 
 `GET /api/health` says the process is up. `GET /api/ready` says it can serve: database (migrated), quota store and follow-up key. It does not check the model key, because the books can be read without one.
 
-All API and experiment workers share `QWIKLOG_GATEWAY_DB` (default `.local/groq-gateway.sqlite3`). API workers also share `QWIKLOG_CONTINUATION_KEY_FILE` (default `.local/continuation.key`). Keep these files private. SQLite stores model-call reservations, cooldowns and redacted audit events.
+All API and experiment workers share `ENTERLOGUE_GATEWAY_DB` (default `.local/groq-gateway.sqlite3`). API workers also share `ENTERLOGUE_CONTINUATION_KEY_FILE` (default `.local/continuation.key`). Keep these files private. SQLite stores model-call reservations, cooldowns and redacted audit events.
 
 Migration 005 gives each shop actor an owner or viewer role. Run `make -C ops init-db` then restart the API after upgrading. Existing actors retain owner rights. A viewer may inspect the shop’s books. Everything that uses the model (entries, questions and voice), adding catalogue records, and confirming payments or invoices require owner permission. Administrators manage these roles in `shop_actors`.
 
@@ -194,7 +194,7 @@ SELECT created_at, status, model, input_text, raw_output, parsed, issues, error
 FROM interpretations WHERE draft_id = 'the draft id';
 ```
 
-**Retention.** Raw model replies, and the inputs of each step, are kept for 180 days. The words and results stay. Clear older raw replies with `.venv/bin/python -m qwiklog.platform.manage purge-audit` (with the migrator DSN). Nothing runs it automatically yet; packaging in Phase 6 will schedule it. The gateway's SQLite log holds call metadata only, never shop words.
+**Retention.** Raw model replies, and the inputs of each step, are kept for 180 days. The words and results stay. Clear older raw replies with `.venv/bin/python -m enterlogue.platform.manage purge-audit` (with the migrator DSN). Nothing runs it automatically yet; packaging in Phase 6 will schedule it. The gateway's SQLite log holds call metadata only, never shop words.
 
 ## Verification and research
 
@@ -227,7 +227,7 @@ The pilot scores 12 development families in four language forms across three ret
 | [ops](ops) | Local development commands and Docker Compose configuration |
 | [services/api](services/api) | Python project manifest, dependency lockfile and API package |
 | [apps/web](apps/web) | Dashboard, entry review, audio capture, receipt inspection and questions |
-| [services/api/qwiklog](services/api/qwiklog) | FastAPI routes and the platform, capture, ledger, ask, reporting and research packages. `research` is the frozen experiment and shares no code with the product |
+| [services/api/enterlogue](services/api/enterlogue) | FastAPI routes and the platform, capture, ledger, ask, reporting and research packages. `research` is the frozen experiment and shares no code with the product |
 | [db/migrations](db/migrations) | Ordered database schema, tenant policies, ledger constraints and reporting views |
 | [research](research) | Frozen development questions, synthetic fixtures, reference results and pilot runner |
 | [tests](tests) | Module tests and the public HTTP purchase-to-evidence workflow |
@@ -237,6 +237,6 @@ The pilot scores 12 development families in four language forms across three ret
 | [docs/course/assignment-3](docs/course/assignment-3) | Official assignment brief and evaluation rubric |
 | [docs/assessment](docs/assessment) | Milestone readiness guide and narrated project overview |
 | [docs/Phase 1 Docs](docs/Phase%201%20Docs/Phase_1_Handoff.md) | Ledger completion: handoff, completion report, ADR 002, decisions and open issues |
-| [QWIKLOG_BUILD_PLAN.md](QWIKLOG_BUILD_PLAN.md#1-where-we-are) | Build plan: where the project is, team ownership, acceptance criteria and later release work |
+| [ENTERLOGUE_BUILD_PLAN.md](ENTERLOGUE_BUILD_PLAN.md#1-where-we-are) | Build plan: where the project is, team ownership, acceptance criteria and later release work |
 
-The [refined proposal](docs/proposals/Qwiklog_Refined_Proposal.md) defines the full product. Later milestones include natural-language capture of the new entry kinds, owner-made expense categories, Telegram linking and the held-out research study. The [phase log](QWIKLOG_BUILD_PLAN.md#19-phase-log) records what has been built and verified.
+The [refined proposal](docs/proposals/Enterlogue_Refined_Proposal.md) defines the full product. Later milestones include natural-language capture of the new entry kinds, owner-made expense categories, Telegram linking and the held-out research study. The [phase log](ENTERLOGUE_BUILD_PLAN.md#19-phase-log) records what has been built and verified.

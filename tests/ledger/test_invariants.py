@@ -33,15 +33,15 @@ import psycopg
 import pytest
 from fastapi.testclient import TestClient
 
-from qwiklog.errors import Problem
-from qwiklog.ledger import (
+from enterlogue.errors import Problem
+from enterlogue.ledger import (
     confirm, create_correction, create_draft, create_entry, create_settlement, edit_draft, edit_entry,
     edit_settlement,
 )
-from qwiklog.main import app
-from qwiklog.platform.catalog import add_party, add_product
-from qwiklog.platform.db import session
-from qwiklog.platform.manage import create_shop
+from enterlogue.main import app
+from enterlogue.platform.catalog import add_party, add_product
+from enterlogue.platform.db import session
+from enterlogue.platform.manage import create_shop
 
 SEEDS = (11, 22, 33, 44, 55, 66)
 OPERATIONS = 60
@@ -67,7 +67,7 @@ class Run:
     def __init__(self, seed):
         self.seed = seed
         self.rng = random.Random(seed)
-        with psycopg.connect(os.environ["QWIKLOG_MIGRATOR_DSN"]) as conn:
+        with psycopg.connect(os.environ["ENTERLOGUE_MIGRATOR_DSN"]) as conn:
             _, self.token = create_shop(conn, f"Invariants {seed}")
         self.log = []
         self.pending = []           # drafts left unconfirmed: (kind, id, version)

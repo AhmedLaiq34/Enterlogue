@@ -2,7 +2,7 @@
 
 > **Cut for submission (owner, 6 December 2026).** The [submission plan](../../../NEW_PROPOSED_CUT_DOWN_PLAN.md) governs until submission. Steps 1 to 6 are merged (PRs 30, 52 to 54; migrations 012 and 013) and stay. **Steps 7 to 29 (web sign-in pages, catalogue, vocabulary, packs) are cut until after submission.** This plan is kept for then; the rest of it is unchanged.
 
-Written 5 December 2026 for build plan section 9 (`QWIKLOG_BUILD_PLAN.md`). The build plan is approved. This plan details it and does not change it. Where the plan and the code disagree, section 12 says so. Every claim about code was checked on branch `plan/rebuild` (main at `12a858a`).
+Written 5 December 2026 for build plan section 9 (`ENTERLOGUE_BUILD_PLAN.md`). The build plan is approved. This plan details it and does not change it. Where the plan and the code disagree, section 12 says so. Every claim about code was checked on branch `plan/rebuild` (main at `12a858a`).
 
 ## 1. Summary
 
@@ -16,8 +16,8 @@ Today Aslam gets a shop only when someone runs a command and hands him a token. 
 
 | To | What |
 | --- | --- |
-| Phase 4 (Ask) | `session()` sets `app.shop_id` for session credentials exactly as for bearer ones, and the `SET LOCAL ROLE qwiklog_ask_reader` handshake is tested for both (step 7). Updated `ask` views (retired flag, expense categories, entered quantity and unit, aliases) with tests (steps 13, 19, 22). `vocabulary.snapshot.current(conn, shop_id) -> int`, which Ask records in its audit for each question. `Credential` (step 1): Phase 4's `AskReader`, `answer` and the thread take `cred: Credential`, not a token string, and Ask's session path is tested (step 7). `qwiklog/text.py` (step 15), which Phase 4's `find_records` imports. The user ID is the actor ID, so the per-person allowance is per user. Viewers cannot ask (step 6, recorded). Expense categories per shop for the `expenses` tool (a string checked per request against the shop's categories, step 13), and a note for the knowledge base author (4.8): the categories passage and its fact check change (step 12) |
-| 3A and 3B | Lookup records carry `packs` and the matched alias ID. The guard uses packs and aliases (steps 26, 27). `qwiklog/text.py` (step 15; case-fold, Unicode form and whitespace only) is the one home of text normalising: Phase 3 B2 imports it and B11 deletes `capture/vocab.normalize`. `qwiklog/units.py` (Phase 3 B2) is a time-limited word list that **step 27 removes**, once its base-unit spellings are owner-confirmed pack names (section 9, risk 8) |
+| Phase 4 (Ask) | `session()` sets `app.shop_id` for session credentials exactly as for bearer ones, and the `SET LOCAL ROLE qwiklog_ask_reader` handshake is tested for both (step 7). Updated `ask` views (retired flag, expense categories, entered quantity and unit, aliases) with tests (steps 13, 19, 22). `vocabulary.snapshot.current(conn, shop_id) -> int`, which Ask records in its audit for each question. `Credential` (step 1): Phase 4's `AskReader`, `answer` and the thread take `cred: Credential`, not a token string, and Ask's session path is tested (step 7). `enterlogue/text.py` (step 15), which Phase 4's `find_records` imports. The user ID is the actor ID, so the per-person allowance is per user. Viewers cannot ask (step 6, recorded). Expense categories per shop for the `expenses` tool (a string checked per request against the shop's categories, step 13), and a note for the knowledge base author (4.8): the categories passage and its fact check change (step 12) |
+| 3A and 3B | Lookup records carry `packs` and the matched alias ID. The guard uses packs and aliases (steps 26, 27). `enterlogue/text.py` (step 15; case-fold, Unicode form and whitespace only) is the one home of text normalising: Phase 3 B2 imports it and B11 deletes `capture/vocab.normalize`. `enterlogue/units.py` (Phase 3 B2) is a time-limited word list that **step 27 removes**, once its base-unit spellings are owner-confirmed pack names (section 9, risk 8) |
 | Phase 5 | Nothing needed. Voice goes through the same session |
 | Phase 6 | Users, sessions, the token API with a `label` (step 4), `GET /api/drafts/{id}` (step 24) and `shops` in the session response. Phase 6's entry conditions list steps 4 and 24. D1 exempts `/api/telegram/*` from the bearer rule; Phase 6 designs the link tokens (migration 026) |
 | R1 to R3 | `vocabulary_version` per shop and `as of` lookups: research can freeze a vocabulary |
@@ -65,12 +65,12 @@ ADR 003 is written in `docs/decisions/003-accounts.md` (context, options, decisi
 | --- | --- | --- | --- |
 | D1 | Who uses which credential | cookie for people and bearer for API clients; or bearer for all | Session cookie for people. Bearer only for API clients and Telegram linking. **A bearer token cannot manage members, invitations or tokens**: a leaked API token must not mint more access. **Exempt: `/api/telegram/*`** (Phase 6), which takes its own scoped link tokens |
 | D2 | Session token and storage | opaque random value kept server-side; or a signed stateless token (JWT) | Opaque 256-bit random value (`secrets.token_urlsafe(32)`). Only its SHA-256 digest is stored, in `user_sessions`, as bearer tokens are today. Stateless tokens are refused: they cannot be revoked |
-| D3 | Lifetime and revocation | sliding, absolute, or both | Absolute expiry, 7 days (`QWIKLOG_SESSION_HOURS=168`). **No sliding renewal**: renewing writes on every read, which breaks the read-only reader role (step 7). New session at each sign-in. Revoked on sign-out, on password change (all others), when the member is removed, and by "sign out everywhere" |
-| D4 | Cookie | name and attributes | `qwiklog_session`, `HttpOnly; SameSite=Lax; Path=/; Max-Age`, `Secure` unless `QWIKLOG_COOKIE_SECURE=0` (local `http`). The page and the API share one origin through the Next.js rewrite (`apps/web/next.config.mjs`) |
+| D3 | Lifetime and revocation | sliding, absolute, or both | Absolute expiry, 7 days (`ENTERLOGUE_SESSION_HOURS=168`). **No sliding renewal**: renewing writes on every read, which breaks the read-only reader role (step 7). New session at each sign-in. Revoked on sign-out, on password change (all others), when the member is removed, and by "sign out everywhere" |
+| D4 | Cookie | name and attributes | `enterlogue_session`, `HttpOnly; SameSite=Lax; Path=/; Max-Age`, `Secure` unless `ENTERLOGUE_COOKIE_SECURE=0` (local `http`). The page and the API share one origin through the Next.js rewrite (`apps/web/next.config.mjs`) |
 | D5 | Password hashing | `argon2-cffi` (free, MIT, Argon2id); stdlib `hashlib.scrypt`; bcrypt | **Argon2id by `argon2-cffi`**, the library's default parameters (RFC 9106 low-memory profile). Rehash at sign-in when `check_needs_rehash`. Length 10 to 128, no composition rules, no common-password list (it would be a word list). Verify against a fixed dummy hash when the identifier is unknown, so timing does not show which identifiers exist. Adds a dependency: update `uv.lock`, run `pip-audit` (CI does) |
 | D6 | Identifier, verification and reset **Q** | email or phone; verified or not; reset how | Email or phone, shape-checked only (an `@` and a plausible form, or 7 to 15 digits with an optional `+`), stored normalised (email lowercased, phone as digits). **No verification and no reset by email or SMS** (zero spend, nothing is sent). **Registration does not reveal whether an identifier is taken** (step 3). **Invitations use a one-time code the owner hands over, never a match on the identifier**, so nobody gains access by registering a stranger's address. A lost password is reset by the operator: `manage.py reset-password` prints a one-time code shown once; it is redeemed at `POST /api/auth/reset`, whose first use sets a new password. Invitation and reset codes carry at least 128 bits (`secrets.token_urlsafe(16)` or longer), only their digests are stored, and redeeming is rate limited (D8) |
-| D7 | CSRF | double-submit cookie; stored synchroniser token; Origin check only | **Three checks on every cookie request that is not GET, HEAD or OPTIONS:** `SameSite=Lax`; `Origin` in `QWIKLOG_ALLOWED_ORIGINS` (default `http://127.0.0.1:3000,http://localhost:3000`); header `X-CSRF-Token` equal to the token stored on the session row (returned by `GET /api/session`, held in page memory, never in storage). Bearer requests are exempt (no ambient credential). Sign-in and register have no session: Origin check and JSON-only bodies. Confirm what `Origin` the Next.js proxy forwards |
-| D8 | Rate limiting | in memory; SQLite like the gateway; PostgreSQL | PostgreSQL (`auth_events`), so several API workers agree. Sign-in: 5 failures per identifier per 15 minutes, then 429 with `Retry-After`; 30 failures per IP per 15 minutes. Register: 5 per IP per hour. Invitation accept and reset redeem: 10 failures per IP per 15 minutes each. The IP is the first `X-Forwarded-For` entry only when `QWIKLOG_TRUST_FORWARDED=1` (default off: behind the proxy the peer is always 127.0.0.1). Identifiers and IPs are stored as digests |
+| D7 | CSRF | double-submit cookie; stored synchroniser token; Origin check only | **Three checks on every cookie request that is not GET, HEAD or OPTIONS:** `SameSite=Lax`; `Origin` in `ENTERLOGUE_ALLOWED_ORIGINS` (default `http://127.0.0.1:3000,http://localhost:3000`); header `X-CSRF-Token` equal to the token stored on the session row (returned by `GET /api/session`, held in page memory, never in storage). Bearer requests are exempt (no ambient credential). Sign-in and register have no session: Origin check and JSON-only bodies. Confirm what `Origin` the Next.js proxy forwards |
+| D8 | Rate limiting | in memory; SQLite like the gateway; PostgreSQL | PostgreSQL (`auth_events`), so several API workers agree. Sign-in: 5 failures per identifier per 15 minutes, then 429 with `Retry-After`; 30 failures per IP per 15 minutes. Register: 5 per IP per hour. Invitation accept and reset redeem: 10 failures per IP per 15 minutes each. The IP is the first `X-Forwarded-For` entry only when `ENTERLOGUE_TRUST_FORWARDED=1` (default off: behind the proxy the peer is always 127.0.0.1). Identifiers and IPs are stored as digests |
 | D9 | Database trust | tables readable by the roles, or only through functions | `users`, `user_sessions`, `auth_events`, `password_resets` and `invitations` have no grant for `qwiklog_writer` or `qwiklog_reader`. Access is through `SECURITY DEFINER` functions with a pinned `search_path`, as `qwiklog_authenticate` is today. Functions that act for a person take the session digest and check it again inside (the `qwiklog_actor_can_write` pattern). Row policies read `app.session_hash` beside `app.token_hash` |
 | D10 | Roles, capabilities, Ask **Q** | viewer may or may not ask | Roles stay owner and viewer. A shop may have several owners (`adopt-shop`, D12). New capability `members.manage` (owner, session credentials only). **Viewers cannot ask.** Ask needs `model.use`, which only owners have, and every question spends the shop's allowance. Viewers read the books (`shop.read`). Record this as an ADR row and in build plan section 17. Revisit only if a viewer need appears |
 | D11 | More than one shop | one shop per user; or several | Several memberships; the session row holds the active shop (`shop_id`, null until one is chosen or created). `POST /api/session/shop` switches |
@@ -114,7 +114,7 @@ Sizes aim at 400 lines of diff or less. Step 8 is mostly one-line edits across 1
 
 **Goal.** Record the decisions of section 4 and make every endpoint ready for a second kind of credential without changing behaviour.
 
-**Files.** Create `docs/decisions/003-accounts.md`. Change `services/api/qwiklog/platform/db.py`, `services/api/qwiklog/main.py`, `services/api/qwiklog/ai/audit.py`.
+**Files.** Create `docs/decisions/003-accounts.md`. Change `services/api/enterlogue/platform/db.py`, `services/api/enterlogue/main.py`, `services/api/enterlogue/ai/audit.py`.
 
 **Contract.**
 - `platform/db.py`: `@dataclass(frozen=True) class Credential: kind: Literal["bearer","session"]; secret: str`, with `digest` (SHA-256 hex). `session(credential: str | Credential, *, readonly=False, capability=None)` still takes a plain `str` and treats it as a bearer token, so tests and `ai/audit.py` callers keep working. It sets `app.token_hash` and `app.session_hash` (the unused one is the empty string) and `app.actor_id`.
@@ -131,7 +131,7 @@ Sizes aim at 400 lines of diff or less. Step 8 is mostly one-line edits across 1
 
 **Goal.** Store users and sessions, and let the row policies accept a session.
 
-**Files.** Create migration M1 (012); `services/api/qwiklog/platform/accounts.py`, `services/api/qwiklog/platform/passwords.py`. Change `services/api/pyproject.toml` and `services/api/uv.lock` (add `argon2-cffi`), `platform/db.py`, `platform/manage.py` (`purge-audit` also clears `auth_events`).
+**Files.** Create migration M1 (012); `services/api/enterlogue/platform/accounts.py`, `services/api/enterlogue/platform/passwords.py`. Change `services/api/pyproject.toml` and `services/api/uv.lock` (add `argon2-cffi`), `platform/db.py`, `platform/manage.py` (`purge-audit` also clears `auth_events`).
 
 **Contract.**
 - Tables (all with no grant for the writer or reader):
@@ -162,7 +162,7 @@ Sizes aim at 400 lines of diff or less. Step 8 is mostly one-line edits across 1
 
 **Goal.** A person can register, sign in and out over HTTP, and the page can ask who they are and what role they hold (Phase 1 issue 6).
 
-**Files.** Create `services/api/qwiklog/platform/csrf.py`, `services/api/qwiklog/platform/ratelimit.py`. Change `main.py`, `api_models.py`, `platform/db.py`.
+**Files.** Create `services/api/enterlogue/platform/csrf.py`, `services/api/enterlogue/platform/ratelimit.py`. Change `main.py`, `api_models.py`, `platform/db.py`.
 
 **Contract.**
 
@@ -185,9 +185,9 @@ Session body (also returned for a bearer credential, with `user` and `csrf_token
  "csrf_token": "…", "expires_at": "2026-12-12T09:00:00+05:00"}
 ```
 
-- `credential()` in `main.py`: an `Authorization: Bearer` header wins; otherwise the `qwiklog_session` cookie; otherwise 401 "Sign in to continue." For a session credential on a method other than GET, HEAD, OPTIONS it checks Origin and `X-CSRF-Token` (D7) and answers 403 "The request did not come from the Enterlogue page. Reload and try again." Compare with `secrets.compare_digest`.
+- `credential()` in `main.py`: an `Authorization: Bearer` header wins; otherwise the `enterlogue_session` cookie; otherwise 401 "Sign in to continue." For a session credential on a method other than GET, HEAD, OPTIONS it checks Origin and `X-CSRF-Token` (D7) and answers 403 "The request did not come from the Enterlogue page. Reload and try again." Compare with `secrets.compare_digest`.
 - `ROLE_PERMISSIONS` gains `members.manage` for owner. `capabilities` is derived from it. Viewer stays `{"shop.read"}`.
-- Settings (all in `.env` documentation, none secret): `QWIKLOG_SESSION_HOURS=168`, `QWIKLOG_COOKIE_SECURE=1`, `QWIKLOG_ALLOWED_ORIGINS`, `QWIKLOG_TRUST_FORWARDED=0`, `QWIKLOG_LOGIN_MAX_FAILURES=5`, `QWIKLOG_LOGIN_WINDOW_MINUTES=15`, `QWIKLOG_RESET_HOURS=24`.
+- Settings (all in `.env` documentation, none secret): `ENTERLOGUE_SESSION_HOURS=168`, `ENTERLOGUE_COOKIE_SECURE=1`, `ENTERLOGUE_ALLOWED_ORIGINS`, `ENTERLOGUE_TRUST_FORWARDED=0`, `ENTERLOGUE_LOGIN_MAX_FAILURES=5`, `ENTERLOGUE_LOGIN_WINDOW_MINUTES=15`, `ENTERLOGUE_RESET_HOURS=24`.
 - Rate limits and the `auth_events` rows as in D8 and D13.
 
 **Tests.** `tests/system/test_auth_api.py` (client without a bearer): register an identifier twice and get the same status and body with no cookie (and one account); sign in, then `GET /api/session` with the cookie; a reset code made with `qwiklog_issue_reset` works once at `/api/auth/reset`, ends the other sessions, and a wrong code is the same 404 text, with the eleventh failure from one IP a 429; wrong password is 401 and the same text for an unknown identifier; the sixth failure is 429 with `Retry-After`, and a correct password is also refused while locked; the login cookie has `HttpOnly`, `SameSite=Lax`, `Path=/` and `Secure` unless the setting is `0`; a cookie POST with no `X-CSRF-Token`, a wrong one, or a foreign `Origin` is 403, and a bearer POST needs none; logout makes the cookie useless and `all` ends every session; a password change ends the other sessions; the session body of an owner, a viewer and a bearer holds the right role and capabilities (a viewer has only `shop.read`). `tests/system/test_shop.py` and the rest of the suite pass unchanged (they use bearer).
@@ -200,7 +200,7 @@ Session body (also returned for a bearer credential, with `user` and `csrf_token
 
 **Goal.** An owner manages the bearer tokens that API clients and (later) Telegram use.
 
-**Files.** Part of migration M2 (the token functions). Change `main.py`, `api_models.py`; create `services/api/qwiklog/platform/tokens.py`.
+**Files.** Part of migration M2 (the token functions). Change `main.py`, `api_models.py`; create `services/api/enterlogue/platform/tokens.py`.
 
 **Contract.** All need a **session** credential with `members.manage`. A bearer credential gets 403 (D1).
 - `POST /api/tokens {label}` -> 201 `{id, label, token}` (the token is shown once; only its digest is stored).
@@ -225,7 +225,7 @@ Session body (also returned for a bearer credential, with `user` and `csrf_token
 - `POST /api/shops {name}` -> 201 session body with the new shop active. Function `qwiklog_create_shop(session_digest, name) -> uuid` inserts the shop and an owner `shop_actors` row for the user (the writer has no INSERT on `shops`).
 - `POST /api/session/shop {shop_id}` -> session body. 403 if the user is not an active member.
 - `GET /api/members` (owner) -> `[{actor_id, identifier|null, role, since}]`.
-- `manage.py adopt-shop --shop-id --identifier` and `manage.py reset-password --identifier` (D6, D12). Both print what they did. `reset-password` prints a code of at least 128 bits, shown once, valid `QWIKLOG_RESET_HOURS`, redeemed at `POST /api/auth/reset` (step 3). `create-shop` and `seed-demo` stay (API clients, tests).
+- `manage.py adopt-shop --shop-id --identifier` and `manage.py reset-password --identifier` (D6, D12). Both print what they did. `reset-password` prints a code of at least 128 bits, shown once, valid `ENTERLOGUE_RESET_HOURS`, redeemed at `POST /api/auth/reset` (step 3). `create-shop` and `seed-demo` stay (API clients, tests).
 
 **Tests.** `tests/system/test_shops_api.py`: Aslam registers, creates a shop, sees an empty catalogue and summary; a second user cannot see it; switching to a shop one does not belong to is 403; a user with no shop gets the 403 text on a shop endpoint. `tests/platform/test_manage_accounts.py`: `adopt-shop` makes a second owner; `reset-password` makes a code of at least 128 bits that works once at the redeem route.
 
@@ -237,11 +237,11 @@ Session body (also returned for a bearer credential, with `user` and `csrf_token
 
 **Goal.** An owner invites a viewer with a one-time link, removes a viewer, and the viewer and Ask rule is enforced and recorded.
 
-**Files.** Part of M2. Change `main.py`, `api_models.py`; create `services/api/qwiklog/platform/members.py`. Edit `docs/decisions/003-accounts.md` (D10 final) and, at close, build plan section 17.
+**Files.** Part of M2. Change `main.py`, `api_models.py`; create `services/api/enterlogue/platform/members.py`. Edit `docs/decisions/003-accounts.md` (D10 final) and, at close, build plan section 17.
 
 **Contract.**
 - `invitations(id, shop_id, code_hash, role check = 'viewer', label, created_by, created_at, expires_at, used_at, used_by)`.
-- `POST /api/invitations {label?}` -> 201 `{id, code, expires_at}` (code shown once, at least 128 bits (`secrets.token_urlsafe(16)` or longer), only its digest stored; 7 days, `QWIKLOG_INVITE_DAYS`). `GET /api/invitations`. `DELETE /api/invitations/{id}`.
+- `POST /api/invitations {label?}` -> 201 `{id, code, expires_at}` (code shown once, at least 128 bits (`secrets.token_urlsafe(16)` or longer), only its digest stored; 7 days, `ENTERLOGUE_INVITE_DAYS`). `GET /api/invitations`. `DELETE /api/invitations/{id}`.
 - `POST /api/invitations/accept {code}` (any signed-in user) -> session body with that shop active and role viewer. A used, expired or revoked code gives the same 404 text. Failures are rate limited (D8).
 - `DELETE /api/members/{actor_id}` (owner): sets `removed_at`, revokes that user's sessions for the shop and stops their tokens. 409 when it would remove the last owner or the owner's own membership.
 - **Viewer and Ask (D10).** `ROLE_PERMISSIONS["viewer"]` stays `{"shop.read"}`. A test makes the rule explicit: a viewer gets 403 on `POST /api/ask`, `/api/drafts`, `/api/entries`, `/api/products`, `/api/events/{id}/correction`, `/api/tokens` and `/api/invitations`, and 200 on the read endpoints.
@@ -261,9 +261,9 @@ Session body (also returned for a bearer credential, with `user` and `csrf_token
 **Contract.** Today `session(token, capability="shop.read")` opens the **writer** role in a read-only transaction (`platform/db.py`, `target = "READER" if readonly else "WRITER"`). The reader has column grants on only four `ledger_events` columns, a few `ledger_lines` and `ledger_journal` columns (not `category`), and nothing on drafts, revisions or allocations (migrations 002 and 009). M3 grants exactly the columns the read endpoints select (`statements.py`, `reporting.py`, `reports.py`, `balances.py`), with `tenant_reader` policies on the same tables. Open drafts are not readable by the reader unless the caller is an owner: `qwiklog_actor_is_owner()` (definer, granted to both roles) is part of the drafts and revisions policy; posted drafts' text stays readable (receipts show it).
 - For the Ask handshake: the 010 views filter on `qwiklog_current_shop()`, which step 2 makes accept a session digest, and `session()` has already set `app.shop_id` and `app.session_hash`. Nothing more is built. This step adds a test that runs `SET LOCAL ROLE qwiklog_ask_reader` and selects from `ask.products` with a **session** credential. **Whichever of this step and task 4.1 merges second adds that test** (it needs migration 010).
 
-**Tests.** `tests/platform/test_reader_endpoints.py`: for every endpoint above, run it with `QWIKLOG_WRITER_DSN` pointing at a role with no write grant (use the reader DSN) and compare the response with a golden run on the writer; a reader cannot insert or update any table; a viewer cannot read open drafts through the reader; two shops stay apart.
+**Tests.** `tests/platform/test_reader_endpoints.py`: for every endpoint above, run it with `ENTERLOGUE_WRITER_DSN` pointing at a role with no write grant (use the reader DSN) and compare the response with a golden run on the writer; a reader cannot insert or update any table; a viewer cannot read open drafts through the reader; two shops stay apart.
 
-**Exit check.** `T tests/platform/test_reader_endpoints.py` and the full suite. In `grep "capability=\"shop.read\"" services/api/qwiklog/main.py` every match has `readonly=True`.
+**Exit check.** `T tests/platform/test_reader_endpoints.py` and the full suite. In `grep "capability=\"shop.read\"" services/api/enterlogue/main.py` every match has `readonly=True`.
 
 **Stream.** A. **Depends on.** 2. (Does not need 3 to 6.)
 
@@ -341,10 +341,10 @@ Session body (also returned for a bearer credential, with `user` and `csrf_token
 
 **Goal.** Beside the nine fixed categories, an owner adds his own, and the books, reports and Ask offer them.
 
-**Files.** Migration M5 (016). Change `ledger/posting/expense.py` (`CATEGORIES`), `ledger/reports.py` (`CATEGORIES`, `_choice`, the `array_position(%(order)s…)` in `profit`), `api_models.py` (`ExpenseInput.category` is now `ShortText`), `main.py`, `apps/web/lib/api.ts` (`expenseCategories`, `categoryLabel`); create `services/api/qwiklog/ledger/categories.py`.
+**Files.** Migration M5 (016). Change `ledger/posting/expense.py` (`CATEGORIES`), `ledger/reports.py` (`CATEGORIES`, `_choice`, the `array_position(%(order)s…)` in `profit`), `api_models.py` (`ExpenseInput.category` is now `ShortText`), `main.py`, `apps/web/lib/api.ts` (`expenseCategories`, `categoryLabel`); create `services/api/enterlogue/ledger/categories.py`.
 
 **Contract.**
-- `expense_categories(shop_id, key text, label text, builtin boolean, state check in ('active','retired'), position int, created_by uuid, created_at, primary key (shop_id, key))`. `key` is the label NFC-normalised, case-folded, whitespace collapsed (the same function as aliases: `qwiklog.text.normalize`, step 15). Nine builtin rows per shop (`rent`, `utilities`, `wages`, `transport`, `cleaning`, `packaging`, `repairs`, `fees`, `other`, positions 1 to 9), added for every existing shop in the migration and for each new shop by an `AFTER INSERT ON shops` definer trigger (so `create-shop` and `qwiklog_create_shop` both get them).
+- `expense_categories(shop_id, key text, label text, builtin boolean, state check in ('active','retired'), position int, created_by uuid, created_at, primary key (shop_id, key))`. `key` is the label NFC-normalised, case-folded, whitespace collapsed (the same function as aliases: `enterlogue.text.normalize`, step 15). Nine builtin rows per shop (`rent`, `utilities`, `wages`, `transport`, `cleaning`, `packaging`, `repairs`, `fees`, `other`, positions 1 to 9), added for every existing shop in the migration and for each new shop by an `AFTER INSERT ON shops` definer trigger (so `create-shop` and `qwiklog_create_shop` both get them).
 - `ledger_journal`: drop `ledger_journal_category` (009) and add `CHECK ((account = 'operating_expense') = (category IS NOT NULL))` plus `FOREIGN KEY (shop_id, category) REFERENCES expense_categories (shop_id, key)`. A null category skips the foreign key. A reversal copies the category, so a retired category still reverses.
 - `GET /api/expense-categories?include_retired` -> `[{key, label, builtin, state}]`; `POST /api/expense-categories {label}` -> 201 (409 when the key exists, which includes "Rent"); `POST /api/expense-categories/{key}/retire` and `/reactivate`; built-in ones cannot be retired.
 - `expense.prepare` checks the category against the shop's **active** categories (422 "Choose an expense category from the list." as today). The "other needs a note" rule stays on `other` only.
@@ -361,7 +361,7 @@ Session body (also returned for a bearer credential, with `user` and `csrf_token
 
 **Goal.** Ask sees retired records and the shop's categories. **Wait for migration 010.**
 
-**Files.** Migration M6 (017); the Ask view tests `tests/ask/test_views_*.py` (this step edits them, and the exact-column test follows M6 and M11); if `qwiklog/ask/tools.py` exists, its `expenses` tool.
+**Files.** Migration M6 (017); the Ask view tests `tests/ask/test_views_*.py` (this step edits them, and the exact-column test follows M6 and M11); if `enterlogue/ask/tools.py` exists, its `expenses` tool.
 
 **Contract.**
 - `CREATE OR REPLACE VIEW ask.products` and `ask.parties` with `retired boolean` **appended as the last column** (a view can only gain columns at the end), `WITH (security_barrier = true)` repeated (a replaced view loses its options if they are not repeated), same `app.shop_id` filter. Retired rows stay (history questions must find them). `find_records` prefers active ones: it orders by `retired`.
@@ -394,10 +394,10 @@ Session body (also returned for a bearer credential, with `user` and `csrf_token
 
 **Goal.** The shop's own names for its records are stored with history and a vocabulary version, and nothing else changes for readers.
 
-**Files.** Migration M7 (018). Create `services/api/qwiklog/text.py` (unless Phase 4 step 7 already created it; then only import it), `vocabulary/aliases.py`, `vocabulary/snapshot.py`. Change `capture/vocab.py` (its `normalize` stays there, unchanged, for the entry guard until Phase 3 B11 deletes it), `vocabulary/lookup.py` (import), `platform/catalog.py` (`add_product`, `add_party` write alias rows), `main.py`.
+**Files.** Migration M7 (018). Create `services/api/enterlogue/text.py` (unless Phase 4 step 7 already created it; then only import it), `vocabulary/aliases.py`, `vocabulary/snapshot.py`. Change `capture/vocab.py` (its `normalize` stays there, unchanged, for the entry guard until Phase 3 B11 deletes it), `vocabulary/lookup.py` (import), `platform/catalog.py` (`add_product`, `add_party` write alias rows), `main.py`.
 
 **Contract.**
-- `qwiklog/text.py` is the one home of text normalising: `normalize(value) -> str` does NFC, case-fold and whitespace collapsed, and nothing else (character rules, never words; the build plan says "case-folding, Unicode form and whitespace only"). The decimal-digit step of today's `capture/vocab.normalize` is not in it; it stays in `capture/vocab.py` until Phase 3 B11 deletes that file. Phase 3 B2 adds its other character helpers to `text.py` and imports it from the guard, and Phase 4's `find_records` imports it. Lookup and the aliases code use it from this step.
+- `enterlogue/text.py` is the one home of text normalising: `normalize(value) -> str` does NFC, case-fold and whitespace collapsed, and nothing else (character rules, never words; the build plan says "case-folding, Unicode form and whitespace only"). The decimal-digit step of today's `capture/vocab.normalize` is not in it; it stays in `capture/vocab.py` until Phase 3 B11 deletes that file. Phase 3 B2 adds its other character helpers to `text.py` and imports it from the guard, and Phase 4's `find_records` imports it. Lookup and the aliases code use it from this step.
 - `aliases(shop_id, id uuid pk, entity_type check in ('product','customer','supplier','pack'), entity_id uuid, phrase text, key text, source check in ('catalogue','user_confirmation','import'), state check in ('active','retired'), revision int, supersedes uuid null, confirmed_by uuid, created_at, retired_at, from_version bigint, to_version bigint null)`. Partial unique index on `(shop_id, entity_type, entity_id, key) WHERE state = 'active'`. **Not** unique across entities: two entities of one role with one key are a collision (step 16).
 - `shop_vocabulary(shop_id pk, version bigint not null default 0)`. A definer trigger on `aliases` (and, from steps 18 and 20, `number_phrases` and `pack_versions`) increments it. `vocabulary.snapshot.current(conn, shop_id) -> int`.
 - **`products.aliases` and `parties.aliases` stay** as a list of active phrases kept by a definer trigger on `aliases` (decision: lookup, the guard, `catalog()`, the web and the 010 views already read the arrays; changing all of them at once is a large diff). The table is the truth; nobody writes the array directly after this migration. Documented in `db/README.md`. Whether to drop the arrays is decided after Phase 4 (section 9).
@@ -479,7 +479,7 @@ Session body (also returned for a bearer credential, with `user` and `csrf_token
 
 **Goal.** An owner defines that one peti of oil is 12 bottles, with versions, and posted lines can carry the entered quantity.
 
-**Files.** Migration M10 (021). Create `services/api/qwiklog/platform/packs.py`. Change `platform/catalog.py` (`catalog()` adds `packs` per product), `main.py`, `api_models.py`.
+**Files.** Migration M10 (021). Create `services/api/enterlogue/platform/packs.py`. Change `platform/catalog.py` (`catalog()` adds `packs` per product), `main.py`, `api_models.py`.
 
 **Contract.**
 - `product_packs(shop_id, id uuid pk, product_id, label text, key text, state check in ('active','retired'), created_by, created_at)`, unique `(shop_id, product_id, key)` while active. `pack_versions(shop_id, id uuid pk, pack_id, revision int, factor numeric(18,6) check (factor > 0), created_by, created_at, superseded_at)`, unique `(pack_id, revision)`. A version is never updated except `superseded_at`. The pack's other names ("peti", "petiyan", "پیٹی") are **aliases of entity type `pack`** (step 15), owner-entered, so they share revisions, retirement and the version counter.
@@ -546,11 +546,11 @@ Session body (also returned for a bearer credential, with `user` and `csrf_token
 
 **Goal.** The owner finds an abandoned draft, resumes it, or discards it, and a correction leaves no unusable replacement draft.
 
-**Files.** Migration M12 (023). Create `services/api/qwiklog/ledger/open_drafts.py`. Change `ledger/drafts.py`, `ledger/entries.py`, `ledger/settlements.py`, `ledger/posting/__init__.py` (`confirm`), `main.py`, `api_models.py`.
+**Files.** Migration M12 (023). Create `services/api/enterlogue/ledger/open_drafts.py`. Change `ledger/drafts.py`, `ledger/entries.py`, `ledger/settlements.py`, `ledger/posting/__init__.py` (`confirm`), `main.py`, `api_models.py`.
 
 **Contract.**
 - `ledger_drafts.status` check gains `'discarded'`; new columns `discarded_at timestamptz`, `discarded_by uuid`; `qwiklog_check_draft_transition` (002) allows `draft -> discarded` and nothing out of it; the writer's `UPDATE` grant becomes `(version, status, discarded_at, discarded_by)`. Revisions are kept; nothing is deleted. A posted draft cannot be discarded.
-- `GET /api/drafts?status=open` (owner, `entry.draft`) -> `[{id, version, kind, text, total_paisa, issues: n, created_at, updated_at, stale, replaces_event_id}]`, newest first. `kind` is the entry kind, `sale`, `purchase`, a settlement kind or `reversal`. `updated_at` is the newest revision's time. `stale` is true when older than `QWIKLOG_DRAFT_STALE_DAYS` (default 2). Flagged, never deleted.
+- `GET /api/drafts?status=open` (owner, `entry.draft`) -> `[{id, version, kind, text, total_paisa, issues: n, created_at, updated_at, stale, replaces_event_id}]`, newest first. `kind` is the entry kind, `sale`, `purchase`, a settlement kind or `reversal`. `updated_at` is the newest revision's time. `stale` is true when older than `ENTERLOGUE_DRAFT_STALE_DAYS` (default 2). Flagged, never deleted.
 - `GET /api/drafts/{id}` -> the same card body its creator returned (`Draft`, `SettlementPreview` or `EntryPreview`), recomputed against the books as they are now and **not saved** (factor the compute out of `_save_merchandise`, `_save` and the settlement preview). 404 when not open.
 - `POST /api/drafts/{id}/discard {version}` -> 204; 409 when posted or the version is stale. Discarding a **reversal** draft also discards every open draft that replaces the same entry; discarding a replacement draft alone is allowed.
 - `confirm()` of a reversal **without** `replacement` discards any open replacement draft of that entry in the same transaction (audit event `draft.discarded`). This closes build plan section 18 item 4 and Phase 1 issue 10.
@@ -580,7 +580,7 @@ Session body (also returned for a bearer credential, with `user` and `csrf_token
 
 **Goal.** The entry graph uses the shop's aliases and the collision rule, records which alias matched, and offers "remember this name" its inputs.
 
-**Files.** `services/api/qwiklog/vocabulary/lookup.py`, `capture/guard.py`, `capture/graph.py` (only the lookup node's call), `tests/capture/test_guard_aliases.py`, `tests/replies.json`, `evals/entry/dev.jsonl`. The teas come from Track E's catalogue `evals/catalog/dev-3.json` (three teas), which this step uses and does not own. **Touches files 3A changes; start after 3.1 and 3.2 merge (section 11).** No prompt or schema changes.
+**Files.** `services/api/enterlogue/vocabulary/lookup.py`, `capture/guard.py`, `capture/graph.py` (only the lookup node's call), `tests/capture/test_guard_aliases.py`, `tests/replies.json`, `evals/entry/dev.jsonl`. The teas come from Track E's catalogue `evals/catalog/dev-3.json` (three teas), which this step uses and does not own. **Touches files 3A changes; start after 3.1 and 3.2 merge (section 11).** No prompt or schema changes.
 
 **Contract.**
 - `lookup.find` records gain `alias_id: str | None`, the active alias that matched exactly (none when the name matched). `exact` stays as defined. The arrays already hold active aliases only, so a retired alias stops resolving with no further change. Retired records are skipped (step 11).
@@ -598,10 +598,10 @@ Session body (also returned for a bearer credential, with `user` and `csrf_token
 
 **Goal.** A unit the model quoted is matched to the product's packs by exact comparison, and the draft converts the quantity.
 
-**Files.** `vocabulary/lookup.py` (records for products carry `packs: [{pack_version_id, label, factor, names}]`, current versions only), `capture/guard.py` (the unit block at "No unit said means the product's base unit"), `platform/catalog.py` and `ledger/review.py` (the `base_unit` calls go), `qwiklog/units.py` (deleted), `apps/web/components/Catalogue.tsx` (the unit of a new product is chosen from a fixed list, with no spelling table), `tests/capture/test_guard_packs.py`, `tests/replies.json`, `evals/entry/dev.jsonl`.
+**Files.** `vocabulary/lookup.py` (records for products carry `packs: [{pack_version_id, label, factor, names}]`, current versions only), `capture/guard.py` (the unit block at "No unit said means the product's base unit"), `platform/catalog.py` and `ledger/review.py` (the `base_unit` calls go), `enterlogue/units.py` (deleted), `apps/web/components/Catalogue.tsx` (the unit of a new product is chosen from a fixed list, with no spelling table), `tests/capture/test_guard_packs.py`, `tests/replies.json`, `evals/entry/dev.jsonl`.
 
 **Contract.**
-- After a product is chosen, the quoted unit (`line.unit`, a phrase already checked to be in the words) is compared with the pack label and the pack's alias phrases using `normalize` equality. **Exact match only: a fixed lookup on the word the model quoted, never a search and never a choice the owner did not confirm** (a registered word-list exception, section 8). A match gives `pack_version_id` and `entered_quantity` (the quantity as the guard read it), and `quantity` is derived (step 21). Until this step, `qwiklog/units.py` (Phase 3 B2; the unit table moved out of `capture/vocab.py`) still decides "this is the base unit". **This step removes it** (a registered, time-limited word-list exception): each product's base-unit spellings must already exist as owner-confirmed pack names with factor 1 (section 9, risk 8), and the base unit is then recognised by the same exact pack match as any other unit.
+- After a product is chosen, the quoted unit (`line.unit`, a phrase already checked to be in the words) is compared with the pack label and the pack's alias phrases using `normalize` equality. **Exact match only: a fixed lookup on the word the model quoted, never a search and never a choice the owner did not confirm** (a registered word-list exception, section 8). A match gives `pack_version_id` and `entered_quantity` (the quantity as the guard read it), and `quantity` is derived (step 21). Until this step, `enterlogue/units.py` (Phase 3 B2; the unit table moved out of `capture/vocab.py`) still decides "this is the base unit". **This step removes it** (a registered, time-limited word-list exception): each product's base-unit spellings must already exist as owner-confirmed pack names with factor 1 (section 9, risk 8), and the base unit is then recognised by the same exact pack match as any other unit.
 - A unit that is neither the base unit nor a pack of that product keeps blocking, and the line gains `unknown_unit` (the quoted word), so the card asks "How many bottles are in one carton?" (step 23). The line's price is not filled.
 - **Price basis.** For a pack line the guard never fills a price basis from the words: `price_per` stays null and the card offers the two readings for a tap (step 21). A catalogue price (no price said) is the product's sale price per base unit with `price_source = "catalogue"` and `price_per = "base"`, marked as today; this extends the existing register row.
 - The review's labels and the read node's prompt are unchanged, so no model change and no re-evaluation is needed. If the owner's taps show the basis is almost always "per pack", a model-proposed basis (still a tap, never filled) is decided after Track E measures it (section 9).
@@ -609,7 +609,7 @@ Session body (also returned for a bearer credential, with `user` and `csrf_token
 
 **Tests.** `tests/capture/test_guard_packs.py` (recorded replies, never Groq); `tests/system/test_phase2_acceptance.py` (the "2 petiyan" case through HTTP, then a pack change leaves the receipt unchanged); the `pao` case in `evals/entry/dev.jsonl`.
 
-**Exit check.** `T tests/capture tests/system/test_phase2_acceptance.py`; `python -m evals.run --suite graph --replies evals/replies/graph-smoke-run2.jsonl` offline, with the "not run" count 0 for the added cases (or their replies added); and `grep -rn base_unit services/api/qwiklog evals` (from the repository root) finds nothing.
+**Exit check.** `T tests/capture tests/system/test_phase2_acceptance.py`; `python -m evals.run --suite graph --replies evals/replies/graph-smoke-run2.jsonl` offline, with the "not run" count 0 for the added cases (or their replies added); and `grep -rn base_unit services/api/enterlogue evals` (from the repository root) finds nothing.
 
 **Stream.** A. **Depends on.** 21, 26, and Phase 3 B2 merged (it creates `units.py`) and the owner's confirmation of the base-unit pack names.
 
@@ -617,7 +617,7 @@ Session body (also returned for a bearer credential, with `user` and `csrf_token
 
 **Goal.** A spoken number whose exact words the shop remembered is offered for a tap with no number-reader call.
 
-**Files.** `capture/graph.py` (`_numbers` node), `capture/numbers.py`, `capture/guard.py`, `tests/capture/test_graph.py`, `tests/capture/test_numbers.py`, `tests/replies.json`. **Decide the exact edit after 3.1 merges** (it rewrites the number reader). The match uses `qwiklog.text.normalize`.
+**Files.** `capture/graph.py` (`_numbers` node), `capture/numbers.py`, `capture/guard.py`, `tests/capture/test_graph.py`, `tests/capture/test_numbers.py`, `tests/replies.json`. **Decide the exact edit after 3.1 merges** (it rewrites the number reader). The match uses `enterlogue.text.normalize`.
 
 **Contract.** For each field that would go to the number reader, if `normalize(quote)` equals the key of an **active** number phrase of that field in the shop, the reader call for that field is skipped and the stored value is offered as the reader's suggestion (`spoken_price` / `spoken_quantity` with `source: "remembered"`). **It is never filled.** If every field is covered the reader call is not made at all. Matching is exact string equality on the quote the read step returned; the phrase is never searched for inside other words. A retired phrase is ignored.
 
@@ -631,7 +631,7 @@ Session body (also returned for a bearer credential, with `user` and `csrf_token
 
 **Goal.** Run the build plan's acceptance list, record the phase.
 
-**Files.** Create `tests/system/test_phase2_acceptance.py` (the HTTP cases that are not already there), `apps/web/e2e/phase2.spec.mjs`. Edit `README.md` (sign-in instructions replace the token text; the migration 005 paragraph), `db/README.md` (derived alias arrays, roles), `QWIKLOG_BUILD_PLAN.md` (phase log row, section 17 rows, section 3 register, sections 1 and 8's "roles in the API" item), `docs/decisions/003-accounts.md` (final), `docs/Phase 2 Docs/phase-2.md` (the log).
+**Files.** Create `tests/system/test_phase2_acceptance.py` (the HTTP cases that are not already there), `apps/web/e2e/phase2.spec.mjs`. Edit `README.md` (sign-in instructions replace the token text; the migration 005 paragraph), `db/README.md` (derived alias arrays, roles), `ENTERLOGUE_BUILD_PLAN.md` (phase log row, section 17 rows, section 3 register, sections 1 and 8's "roles in the API" item), `docs/decisions/003-accounts.md` (final), `docs/Phase 2 Docs/phase-2.md` (the log).
 
 **Contract (acceptance, from build plan section 9).**
 1. A new user registers, creates a shop, adds products and parties, enters opening balances and posts a sale, all in the browser with no seed (`phase2.spec.mjs`).
@@ -653,7 +653,7 @@ Phase 2 builds with recorded or hand-written replies. Tests and CI never call Gr
 
 | Run | Tokens | Model | Allowance | Days | Needs |
 | --- | --- | --- | --- | --- | --- |
-| Steps 26 and 27: the 6 new entry cases (3 alias, 2 pack, 1 unknown pack) through the whole graph, to confirm the guard behaves on real replies | about 15,000 (6 × 2,500) | the entry model at that time (Qwen, JSON-object mode) | `QWIKLOG_RESEARCH_DAILY_TOKENS` default 50,000 is enough | 1 | go-ahead; after step 27 |
+| Steps 26 and 27: the 6 new entry cases (3 alias, 2 pack, 1 unknown pack) through the whole graph, to confirm the guard behaves on real replies | about 15,000 (6 × 2,500) | the entry model at that time (Qwen, JSON-object mode) | `ENTERLOGUE_RESEARCH_DAILY_TOKENS` default 50,000 is enough | 1 | go-ahead; after step 27 |
 | Step 28: 10 sentences twice, before and after remembering their phrases, to measure the reader tokens saved | about 31,000 | the entry and number-reader models | raise the research allowance to 40,000 for the day | 1 | go-ahead; after step 28 and 3.1 |
 
 ## 8. Fallbacks (register in build plan section 3)
@@ -664,7 +664,7 @@ Phase 2 builds with recorded or hand-written replies. Tests and CI never call Gr
 | An actor made before Phase 2 (by `create-shop` or `seed-demo`) has no user and keeps working with its bearer token | **Add, keep** | Trigger: a request with that token. Happens: it works as an owner of its shop, with no session. Why: API clients, the test suite and the operator's shops. Sign-in for such a shop needs `adopt-shop` (D12) |
 | A name, pack or unit that matches an owner-confirmed record exactly (an alias, a pack label or pack name, a unit) is taken by a fixed lookup (steps 26, 27) | **Add, keep** | Trigger: the model's quoted word equals, after `normalize`, a name the owner confirmed. Happens: the record is offered or filled as the guard already allows; no search, no guess. Why: the owner confirmed the name, so matching it is arithmetic on text, not reading language |
 | A remembered number phrase (step 28) | **Add, keep** | Trigger: the model's quote equals an active phrase of that field. Happens: the number reader is skipped and the stored value is offered for a tap, never filled. Why: saves tokens on words the owner already settled |
-| Word-list exceptions, registered and time-limited | **Add** | `qwiklog/units.py` (the unit table, Phase 3 B2): removed in step 27, exit grep `base_unit`. The duplicate warning by `pg_trgm` (step 11): a fixed lookup that only warns and never chooses, tested. The `aur`/`and` count in `gateway.output_cap`: Phase 3 A8 removes it (exit grep: no `aur` in `gateway.py`) |
+| Word-list exceptions, registered and time-limited | **Add** | `enterlogue/units.py` (the unit table, Phase 3 B2): removed in step 27, exit grep `base_unit`. The duplicate warning by `pg_trgm` (step 11): a fixed lookup that only warns and never chooses, tested. The `aur`/`and` count in `gateway.output_cap`: Phase 3 A8 removes it (exit grep: no `aur` in `gateway.py`) |
 | A posted line with no entered quantity (every line before step 20, and every line not entered in a pack) shows the base quantity | **Add, keep** | Trigger: `ledger_lines.entered_quantity` is null. Happens: receipts and Ask show the base quantity and unit. Why: old lines cannot be rebuilt, and most lines are in the base unit |
 | A sale with no stated price takes the catalogue price, marked as such | **Extend the existing row** | For a pack line the price is the catalogue price per **base** unit with `price_per = "base"`, and the card still marks it. No new behaviour for lines with no pack |
 | `products.aliases` and `parties.aliases` are kept as a derived list of active aliases | **Not a fallback** (a stored copy), documented in `db/README.md` | The table is the truth; readers use the copy |
@@ -676,13 +676,13 @@ No other fallback is added. A failed sign-in, an expired session, a missing CSRF
 | # | Risk | Mitigation or decision |
 | --- | --- | --- |
 | 1 | The credential change touches every endpoint and the audit helpers | Step 1 changes types only and keeps `str` accepted; the full suite is the check |
-| 2 | Cookies behind the Next.js rewrite: which `Origin` and `X-Forwarded-For` the proxy forwards, `Secure` on plain `http` | Step 3 proves it with a test against the real dev server; `QWIKLOG_ALLOWED_ORIGINS`, `QWIKLOG_COOKIE_SECURE` and `QWIKLOG_TRUST_FORWARDED` are settings, and the packaging in Phase 6 sets them |
+| 2 | Cookies behind the Next.js rewrite: which `Origin` and `X-Forwarded-For` the proxy forwards, `Secure` on plain `http` | Step 3 proves it with a test against the real dev server; `ENTERLOGUE_ALLOWED_ORIGINS`, `ENTERLOGUE_COOKIE_SECURE` and `ENTERLOGUE_TRUST_FORWARDED` are settings, and the packaging in Phase 6 sets them |
 | 3 | `argon2-cffi` and its binary wheels on every supported Python (3.12 to 3.14); about 64 MiB per concurrent sign-in | Rate limits bound concurrent hashing; check CI and `pip-audit`; if a wheel is missing, stdlib `scrypt` is the alternative (ADR 003) |
 | 4 | The reader role may miss a grant that only a rare endpoint path needs | Step 7's test runs every read endpoint on the reader and compares to the writer |
 | 5 | Replacing `qwiklog_current_shop` changes the hot path of every row policy | Same signature; a before and after timing on the invariant test in step 2 |
 | 6 | `ask` view migrations (steps 13, 19, 22; numbers 017, 020, 022) depend on how 4.1 reads base tables. Its design (`phase-4-ask.md`): views owned by `qwiklog_ask_owner`, filtered by `qwiklog_current_shop()`, with a `tenant_ask` policy and column-level grants per base table. Every **new** table an `ask` view reads (`expense_categories`, `aliases`) needs that policy and grant, and every **new column** (`retired_at`, the entered-quantity columns) needs a column grant, or the view fails or returns no rows | Read 010 before writing each; the view tests catch it (rows present for the right shop). Keep `security_barrier` on every replaced view (a replaced view loses options that are not repeated) |
 | 7 | Price basis of a pack line cannot be known without reading the quote's unit | Owner taps in this phase (section 13, question 4). **Decide after Track E measures it** whether the review proposes the basis (still one tap), then re-evaluate that prompt change |
-| 8 | `base_unit` (a word list: "botal" is a bottle) recognises a base unit today. Phase 3 B2 moves it to `qwiklog/units.py` as a registered, time-limited exception, and **step 27 removes it** | Before step 27, each product's base-unit spellings must exist as owner-confirmed pack names with factor 1. Never auto-created. **Decide with Phase 3** how the owner confirms them (a one-time list on the catalogue page is the likely form) |
+| 8 | `base_unit` (a word list: "botal" is a bottle) recognises a base unit today. Phase 3 B2 moves it to `enterlogue/units.py` as a registered, time-limited exception, and **step 27 removes it** | Before step 27, each product's base-unit spellings must exist as owner-confirmed pack names with factor 1. Never auto-created. **Decide with Phase 3** how the owner confirms them (a one-time list on the catalogue page is the likely form) |
 | 9 | The unknown-pack question is fixed English here, not Roman Urdu | Task 3.3 (code-made questions and a typed reply) is where a question in the owner's language is built; its `clarify` field gains `line:N:unit` for this question. Not blocked |
 | 10 | Merge and ordering with 3A: `capture/guard.py` and the number reader change in 3.1 and 3.2 | Steps 26 to 28 (Stream A) wait for those to merge or are done by the same person (section 11). Step 28's edit is decided after 3.1 |
 | 11 | No verified identifier and no emailed reset: a forgotten password needs the operator | Accepted for development (D6). The lost-token problem for passwords is the same as today's. Revisit with Phase 6 packaging |
@@ -722,7 +722,7 @@ These do not change the plan's scope. They are work the plan did not list.
 4. **"Receipts show what was posted" is not true today for names.** `reporting.receipt_detail` reads the product name from the current `products` row (`ledger/reporting.py`). A rename would change old receipts. Step 10 adds the history table and an as-posted lookup. Prices are already stored on the line.
 5. **`shops` and `shop_credentials` have no INSERT for the application roles**, so "shop creation" and "token issue" need definer functions (steps 4, 5).
 6. **A line quantity in a pack has an unsolved price unit.** "chhe sau kilo" prices per kilo while the quantity is in pao, and "1200 rupay peti" prices per pack. The plan does not say how the unit of the price is known. Without a decision the books could be wrong by a factor of 12 with no warning. Step 21 and 27 make the owner choose (section 13, question 4).
-7. **Phase 1's `base_unit` word list stays in use** (see risk 8). Phase 3 B2 moves it to `qwiklog/units.py`; removing it in step 27 breaks unit recognition unless the packs exist first.
+7. **Phase 1's `base_unit` word list stays in use** (see risk 8). Phase 3 B2 moves it to `enterlogue/units.py`; removing it in step 27 breaks unit recognition unless the packs exist first.
 8. **Aliases are arrays today.** `products.aliases` and `parties.aliases` are read by `lookup.py`, `catalog()`, the guard, the web and (planned) 010's views. Step 15 keeps the arrays as a derived copy so none of those change.
 9. The plan's `ask.aliases` view is redundant with the array columns on `ask.products` and `ask.parties`, but it adds entity type and ID in one searchable place. Kept as planned (step 19).
 

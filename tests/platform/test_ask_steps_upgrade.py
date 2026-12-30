@@ -11,8 +11,8 @@ from uuid import uuid4
 import psycopg
 from psycopg.types.json import Jsonb
 
-from qwiklog.platform import manage
-from qwiklog.platform.db import session
+from enterlogue.platform import manage
+from enterlogue.platform.db import session
 from tests.platform.test_ask_steps_migration import stored
 
 OLD = "SELECT step_no, node, input, raw_output, parsed FROM interpretation_steps ORDER BY step_no"
@@ -48,7 +48,7 @@ def test_the_upgrade_keeps_old_rows(request, tmp_path, monkeypatch):
         before = conn.execute(OLD).fetchall()
     assert len(before) == 2
     copyfile(source / "011_ask_steps.sql", tmp_path / "011_ask_steps.sql")
-    with psycopg.connect(os.environ["QWIKLOG_MIGRATOR_DSN"]) as conn:
+    with psycopg.connect(os.environ["ENTERLOGUE_MIGRATOR_DSN"]) as conn:
         assert manage.migrate(conn) == ["011_ask_steps.sql"]
         assert manage.migrate(conn) == []
     after = stored(tenant.token)

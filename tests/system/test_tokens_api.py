@@ -7,8 +7,8 @@ import psycopg
 import pytest
 from fastapi.testclient import TestClient
 
-from qwiklog.main import app
-from qwiklog.platform.db import session
+from enterlogue.main import app
+from enterlogue.platform.db import session
 from tests.people import migrator, owner, send, settings
 
 
@@ -62,7 +62,7 @@ def test_revoking_stops_the_token_at_once_also_on_a_reader_connection():
         assert shop
     assert send(browser, "DELETE", f"/api/tokens/{made['id']}").status_code == 204
     assert bearer(made["token"]).get("/api/catalog").status_code == 401
-    with psycopg.connect(os.environ["QWIKLOG_READER_DSN"]) as conn:
+    with psycopg.connect(os.environ["ENTERLOGUE_READER_DSN"]) as conn:
         rows = conn.execute("SELECT * FROM public.qwiklog_authenticate(%s)",
                             (sha256(made["token"].encode()).hexdigest(),)).fetchall()
     assert rows == []

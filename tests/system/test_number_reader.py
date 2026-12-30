@@ -48,7 +48,7 @@ async def test_pachpan_is_offered_as_55_and_posts_only_after_the_owner_sets_it(c
 
 async def test_the_audit_row_keeps_the_entry_reading_not_the_number_readers(client, recorded):
     draft = (await client.post("/api/drafts", json={"text": PACHPAN})).json()
-    with psycopg.connect(os.environ["QWIKLOG_MIGRATOR_DSN"]) as conn:
+    with psycopg.connect(os.environ["ENTERLOGUE_MIGRATOR_DSN"]) as conn:
         raw, parsed = conn.execute("SELECT raw_output, parsed FROM interpretations WHERE draft_id = %s",
                                    (draft["id"],)).fetchone()
     assert '"kind"' in raw and "amounts" not in raw

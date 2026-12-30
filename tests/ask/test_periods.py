@@ -9,8 +9,8 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from qwiklog.ask.errors import ToolError
-from qwiklog.ask.periods import KINDS, Period, PeriodError, Span, calendar, resolve
+from enterlogue.ask.errors import ToolError
+from enterlogue.ask.periods import KINDS, Period, PeriodError, Span, calendar, resolve
 
 ROOT = Path(__file__).resolve().parents[2]
 THURSDAY = date(2026, 12, 3)

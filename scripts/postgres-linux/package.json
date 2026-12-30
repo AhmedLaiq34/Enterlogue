@@ -1,5 +1,5 @@
 {
-  "name": "qwiklog-local-postgres",
+  "name": "enterlogue-local-postgres",
   "private": true,
   "description": "Optional loopback PostgreSQL for Linux x86-64 development without Docker",
   "dependencies": {

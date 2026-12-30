@@ -7,10 +7,10 @@ import psycopg
 import pytest
 from psycopg.rows import dict_row
 
-from qwiklog.platform import manage
-from qwiklog.platform.catalog import add_party, add_product
-from qwiklog.platform.db import session
-from qwiklog.vocabulary.lookup import find
+from enterlogue.platform import manage
+from enterlogue.platform.catalog import add_party, add_product
+from enterlogue.platform.db import session
+from enterlogue.vocabulary.lookup import find
 
 CATALOG = json.loads((Path(__file__).resolve().parents[2] / "evals" / "catalog" / "dev-1.json").read_text("utf-8"))
 TEAS = ["Red Tea 95 g", "Red Tea 190 g"]
@@ -18,7 +18,7 @@ ASLAMS = ["Aslam Khan", "Aslam Baig"]
 
 
 def _shop(products, parties):
-    with psycopg.connect(os.environ["QWIKLOG_MIGRATOR_DSN"]) as conn:
+    with psycopg.connect(os.environ["ENTERLOGUE_MIGRATOR_DSN"]) as conn:
         _, token = manage.create_shop(conn, "Lookup shop")
     with session(token, capability="catalogue.write") as (conn, shop, _):
         for product in products:
@@ -107,7 +107,7 @@ def test_another_shops_records_never_appear(shops):
     with session(shops[0][1], readonly=True) as (conn, _, _):
         assert find(conn, other, requests) == [[], []]
     # ...and the shop filter holds on a connection that row-level security does not restrict.
-    with psycopg.connect(os.environ["QWIKLOG_MIGRATOR_DSN"], row_factory=dict_row) as conn:
+    with psycopg.connect(os.environ["ENTERLOGUE_MIGRATOR_DSN"], row_factory=dict_row) as conn:
         assert find(conn, shop, requests) == [products, parties]
     with session(other_token, readonly=True) as (conn, _, _):
         assert [names(found) for found in find(conn, other, requests)] == [["Other Doodh"], ["Aslam Other"]]

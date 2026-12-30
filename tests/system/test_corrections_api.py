@@ -8,8 +8,8 @@ import psycopg
 import pytest
 from httpx import ASGITransport, AsyncClient
 
-from qwiklog.main import app
-from qwiklog.platform.manage import create_shop
+from enterlogue.main import app
+from enterlogue.platform.manage import create_shop
 from test_returns_api import approve, post_invoice
 
 pytestmark = pytest.mark.anyio
@@ -38,7 +38,7 @@ async def entry(client, body):
 @pytest.fixture
 async def fixture_shop(disposable_database):
     """A shop with no opening entry, so that the specification's PKR 2,000 can be opened through the API."""
-    with psycopg.connect(os.environ["QWIKLOG_MIGRATOR_DSN"]) as conn:
+    with psycopg.connect(os.environ["ENTERLOGUE_MIGRATOR_DSN"]) as conn:
         _, token = create_shop(conn, "Reconciliation fixture")
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test",
                            headers={"Authorization": f"Bearer {token}"}) as client:
@@ -190,7 +190,7 @@ async def test_a_viewer_cannot_draft_or_confirm_a_correction(client):
     pending = (await correct(client, expense)).json()["reversal"]
     party = next(p["id"] for p in (await client.get("/api/catalog")).json()["parties"])
     token, viewer = uuid4().hex, uuid4()
-    with psycopg.connect(os.environ["QWIKLOG_MIGRATOR_DSN"]) as conn:
+    with psycopg.connect(os.environ["ENTERLOGUE_MIGRATOR_DSN"]) as conn:
         shop = conn.execute("SELECT shop_id FROM parties WHERE id = %s", (party,)).fetchone()[0]
         conn.execute("INSERT INTO shop_actors VALUES (%s, %s, 'viewer')", (shop, viewer))
         conn.execute("INSERT INTO shop_credentials (token_hash, shop_id, actor_id) VALUES (%s, %s, %s)",

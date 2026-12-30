@@ -8,10 +8,10 @@ from uuid import UUID, uuid4
 
 import psycopg
 
-from qwiklog.ledger import confirm, party_statement
-from qwiklog.ledger.drafts import insert_draft, save_revision
-from qwiklog.platform import manage
-from qwiklog.platform.db import session
+from enterlogue.ledger import confirm, party_statement
+from enterlogue.ledger.drafts import insert_draft, save_revision
+from enterlogue.platform import manage
+from enterlogue.platform.db import session
 
 ZERO_ACTOR = UUID("00000000-0000-0000-0000-000000000000")
 
@@ -63,7 +63,7 @@ def test_upgrade_from_schema_8_keeps_every_balance_and_opens_each_shop(request, 
             copyfile(migration, tmp_path / migration.name)
     monkeypatch.setattr(manage, "MIGRATIONS", tmp_path)
     request.getfixturevalue("disposable_database")
-    dsn = os.environ["QWIKLOG_MIGRATOR_DSN"]
+    dsn = os.environ["ENTERLOGUE_MIGRATOR_DSN"]
     token, shop, actor = uuid4().hex, uuid4(), uuid4()
     funded, neither = uuid4(), uuid4()
     with psycopg.connect(dsn) as conn:

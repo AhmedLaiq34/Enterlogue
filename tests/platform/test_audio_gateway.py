@@ -8,9 +8,9 @@ import wave
 import httpx
 import pytest
 
-from qwiklog.ai import audio_gateway as audio
-from qwiklog.capture import transcribe
-from qwiklog.errors import Problem
+from enterlogue.ai import audio_gateway as audio
+from enterlogue.capture import transcribe
+from enterlogue.errors import Problem
 
 
 def clip(seconds=1):
@@ -24,10 +24,10 @@ def clip(seconds=1):
 @pytest.fixture
 def store(monkeypatch, tmp_path):
     path = tmp_path / "limits.sqlite"
-    monkeypatch.setenv("QWIKLOG_GATEWAY_DB", str(path))
+    monkeypatch.setenv("ENTERLOGUE_GATEWAY_DB", str(path))
     monkeypatch.setenv("GROQ_API_KEY", "unusable-test-key")
-    monkeypatch.setenv("QWIKLOG_GROQ_FREE_PLAN_CONFIRMED", "1")
-    monkeypatch.setenv("QWIKLOG_TRANSCRIPTION_MODE", "groq")
+    monkeypatch.setenv("ENTERLOGUE_GROQ_FREE_PLAN_CONFIRMED", "1")
+    monkeypatch.setenv("ENTERLOGUE_TRANSCRIPTION_MODE", "groq")
     return path
 
 
@@ -49,7 +49,7 @@ def test_transcription_sends_only_canonical_frames_and_redacts_output(store, mon
 
 
 def test_audio_budget_atomic_and_retained_after_failure(store, monkeypatch):
-    monkeypatch.setenv("QWIKLOG_GROQ_AUDIO_ASH", "10")
+    monkeypatch.setenv("ENTERLOGUE_GROQ_AUDIO_ASH", "10")
     monkeypatch.setattr(audio.httpx, "post", lambda *a, **k: httpx.Response(503))
     data = clip()
     def run(_):

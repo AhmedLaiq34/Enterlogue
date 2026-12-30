@@ -1,12 +1,12 @@
 """Read the ask views the way the product's Ask reader does (Phase 4 plan, step 6).
 
-`as_ask_reader` is `qwiklog.ask.reader.ask_session`: the reader session of a shop's credential, inside a read-only
+`as_ask_reader` is `enterlogue.ask.reader.ask_session`: the reader session of a shop's credential, inside a read-only
 transaction, then SET LOCAL ROLE to qwiklog_ask_reader with a 3-second statement timeout."""
 
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
-from qwiklog.ask.reader import ASK_READER, ask_session
+from enterlogue.ask.reader import ASK_READER, ask_session
 
 VIEWS = ("products", "parties", "entries", "entry_lines", "journal", "sale_lines")
 

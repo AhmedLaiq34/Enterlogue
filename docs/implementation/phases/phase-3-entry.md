@@ -15,8 +15,8 @@ Aslam walks in and Noor the supplier calls. The owner types "Aslam ko do doodh 1
 | | 3A | 3B |
 | --- | --- | --- |
 | **Must be merged first** | G1 (branch `fix/qwen-json-mode`, which already holds 3.1 step 1 in `e1c2b10`), G1.5 (the scorer takes the 30 development cases through the graph), G2 (a model per role, with the `clarify` role). G3 and G4 are not needed | Phase 1 (met), 3A done, **Track E entry cases for each new kind written** (section 8, B0) |
-| **Does not wait for** | Phase 4, Phase 2 | Phase 4, and Phase 2 except step 15 (`qwiklog/text.py`, which B2 imports). Phase 2's alias memory improves lookups but is not required |
-| **Hands to later phases** | Phase 4: nothing is shared except G. Phase 5: a draft endpoint whose cost and item limit are known. Phase 6: `POST /api/drafts/{id}/clarify` (a Telegram button can call it) | Phase 5 (voice entries use 3B). Phase 6: one draft API for every kind, the registry and its manifest command (Phase 6 task 4 adds the rest of the release manifest). Phase 2: `qwiklog/units.py` (a time-limited word list that Phase 2 step 27 removes). Phase 4: the registry, so Ask prompts and its tool-spec hash join the release manifest (B1) |
+| **Does not wait for** | Phase 4, Phase 2 | Phase 4, and Phase 2 except step 15 (`enterlogue/text.py`, which B2 imports). Phase 2's alias memory improves lookups but is not required |
+| **Hands to later phases** | Phase 4: nothing is shared except G. Phase 5: a draft endpoint whose cost and item limit are known. Phase 6: `POST /api/drafts/{id}/clarify` (a Telegram button can call it) | Phase 5 (voice entries use 3B). Phase 6: one draft API for every kind, the registry and its manifest command (Phase 6 task 4 adds the rest of the release manifest). Phase 2: `enterlogue/units.py` (a time-limited word list that Phase 2 step 27 removes). Phase 4: the registry, so Ask prompts and its tool-spec hash join the release manifest (B1) |
 
 **Order (build plan section 4).** Stream B in weeks 1 to 4: G1 live check and merge, G1.5, ADR 006 part 1; G2 (week 2); G3, G4a and G4b (011) in week 3; Phase 4 step 12 in week 4. 3A and Phase 5 follow. Migrations merge in number order (section 5).
 
@@ -28,7 +28,7 @@ Aslam walks in and Noor the supplier calls. The owner types "Aslam ko do doodh 1
 | 2 | **Problem 4 ("no cached tokens reported") is only partly true.** The cost study's replay of the review on this account reported `prompt_tokens_details.cached_tokens` of 512 to 768 on `gpt-oss-120b` in 5 of 15 calls (10 of 15 with the label enum) and on `gpt-oss-20b` in 1 of 15 (saved in `research/results/review-models-*.jsonl`). The Ask lab saw none. So caching is **sporadic**, not absent. The gateway records only `prompt_tokens` and `completion_tokens`, so no run since has measured it | A2 records cached tokens; A6 measures with repeated calls. The 200-a-day target stays conditional |
 | 3 | **`gateway.output_cap` counts items with a word list.** `items = len(re.findall(r"\baur\b\|\band\b\|اور\|[,،]", text))` sizes the read's reply by the words "aur", "and", "اور". That is code reading language, and it is not on section 3's list of word lists | A8 replaces it with a measured fit on the length of the text only |
 | 4 | **`guard.py` uses more word-based code than `words.py` and `vocab.py` themselves.** `_resolve` matches names in code (`candidates`, defined in `capture/vocab.py:34`); `_stray_unit` and `quoted_unit` use the unit-word table; `figures`, `unused_figures` read amount words. `evals/run.py` also imports `candidates`, `normalize` and `quantity_from` (words.py), and `tests/capture/test_words.py` and `test_review_findings.py` import both files | B10 and B11 list every use and its replacement (section 9) |
-| 5 | **`vocab.py` holds a word table that 3B.6 moves, not removes.** `base_unit` (kilo, botal, peti...) is used by `platform/catalog.py` (the `base_unit` field the web uses), `ledger/review.py` (a spoken unit that differs from the product's unit blocks the card) and `guard.py`. Moving it keeps a word list in code | B2 moves it to `qwiklog/units.py` as a registered, time-limited exception that Phase 2 step 27 removes (Question 2) |
+| 5 | **`vocab.py` holds a word table that 3B.6 moves, not removes.** `base_unit` (kilo, botal, peti...) is used by `platform/catalog.py` (the `base_unit` field the web uses), `ledger/review.py` (a spoken unit that differs from the product's unit blocks the card) and `guard.py`. Moving it keeps a word list in code | B2 moves it to `enterlogue/units.py` as a registered, time-limited exception that Phase 2 step 27 removes (Question 2) |
 | 6 | **The new kinds cannot carry "said in words" offers.** `POST /api/entries` bodies are strict (`extra="forbid"`) and have no `spoken_*` fields. A settlement needs `amount_paisa > 0`, so "paanch sau diye" cannot be saved as a draft with the amount blank | A new unsaved **proposal** object (section 9, B3). A complete reading creates the real draft or preview at once; an incomplete one returns a proposal that prefills the existing form |
 | 7 | **3B.1 and 3B.3 say "`POST /api/entries`".** Receipts and supplier payments are `POST /api/settlements`, and a correction is its own endpoint | B5 aims at settlements; corrections and openings stay out (Question 1) |
 | 8 | **A stated bill total has no field**, and **a discount cannot belong to one line.** `ledger/review.py` has only an invoice discount, which `_allocate` shares across all lines by gross. "Bees kam per packet" on one line of three can only be an invoice discount | B8 adds `stated_total_paisa`; per-item discount becomes an invoice discount with a card note (Question 3) |
@@ -65,7 +65,7 @@ Every step is one pull request of about 400 lines or fewer. "T" below means `mak
 
 **Goal.** The review can name only a label offered for its own line, on every model, and the audit keeps one template hash.
 
-**Files.** `services/api/qwiklog/capture/review.py`, `tests/capture/test_review_labels.py`.
+**Files.** `services/api/enterlogue/capture/review.py`, `tests/capture/test_review_labels.py`.
 
 **Contract.**
 - After the gateway returns, `review.check` always runs `only_offered(result)` (today the gateway runs it only for Qwen). A failure is `Problem(502, "The review model chose a record it was not offered. Your words can be retried.")`, the same text the guard uses, held in one constant.
@@ -143,7 +143,7 @@ def instructions(phrases: list[str]) -> str:
 
 **Contract.**
 - The prompt gains two short examples for the misreads the probe found: "5 sau" is 500 not 5, "600 mein" for four bottles is a line total, "150 ka" is not a price unless said for the line. The response format keeps the name `review`.
-- The setting is `QWIKLOG_GROQ_MODEL_REVIEW=openai/gpt-oss-120b` (G2). If adopted, the default moves into code as `ROLE_DEFAULT["review"]` (the dict G2 creates, empty; G4a fills the Ask roles; this step needs only G2; one line) so the packaged stack needs no environment setting (Question 6).
+- The setting is `ENTERLOGUE_GROQ_MODEL_REVIEW=openai/gpt-oss-120b` (G2). If adopted, the default moves into code as `ROLE_DEFAULT["review"]` (the dict G2 creates, empty; G4a fills the Ask roles; this step needs only G2; one line) so the packaged stack needs no environment setting (Question 6).
 - The tool-call risk (problem 3): the gateway's request for the review carries no `tools`. `gpt-oss-20b` answered with a tool call 11 times in 20 on a strict reply in the Ask lab. The measurement counts Groq 400s with `tool_use_failed` across L3 and L5; **adopt only at zero**. If seen: first add "Answer with the JSON object only. Never call a function." to the prompt and re-run L3; then rename the schema; if it persists, leave the review on Qwen and record it.
 
 **Tests.** The review's request body on a `gpt-oss` model has `response_format` and no `tools` or `tool_choice`; the label check of A1 runs; a recorded `tool_use_failed` body on `gpt-oss` is a 502 with no re-ask (G1 behaviour).
@@ -157,7 +157,7 @@ def instructions(phrases: list[str]) -> str:
 **Files.** `ai/gateway.py` (`ROLE_DEFAULT["numbers"]` if adopted; local counting of cached tokens, if measured real), `capture/numbers.py` (cap), tests.
 
 **Contract.**
-- Setting `QWIKLOG_GROQ_MODEL_NUMBERS=openai/gpt-oss-20b`. The cap is `40 + 30 * phrases + 350` (`REASONING_ROOM`), as the gateway adds today.
+- Setting `ENTERLOGUE_GROQ_MODEL_NUMBERS=openai/gpt-oss-20b`. The cap is `40 + 30 * phrases + 350` (`REASONING_ROOM`), as the gateway adds today.
 - **Measure caching first** (L2). The numbers set runs in sequence on `gpt-oss-20b` with identical instructions for the same script mix; A2 records `cached_tokens`. Record the share of calls with a cache hit and the cached share of input. The set's 11 batches and 10 singles are 21 calls with one of three prefixes, which is enough to see it.
 - **Local counting.** If caching is real, check whether Groq's `x-ratelimit-remaining-tokens` falls by prompt minus cached (the gateway already reads that header). Only then change the gateway to store `total_tokens - cached_tokens` in `calls.tokens`, so the local allowances match Groq's. Otherwise leave the counting alone and use the 150-a-day figure. A test pins whichever is chosen.
 - Same tool-call check as A5.
@@ -348,7 +348,7 @@ The build plan's numbers (3B.1 to 3B.6) stay. **The order of building is changed
 | --- | --- | --- | --- | --- | --- |
 | B0 | entry condition | Track E cases for each new kind | A15 | C | none |
 | B1 | 3B.5 | Prompt and schema registry, manifest command | A15 | B | none |
-| B2 | 3B.6 (first part) | Import `qwiklog/text.py` (made in Phase 2 step 15) and add `units.py`, imports moved, no behaviour change | A15, Phase 2 step 15 | B | none |
+| B2 | 3B.6 (first part) | Import `enterlogue/text.py` (made in Phase 2 step 15) and add `units.py`, imports moved, no behaviour change | A15, Phase 2 step 15 | B | none |
 | B3 | 3B.1 | Kind routing, the branch framework, the draft API union, the proposal, web dispatch | B1, B2, B0 | B and C | M1 |
 | B4 | 3B.1 | Expense | B3 | B | M2 |
 | B5 | 3B.1, 3B.3 | Receipts and supplier payments, with the "kind" question | B3 | B | M2 |
@@ -383,7 +383,7 @@ About 48 cases, which fits the 60 development cases. Expected outputs use the st
 
 **Goal.** Every prompt and schema is a file with a hash, and a command lists them with each role's model.
 
-**Files.** `qwiklog/ai/registry.py`, `qwiklog/ai/prompts/*.txt` (the prompts move out of the Python modules: read, numbers head and tail, review, clarify, and each kind's), `capture/*.py` (read the files), `ai/gateway.py` (where it takes `prompt_hash`), `README.md`, `tests/ai/test_registry.py`.
+**Files.** `enterlogue/ai/registry.py`, `enterlogue/ai/prompts/*.txt` (the prompts move out of the Python modules: read, numbers head and tail, review, clarify, and each kind's), `capture/*.py` (read the files), `ai/gateway.py` (where it takes `prompt_hash`), `README.md`, `tests/ai/test_registry.py`.
 
 **Contract.**
 
@@ -398,7 +398,7 @@ class Entry:
 
 def entries() -> list[Entry]
 def manifest() -> dict   # {"roles": {role: model}, "entries": [...], "code_version": audit.CODE_VERSION}
-# python -m qwiklog.ai.registry   prints the manifest as JSON
+# python -m enterlogue.ai.registry   prints the manifest as JSON
 ```
 
 - Prompts that are built (the number reader's three variants, the review with its examples) register each variant.
@@ -408,31 +408,31 @@ def manifest() -> dict   # {"roles": {role: model}, "entries": [...], "code_vers
 
 **Tests.** Every prompt in `capture/` has a file and an entry; changing one byte of a prompt changes its hash and only its hash; the manifest lists every gateway role that has a prompt with its model; the three number-reader variants differ; the command prints valid JSON.
 
-**Exit.** `T tests/ai tests/capture -q` passes and `python -m qwiklog.ai.registry` lists the entries. Phase 6 task 4 (the release manifest) calls `manifest()`. **Spend:** none.
+**Exit.** `T tests/ai tests/capture -q` passes and `python -m enterlogue.ai.registry` lists the entries. Phase 6 task 4 (the release manifest) calls `manifest()`. **Spend:** none.
 
 ### B2. Shared text and unit modules (3B.6, first part)
 
 **Goal.** Nothing outside the entry code imports `capture/vocab.py`, with no change in behaviour.
 
-**Files.** `qwiklog/text.py` (made by Phase 2 step 15, the one home of text normalising; this step adds helpers to it), `qwiklog/units.py` (new), `vocabulary/lookup.py`, `ledger/review.py`, `platform/catalog.py`, `capture/guard.py`, `capture/vocab.py` and `capture/words.py` (import from the new modules), `evals/run.py`, tests.
+**Files.** `enterlogue/text.py` (made by Phase 2 step 15, the one home of text normalising; this step adds helpers to it), `enterlogue/units.py` (new), `vocabulary/lookup.py`, `ledger/review.py`, `platform/catalog.py`, `capture/guard.py`, `capture/vocab.py` and `capture/words.py` (import from the new modules), `evals/run.py`, tests.
 
 **Contract.**
 
 ```python
-# qwiklog/text.py: shape code only (it reads characters, never words)
+# enterlogue/text.py: shape code only (it reads characters, never words)
 def normalize(value: str) -> str          # Phase 2 step 15: NFC, casefold, one space. Nothing else
 def ascii_digits(value: str) -> str       # Unicode decimal digits to 0-9 (the digit step of today's vocab.normalize)
 def figures(text: str) -> list[Decimal]   # every number written in digits, thousands commas removed; as today
 def quoted(text: str, observed: str | None) -> bool   # the phrase is in the words ("..." parts in order); as today (from guard.py)
 
-# qwiklog/units.py
+# enterlogue/units.py
 def base_unit(value: str) -> str          # the unit table of today's vocab.py, unchanged
 ```
 
-- `vocabulary/lookup.py` already imports `normalize` from `qwiklog.text` (Phase 2 step 15). The guard and `evals/run.py` import `normalize`, `ascii_digits`, `figures` and `quoted` from it; `capture/vocab.normalize` (which also folds digits) is deleted in B11, and its callers use `ascii_digits(normalize(x))` where they need the digit step. `ledger/review.py` and `platform/catalog.py` import `base_unit` from `qwiklog.units`. `vocab.py` keeps only what entry still uses (`candidates`), importing the others from the new modules.
+- `vocabulary/lookup.py` already imports `normalize` from `enterlogue.text` (Phase 2 step 15). The guard and `evals/run.py` import `normalize`, `ascii_digits`, `figures` and `quoted` from it; `capture/vocab.normalize` (which also folds digits) is deleted in B11, and its callers use `ascii_digits(normalize(x))` where they need the digit step. `ledger/review.py` and `platform/catalog.py` import `base_unit` from `enterlogue.units`. `vocab.py` keeps only what entry still uses (`candidates`), importing the others from the new modules.
 - `units.py` is the one word table left (Question 2): a registered, time-limited exception that **Phase 2 step 27 removes** (exit grep for `base_unit`). Its docstring says so and points to the register row.
 
-**Tests.** The existing tests pass unchanged; `tests/test_import_boundaries.py` asserts that nothing under `vocabulary/`, `ledger/` or `platform/` imports `qwiklog.capture`; the unit table's cases are moved with it.
+**Tests.** The existing tests pass unchanged; `tests/test_import_boundaries.py` asserts that nothing under `vocabulary/`, `ledger/` or `platform/` imports `enterlogue.capture`; the unit table's cases are moved with it.
 
 **Exit.** `T -q` (everything) passes. **Spend:** none.
 
@@ -570,9 +570,9 @@ The table is the plan for B10 and B11. Each replacement is a model reading check
 
 **Goal.** `capture/words.py` and `capture/vocab.py` are gone and the scores are no lower.
 
-**Files.** delete `capture/words.py`, `capture/vocab.py`, `tests/capture/test_words.py`; `capture/guard.py`, `qwiklog/text.py` (the guard's helpers), `evals/run.py` (a local exact-name stand-in for replays; `quantity_from` becomes digits only), `tests/capture/test_review_findings.py`, README, the register.
+**Files.** delete `capture/words.py`, `capture/vocab.py`, `tests/capture/test_words.py`; `capture/guard.py`, `enterlogue/text.py` (the guard's helpers), `evals/run.py` (a local exact-name stand-in for replays; `quantity_from` becomes digits only), `tests/capture/test_review_findings.py`, README, the register.
 
-**Contract.** `capture/vocab.normalize` (digit folding included) goes with `vocab.py`; every caller uses `qwiklog.text`. The guard uses only the model fields of B10, the lookup's `said` flag, `qwiklog.text` and `qwiklog.units` (for the ledger and the `unit != product` check on a quoted unit). `evals/run.py`'s replay stand-ins read from the saved replies as before. Any new money field that can be said in words goes through the number reader (the build plan's rule). **Exchanges** (a return and a sale together): decided here, not built: leave out (Phase 1 D6 stands); the owner posts a return then a sale. Record it in ADR 004 part 2.
+**Contract.** `capture/vocab.normalize` (digit folding included) goes with `vocab.py`; every caller uses `enterlogue.text`. The guard uses only the model fields of B10, the lookup's `said` flag, `enterlogue.text` and `enterlogue.units` (for the ledger and the `unit != product` check on a quoted unit). `evals/run.py`'s replay stand-ins read from the saved replies as before. Any new money field that can be said in words goes through the number reader (the build plan's rule). **Exchanges** (a return and a sale together): decided here, not built: leave out (Phase 1 D6 stands); the owner posts a return then a sale. Record it in ADR 004 part 2.
 
 **Live M5:** the development set again (about 120,000 tokens) and, once, the **validation** set (40 cases, about 80,000). **Exit.** The two files are gone; `grep -rn "capture.vocab\|capture.words" services tests evals research` finds nothing; the shared code is tested; the Track E scores are no lower than before (wrong values shown without a warning not above, records and kinds not below, with the Question 4 tolerance), or the owner accepts a named difference.
 
@@ -603,13 +603,13 @@ This phase adds **no substitute path**: a model that cannot be used fails the en
 | **New row (A10):** when the lookup finds nothing for a mention, the card offers the shop's first 8 records of that kind and "a new item"; nothing is chosen or filled | Add. Why: the owner asked for a question (2 December) instead of a blank |
 | **New row (B3):** when an entry of a new kind cannot make a complete strict body, the response is an unsaved proposal that prefills the existing form; nothing is saved or filled | Add. Why: a spoken amount cannot be filled, and a settlement cannot be saved without one |
 | **New row (B8):** a discount said per item on one line of several is applied as an invoice discount, shared across the lines by the ledger, and the card says so | Add, if Question 3 is yes. This is the ledger's existing allocation, not new accounting |
-| **Word tables still in code after B11** | `qwiklog/units.py` (the unit table), as a named, registered, time-limited exception **removed by Phase 2 step 27** (exit grep for `base_unit`), once the add-product form offers a fixed unit list (Question 2). `qwiklog/text.py` holds shape code only |
+| **Word tables still in code after B11** | `enterlogue/units.py` (the unit table), as a named, registered, time-limited exception **removed by Phase 2 step 27** (exit grep for `base_unit`), once the add-product form offers a fixed unit list (Question 2). `enterlogue/text.py` holds shape code only |
 | **Word-list exception (A8):** the `aur`/`and` count in `gateway.output_cap` | Registered, time-limited. **Removed in A8**; exit grep: no `aur` in `gateway.py` |
 | JSON-object mode for Qwen | Task G updates this row: it covers `chat()` with `response_format`, not tool calls. The clarify and kind calls use it too |
 
 ## 8. Live-model spend
 
-Each run needs the owner's go-ahead, runs one at a time on the second account, saves every reply, and is re-scored from the saved replies. The research allowance (`QWIKLOG_RESEARCH_DAILY_TOKENS`, default 50,000) is raised for each run only. Each model has 200,000 tokens a day, 8,000 a minute; Qwen writes 1,000 output tokens a minute. Estimates use the cost study's per-call figures.
+Each run needs the owner's go-ahead, runs one at a time on the second account, saves every reply, and is re-scored from the saved replies. The research allowance (`ENTERLOGUE_RESEARCH_DAILY_TOKENS`, default 50,000) is raised for each run only. Each model has 200,000 tokens a day, 8,000 a minute; Qwen writes 1,000 output tokens a minute. Estimates use the cost study's per-call figures.
 
 | Run | Step | Tokens | Model | Days |
 | --- | --- | --- | --- | --- |
@@ -704,7 +704,7 @@ The ADR is written at A15 (3A points) and B12 (3B points). Each point states the
 | # | Question | Recommendation |
 | --- | --- | --- |
 | 1 | Which kinds are read by sentence? The plan says "opening, stock count and correction, as decided in the phase plan" | Stock count yes. Opening no (a one-time setup, and a form is clearer). Correction no (it needs the original entry; the correction page does that safely). Revisit after 3B |
-| 2 | `qwiklog/units.py` keeps the unit table (kilo, botal, peti) because the ledger and the catalogue use it. That is a word list in code, against the rule | Keep it, moved and registered as a named, time-limited exception. Phase 2 step 27 removes it (its add-product form offers a fixed unit list), so no word table is needed |
+| 2 | `enterlogue/units.py` keeps the unit table (kilo, botal, peti) because the ledger and the catalogue use it. That is a word list in code, against the rule | Keep it, moved and registered as a named, time-limited exception. Phase 2 step 27 removes it (its add-product form offers a fixed unit list), so no word table is needed |
 | 3 | A per-item discount said for one line of several can only be an invoice discount, which the ledger shares across all lines by gross. Accept, with a note on the card? | Yes. Totals are right, and only the per-line profit split changes slightly |
 | 4 | On 30 development cases one case is noise. May 3A and 3B accept "at most 1 case lower on records and kinds, and no more wrong values without a warning", the rule G1 uses? | Yes |
 | 5 | Chunks above the item limit, or ask the owner to split: decide from L7 (the plan allows either) | Decide after L7. No answer needed now |

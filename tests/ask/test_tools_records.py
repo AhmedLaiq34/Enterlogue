@@ -6,10 +6,10 @@ The step 3 fixture shop (Track E E7) replaces these small books with the dev-set
 from datetime import timedelta
 from decimal import Decimal
 
-from qwiklog.ask.reader import AskReader
-from qwiklog.ask.tools import Tools
-from qwiklog.ledger import reports
-from qwiklog.platform.catalog import add_party
+from enterlogue.ask.reader import AskReader
+from enterlogue.ask.tools import Tools
+from enterlogue.ledger import reports
+from enterlogue.platform.catalog import add_party
 from helpers import shop_today
 from test_corrections import settle
 from test_posting import invoice, line, post

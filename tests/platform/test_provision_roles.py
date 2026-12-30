@@ -8,11 +8,11 @@ import pytest
 from psycopg import sql
 from psycopg.conninfo import make_conninfo
 
-from qwiklog.platform.manage import ASK_OWNER, ASK_READER, MIGRATIONS, migrate, provision
+from enterlogue.platform.manage import ASK_OWNER, ASK_READER, MIGRATIONS, migrate, provision
 
 
 def migrator():
-    return psycopg.connect(os.environ["QWIKLOG_MIGRATOR_DSN"])
+    return psycopg.connect(os.environ["ENTERLOGUE_MIGRATOR_DSN"])
 
 
 def memberships(conn, role):
@@ -49,8 +49,8 @@ def test_provision_runs_twice_after_migration_010(disposable_database):
 
 
 def test_a_reader_with_another_membership_still_fails_provision(disposable_database):
-    extra = "qwiklog_test_extra_" + uuid4().hex[:12]
-    with psycopg.connect(os.environ["QWIKLOG_MIGRATOR_DSN"], autocommit=True) as admin:
+    extra = "enterlogue_test_extra_" + uuid4().hex[:12]
+    with psycopg.connect(os.environ["ENTERLOGUE_MIGRATOR_DSN"], autocommit=True) as admin:
         admin.execute(sql.SQL("CREATE ROLE {} NOLOGIN").format(sql.Identifier(extra)))
         try:
             admin.execute(sql.SQL("GRANT {} TO qwiklog_reader").format(sql.Identifier(extra)))
@@ -65,20 +65,21 @@ def test_migrate_without_the_roles_stops_with_the_clear_message(disposable_datab
     transaction it rolls back, then runs the migration's own guard."""
     with migrator() as conn:
         conn.execute(sql.SQL("ALTER ROLE {} RENAME TO {}").format(
-            sql.Identifier(ASK_READER), sql.Identifier("qwiklog_test_gone_" + uuid4().hex[:12])))
+            sql.Identifier(ASK_READER), sql.Identifier("enterlogue_test_gone_" + uuid4().hex[:12])))
         with pytest.raises(psycopg.errors.RaiseException) as stopped:
             conn.execute(guard())
         conn.rollback()
+        # Migration 010 is applied and cannot change, so its message keeps the package's old name.
         assert 'Run "python -m qwiklog.platform.manage provision" first' in str(stopped.value)
         assert conn.execute("SELECT 1 FROM pg_roles WHERE rolname = %s", (ASK_READER,)).fetchone()
 
 
 def test_the_migration_is_idempotent_across_databases(disposable_database):
-    database = "qwiklog_test_" + uuid4().hex
-    with psycopg.connect(os.environ["QWIKLOG_MIGRATOR_DSN"], autocommit=True) as admin:
+    database = "enterlogue_test_" + uuid4().hex
+    with psycopg.connect(os.environ["ENTERLOGUE_MIGRATOR_DSN"], autocommit=True) as admin:
         admin.execute(sql.SQL("CREATE DATABASE {}").format(sql.Identifier(database)))
         try:
-            with psycopg.connect(make_conninfo(os.environ["QWIKLOG_MIGRATOR_DSN"], dbname=database)) as conn:
+            with psycopg.connect(make_conninfo(os.environ["ENTERLOGUE_MIGRATOR_DSN"], dbname=database)) as conn:
                 assert "010_ask_views.sql" in migrate(conn)
                 owners = {row[0] for row in conn.execute(
                     "SELECT viewowner FROM pg_views WHERE schemaname = 'ask'")}

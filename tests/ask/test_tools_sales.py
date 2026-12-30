@@ -22,9 +22,9 @@ from uuid import uuid4
 import pytest
 
 from helpers import shop_today
-from qwiklog.ask.reader import AskReader
-from qwiklog.ask.tools import Tools
-from qwiklog.platform.catalog import add_party
+from enterlogue.ask.reader import AskReader
+from enterlogue.ask.tools import Tools
+from enterlogue.platform.catalog import add_party
 from test_corrections import reverse
 from test_posting import invoice, line, post
 from test_returns import product, sales_return, take

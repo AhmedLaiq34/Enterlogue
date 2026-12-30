@@ -6,9 +6,9 @@ from uuid import uuid4
 
 import pytest
 
-from qwiklog.errors import Problem
-from qwiklog.ledger import create_entry, edit_entry, receipt_detail
-from qwiklog.platform.catalog import add_product
+from enterlogue.errors import Problem
+from enterlogue.ledger import create_entry, edit_entry, receipt_detail
+from enterlogue.platform.catalog import add_product
 from test_entries import new_entry
 from test_posting import approve, balances, invoice, line, post, quantity
 

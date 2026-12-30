@@ -1,7 +1,7 @@
 """Code checks on what the words state, used after the model has read them."""
 import pytest
 
-from qwiklog.capture import words
+from enterlogue.capture import words
 from tests.capture.stub import fact, reading, run
 
 

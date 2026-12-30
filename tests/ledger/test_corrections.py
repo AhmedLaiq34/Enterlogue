@@ -11,14 +11,14 @@ from uuid import uuid4
 import psycopg
 import pytest
 
-from qwiklog.errors import Problem
-from qwiklog.ledger import (
+from enterlogue.errors import Problem
+from enterlogue.ledger import (
     confirm, create_correction, create_settlement, edit_draft, edit_entry, edit_settlement, party_statement,
     receipt_detail, reports,
 )
-from qwiklog.platform.catalog import add_party, add_product
-from qwiklog.platform.db import session
-from qwiklog.platform.manage import create_shop
+from enterlogue.platform.catalog import add_party, add_product
+from enterlogue.platform.db import session
+from enterlogue.platform.manage import create_shop
 from test_posting import balances, concurrent_confirmations, draft, invoice, line, post
 from test_returns import header, product, sales_return, supplier_return, take
 
@@ -452,7 +452,7 @@ class Migrated:
 @pytest.fixture
 def migrated(disposable_database):
     """A shop opened the way migration 009 opens an existing one: all-zero actor, sequence 0, hash marker."""
-    with psycopg.connect(os.environ["QWIKLOG_MIGRATOR_DSN"]) as conn:
+    with psycopg.connect(os.environ["ENTERLOGUE_MIGRATOR_DSN"]) as conn:
         shop_id, token = create_shop(conn, "Migrated shop")
         opening = conn.execute(
             "SELECT public.qwiklog_post_opening_cash(%s::uuid, %s::uuid, 50000::bigint, %s::date, 0::bigint)",

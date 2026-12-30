@@ -10,7 +10,7 @@
   "how does customer credit work"
  ],
  "sources": [
-  "services/api/qwiklog/ledger"
+  "services/api/enterlogue/ledger"
  ],
  "checks": [],
  "reviewed_by": null

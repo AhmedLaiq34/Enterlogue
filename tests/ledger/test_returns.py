@@ -7,9 +7,9 @@ from uuid import uuid4
 
 import pytest
 
-from qwiklog.errors import Problem
-from qwiklog.ledger import create_correction, create_entry, create_settlement, edit_entry
-from qwiklog.platform.catalog import add_product
+from enterlogue.errors import Problem
+from enterlogue.ledger import create_correction, create_entry, create_settlement, edit_entry
+from enterlogue.platform.catalog import add_product
 from test_posting import approve, balances, concurrent_confirmations, invoice, line, post
 
 CUSTOMER = "Aslam"

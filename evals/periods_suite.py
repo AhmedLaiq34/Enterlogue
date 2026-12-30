@@ -1,6 +1,6 @@
 """The period suite: how well one model call writes the typed period of a question (Phase 4 plan, step 4).
 
-The model reads only the period, as a `Period` (qwiklog/ask/periods.py). Code turns it into dates with the
+The model reads only the period, as a `Period` (enterlogue/ask/periods.py). Code turns it into dates with the
 product's `resolve`, and the dates are compared with the case's expected dates, so equivalent kinds ("November" as
 `between` or as `last_month`) both count. Re-scoring a saved reply file calls no model. Recording (`--live`) makes
 one `research` call per case through the gateway and needs the owner's go-ahead (about 500 tokens a case plain,
@@ -31,7 +31,7 @@ CALENDAR = " Calendar (copy dates from it; never count days yourself): {calendar
 
 def schema() -> dict:
     """The strict reply schema: every field required, nullable fields as anyOf (Groq validates it)."""
-    from qwiklog.ask.periods import KINDS
+    from enterlogue.ask.periods import KINDS
 
     def nullable(kind, **extra):
         return {"anyOf": [{"type": kind, **extra}, {"type": "null"}]}
@@ -50,7 +50,7 @@ def schema() -> dict:
 
 
 def instruction(variant: str, today: date = TODAY) -> str:
-    from qwiklog.ask.periods import calendar
+    from enterlogue.ask.periods import calendar
 
     text = PLAIN.format(weekday=today.strftime("%A"), today=today.isoformat())
     if variant == "calendar":
@@ -65,7 +65,7 @@ def dates_of(period: dict | None, today: date = TODAY):
     "future", "unclear", or "refused" (the resolver refused it for another reason). None when nothing was read."""
     from pydantic import ValidationError
 
-    from qwiklog.ask.periods import Period, PeriodError, resolve
+    from enterlogue.ask.periods import Period, PeriodError, resolve
 
     if not period:
         return None
@@ -108,7 +108,7 @@ def score(cases: list[dict], replies: list[dict]) -> dict:
 
 def record(cases: list[dict], path: Path, variant: str) -> None:
     """One research call per case not yet saved. Spends quota: run only with the owner's go-ahead."""
-    from qwiklog.ai import gateway
+    from enterlogue.ai import gateway
 
     seen = set()
     if path.exists():

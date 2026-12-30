@@ -10,7 +10,7 @@ from uuid import uuid4
 import psycopg
 from psycopg.rows import dict_row
 
-from qwiklog.ledger import receipt_detail, summary
+from enterlogue.ledger import receipt_detail, summary
 from test_posting import invoice, line, post
 
 TABLES = ("ledger_drafts", "ledger_revisions", "ledger_events", "ledger_lines", "ledger_journal")
@@ -20,7 +20,7 @@ TABLES = ("ledger_drafts", "ledger_revisions", "ledger_events", "ledger_lines", 
 def raw_books(shop):
     with shop.session() as (_, shop_id, actor):
         pass
-    with psycopg.connect(os.environ["QWIKLOG_MIGRATOR_DSN"], row_factory=dict_row) as conn:
+    with psycopg.connect(os.environ["ENTERLOGUE_MIGRATOR_DSN"], row_factory=dict_row) as conn:
         conn.execute("SELECT set_config('app.shop_id', %s, true)", (shop_id,))
         for table in TABLES:
             conn.execute(f"ALTER TABLE {table} DISABLE TRIGGER USER")

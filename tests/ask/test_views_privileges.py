@@ -12,7 +12,7 @@ from helpers import ASK_READER, VIEWS, as_ask_reader
 
 
 def catalogue(query, params=()):
-    with psycopg.connect(os.environ["QWIKLOG_MIGRATOR_DSN"]) as conn:
+    with psycopg.connect(os.environ["ENTERLOGUE_MIGRATOR_DSN"]) as conn:
         return conn.execute(query, params).fetchall()
 
 

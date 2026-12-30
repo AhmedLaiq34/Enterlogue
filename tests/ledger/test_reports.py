@@ -30,11 +30,11 @@ from uuid import uuid4
 
 import pytest
 
-from qwiklog.errors import Problem
-from qwiklog.ledger import create_settlement, reports
-from qwiklog.platform.db import session
-from qwiklog.reporting import run_prepared
-from qwiklog.reporting.sql import build_query
+from enterlogue.errors import Problem
+from enterlogue.ledger import create_settlement, reports
+from enterlogue.platform.db import session
+from enterlogue.reporting import run_prepared
+from enterlogue.reporting.sql import build_query
 from test_posting import approve, balances, invoice, line, post
 from test_returns import product, reverse, sales_return, supplier_return, take
 

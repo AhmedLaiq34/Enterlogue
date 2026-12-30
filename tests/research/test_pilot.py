@@ -6,7 +6,7 @@ from contextlib import closing
 
 import pytest
 
-from qwiklog.research import prepare, run_prepared
+from enterlogue.research import prepare, run_prepared
 from research.fixtures import BASE, CATALOG, EXPECTED, Fixture, SNAPSHOTS
 from research.manifest import ARMS, AS_OF, FAMILIES, FORMS, SHOP_ID
 from research.pilot import compare, main, run
@@ -81,7 +81,7 @@ def test_wrong_date_source_or_display_fails_even_if_value_matches():
 
 
 def test_model_mode_requires_config_before_starting(monkeypatch, tmp_path):
-    for key in ("GROQ_API_KEY", "QWIKLOG_GROQ_FREE_PLAN_CONFIRMED"):
+    for key in ("GROQ_API_KEY", "ENTERLOGUE_GROQ_FREE_PLAN_CONFIRMED"):
         monkeypatch.delenv(key, raising=False)
     path = tmp_path / "run.jsonl"
     with pytest.raises(SystemExit) as exc:
@@ -92,12 +92,12 @@ def test_model_mode_requires_config_before_starting(monkeypatch, tmp_path):
 def test_optional_model_price_estimate(monkeypatch):
     from decimal import Decimal
     from research.pilot import estimate_usd, pricing_from_env
-    monkeypatch.setenv("QWIKLOG_QUERY_INPUT_USD_PER_MILLION", "1.2")
-    monkeypatch.setenv("QWIKLOG_QUERY_OUTPUT_USD_PER_MILLION", "6")
+    monkeypatch.setenv("ENTERLOGUE_QUERY_INPUT_USD_PER_MILLION", "1.2")
+    monkeypatch.setenv("ENTERLOGUE_QUERY_OUTPUT_USD_PER_MILLION", "6")
     rates = pricing_from_env()
     assert estimate_usd({"prompt_tokens": 1000, "completion_tokens": 200}, rates) == Decimal("0.0024")
     assert estimate_usd({"prompt_tokens": 1000}, rates) is None
     assert estimate_usd({"prompt_tokens": 0, "completion_tokens": 0}, None) is None
-    monkeypatch.setenv("QWIKLOG_QUERY_OUTPUT_USD_PER_MILLION", "NaN")
+    monkeypatch.setenv("ENTERLOGUE_QUERY_OUTPUT_USD_PER_MILLION", "NaN")
     with pytest.raises(ValueError):
         pricing_from_env()

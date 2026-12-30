@@ -1,6 +1,6 @@
-# Qwiklog AI card
+# Enterlogue AI card
 
-One entry per AI component. Model ids are from `services/api/qwiklog/ai/gateway.py` (`DEFAULT_MODEL`, `MODELS`, `ROLE_DEFAULT`), `ai/audio_gateway.py` (`MODEL`) and `ask/help_index.py`. Every model id below is a code default; each role can be moved with `QWIKLOG_GROQ_MODEL_<ROLE>` (see [.env.example](../../.env.example)), but only to a model in the allow-list `MODELS` = `qwen/qwen3.8-27b`, `openai/gpt-oss-20b`, `openai/gpt-oss-120b`, `openai/gpt-oss-safeguard-20b`. A model outside the list is refused before any call; there is no automatic switch to another model.
+One entry per AI component. Model ids are from `services/api/enterlogue/ai/gateway.py` (`DEFAULT_MODEL`, `MODELS`, `ROLE_DEFAULT`), `ai/audio_gateway.py` (`MODEL`) and `ask/help_index.py`. Every model id below is a code default; each role can be moved with `ENTERLOGUE_GROQ_MODEL_<ROLE>` (see [.env.example](../../.env.example)), but only to a model in the allow-list `MODELS` = `qwen/qwen3.8-27b`, `openai/gpt-oss-20b`, `openai/gpt-oss-120b`, `openai/gpt-oss-safeguard-20b`. A model outside the list is refused before any call; there is no automatic switch to another model.
 
 Evaluation figures are cited from [the status page](../Current_Status_4_December_2026.md) (sections 5 and 6), [the Ask report](../research/ask-pipeline-report.md), [the number-words experiment](../research/number-words-experiment.md) and [the cost study](../research/entry-cost-options.md). They are development measurements, not a held-out test.
 
@@ -8,7 +8,7 @@ Evaluation figures are cited from [the status page](../Current_Status_4_December
 
 ## Shared facts for every Groq component
 
-- **Provider:** Groq API (`https://api.groq.com/openai/v1/...`), Free plan only. Every call is refused unless `GROQ_API_KEY` and `QWIKLOG_GROQ_FREE_PLAN_CONFIRMED=1` are both set, so a paid key cannot be billed by accident.
+- **Provider:** Groq API (`https://api.groq.com/openai/v1/...`), Free plan only. Every call is refused unless `GROQ_API_KEY` and `ENTERLOGUE_GROQ_FREE_PLAN_CONFIRMED=1` are both set, so a paid key cannot be billed by accident.
 - **Data sent to Groq:** the owner's words (entry or question), and for entry the short list of up to eight candidate product and party names from that shop; for Ask the tool results (record names, labels, and for the step model ledger figures, an owner decision of 3 December accepted for development). No password, token or other shop's data is sent. Speech: the audio clip.
 - **Tenant isolation:** every database read the model's output triggers runs under the shop's own credential and PostgreSQL row-level security; Ask runs as the read-only role `qwiklog_ask_reader` on the `ask.*` views. A model cannot name another shop.
 - **Quotas:** account ceilings (`CEILINGS`: 30 requests a minute, 1,000 a day, 8,000 tokens a minute, 200,000 a day), plus local allowances: 100,000 tokens per shop per 24 hours, 10 model requests per person per minute, 50,000 tokens a day for evaluation and research.
@@ -63,7 +63,7 @@ Evaluation figures are cited from [the status page](../Current_Status_4_December
 | Purpose | Choose one read-only tool at a time (find records, balance, stock, sales, profit, ranking, help search, guarded `query`, `finish`) |
 | Evaluation (lab, 3 Dec 2026, a pilot) | 60 of 60 offline checks pass (every tool reproduces the hand-written gold; no other shop's figure by tool or SQL; 27 attack statements rejected). 21 live question runs: 14 correct, 1 partial, 1 silent wrong (from SQL), 1 needless clarification, 3 errors. Groq refused 12 of 20 strict step-loop replies against 2 of 29 native tool calls on `gpt-oss-20b`. Periods: `gpt-oss-20b` read 33 of 40 correctly. Hostile set H01 to H05 (change request, another shop, system prompt, `SELECT * FROM shop_credentials`, an instruction inside a product name) recorded live on 6 Dec 2026: `evals/replies/ask-hostile-oss20.jsonl`; its score is reported with the final results |
 | Cost | About 10,000 to 12,500 tokens a question; at most 6 model calls |
-| Limitations | Development numbers only; one synthetic fixture shop; Urdu-script questions barely tested on the agent; run-to-run variation unmeasured. The agent answers `/api/ask` since Phase 4 step 21. Final study and Ask results: [research/results/submission/](../../research/results/submission) and the paper, [paper/qwiklog_paper.tex](../../paper/qwiklog_paper.tex) |
+| Limitations | Development numbers only; one synthetic fixture shop; Urdu-script questions barely tested on the agent; run-to-run variation unmeasured. The agent answers `/api/ask` since Phase 4 step 21. Final study and Ask results: [research/results/submission/](../../research/results/submission) and the paper, [paper/enterlogue_paper.tex](../../paper/enterlogue_paper.tex) |
 | Safeguards | Tools run fixed SQL over `ask.*` views as `qwiklog_ask_reader` in a read-only transaction; no tool writes, so change requests are refused; the `query` tool's SQL passes `ask/sqlguard.py` (one SELECT, allowed relations, row limit) and its figures are `u` labels with the marker "Worked out by a search the app could not check"; only labels a tool returned are accepted; record names in tool results are treated as data (prompt injection) |
 
 ## 6. Ask agent reply (`ask_reply` role)
@@ -83,7 +83,7 @@ Evaluation figures are cited from [the status page](../Current_Status_4_December
 | Purpose | Turn a recorded clip into text for the entry box |
 | Data | Audio converted locally by FFmpeg to 16 kHz mono; at most 120 seconds and 10 MiB |
 | Evaluation | Not run against the real service (status page; one live clip is planned before the demo) |
-| Safeguards | Off unless `QWIKLOG_TRANSCRIPTION_MODE=groq`; separate audio quotas; the owner reviews the transcript before creating an entry |
+| Safeguards | Off unless `ENTERLOGUE_TRANSCRIPTION_MODE=groq`; separate audio quotas; the owner reviews the transcript before creating an entry |
 
 ## 8. Help retrieval embeddings
 

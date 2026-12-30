@@ -10,24 +10,24 @@ from urllib.parse import urlsplit
 
 root = Path(__file__).resolve().parents[1]
 env_file = root / ".env"
-STACK_KEYS = {"QWIKLOG_WRITER_PASSWORD": "QWIKLOG_WRITER_DSN", "QWIKLOG_READER_PASSWORD": "QWIKLOG_READER_DSN"}
+STACK_KEYS = {"ENTERLOGUE_WRITER_PASSWORD": "ENTERLOGUE_WRITER_DSN", "ENTERLOGUE_READER_PASSWORD": "ENTERLOGUE_READER_DSN"}
 
 
 def new_values() -> dict:
-    port = int(os.environ.get("QWIKLOG_DB_PORT", "55432"))
+    port = int(os.environ.get("ENTERLOGUE_DB_PORT", "55432"))
     if not 1 <= port <= 65535:
-        raise SystemExit("QWIKLOG_DB_PORT must be a TCP port.")
+        raise SystemExit("ENTERLOGUE_DB_PORT must be a TCP port.")
     admin, writer, reader, shop = (secrets.token_hex(24) for _ in range(4))
     return {
         "POSTGRES_PASSWORD": admin,
-        "QWIKLOG_DB_PORT": port,
-        "QWIKLOG_MIGRATOR_DSN": f"postgresql://postgres:{admin}@127.0.0.1:{port}/qwiklog",
-        "QWIKLOG_WRITER_DSN": f"postgresql://qwiklog_writer:{writer}@127.0.0.1:{port}/qwiklog",
-        "QWIKLOG_READER_DSN": f"postgresql://qwiklog_reader:{reader}@127.0.0.1:{port}/qwiklog",
+        "ENTERLOGUE_DB_PORT": port,
+        "ENTERLOGUE_MIGRATOR_DSN": f"postgresql://postgres:{admin}@127.0.0.1:{port}/enterlogue",
+        "ENTERLOGUE_WRITER_DSN": f"postgresql://qwiklog_writer:{writer}@127.0.0.1:{port}/enterlogue",
+        "ENTERLOGUE_READER_DSN": f"postgresql://qwiklog_reader:{reader}@127.0.0.1:{port}/enterlogue",
         # The packaged stack (compose.yaml) builds its DSNs from these, with the host db:5432.
-        "QWIKLOG_WRITER_PASSWORD": writer,
-        "QWIKLOG_READER_PASSWORD": reader,
-        "QWIKLOG_DEMO_TOKEN": shop,
+        "ENTERLOGUE_WRITER_PASSWORD": writer,
+        "ENTERLOGUE_READER_PASSWORD": reader,
+        "ENTERLOGUE_DEMO_TOKEN": shop,
     }
 
 

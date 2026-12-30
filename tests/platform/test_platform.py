@@ -4,9 +4,9 @@ from uuid import uuid4
 from psycopg import errors
 import pytest
 
-from qwiklog.errors import Problem
-from qwiklog.platform.catalog import add_party, add_product, catalog
-from qwiklog.platform.db import session
+from enterlogue.errors import Problem
+from enterlogue.platform.catalog import add_party, add_product, catalog
+from enterlogue.platform.db import session
 
 
 RICE = {"name": "Rice 1 kg", "unit": "bag", "sale_price_paisa": 24000, "aliases": ["chawal"]}

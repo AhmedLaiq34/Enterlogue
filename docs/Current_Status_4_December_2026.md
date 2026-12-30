@@ -13,7 +13,7 @@
 - [Start here: how to find every other document](#start-here-how-to-find-every-other-document)
 
 0. [Read this first](#0-read-this-first)
-1. [What Enterlogue is](#1-what-qwiklog-is)
+1. [What Enterlogue is](#1-what-enterlogue-is)
 2. [The rules nobody may break](#2-the-rules-nobody-may-break)
 3. [What is built and merged on `main`](#3-what-is-built-and-merged-on-main)
 4. [The Qwen fix (G1)](#4-the-qwen-fix-g1)
@@ -42,7 +42,7 @@ This page is the entry point. It does not repeat the plans. It tells you which o
 | Level | Document | It decides | When two disagree |
 | --- | --- | --- | --- |
 | 1 | This page | Nothing. It says where the project is and where to look | The documents below win |
-| 2 | [`QWIKLOG_BUILD_PLAN.md`](../QWIKLOG_BUILD_PLAN.md), the **build plan** (the large one) | Phases, order, rules, decisions, acceptance checks, the fallback register | Wins over a phase plan on **what** and **why** |
+| 2 | [`ENTERLOGUE_BUILD_PLAN.md`](../ENTERLOGUE_BUILD_PLAN.md), the **build plan** (the large one) | Phases, order, rules, decisions, acceptance checks, the fallback register | Wins over a phase plan on **what** and **why** |
 | 3 | [`docs/implementation/phases/`](implementation/phases/), the **phase plans** (the smaller ones) | The steps of one phase: files, contracts, tests, exit checks | Wins on **how**, inside what the build plan says. Migration numbers: section 7 of this page and build plan section 3 |
 | 4 | Decisions and specifications ([`docs/decisions/`](decisions/), [`refinement/`](../refinement/), ADR 001 and 002 in the phase folders) | One design each | A step names the ones it needs |
 | 5 | The code and its tests | What actually happens today | The code is right about today. Fix the document |
@@ -158,7 +158,7 @@ In a shop: the model may read "pachpan" and say it thinks that is 55. Python che
 
 ### The research paper
 
-The project also produces a research paper. The question (from the [refined proposal](proposals/Qwiklog_Refined_Proposal.md)): **does giving a text-to-SQL model explicit paths linking shop words, business measures and ledger records beat giving it only the matching values, mainly in Roman Urdu?** Three arms are compared: plain, value-aware and graph-guided. The study is called RU-ShopSQL. It runs in `research/` and in the frozen package `services/api/qwiklog/research/`.
+The project also produces a research paper. The question (from the [refined proposal](proposals/Enterlogue_Refined_Proposal.md)): **does giving a text-to-SQL model explicit paths linking shop words, business measures and ledger records beat giving it only the matching values, mainly in Roman Urdu?** Three arms are compared: plain, value-aware and graph-guided. The study is called RU-ShopSQL. It runs in `research/` and in the frozen package `services/api/enterlogue/research/`.
 
 Two things you must know about the paper:
 
@@ -169,14 +169,14 @@ Two things you must know about the paper:
 
 ## 2. The rules nobody may break
 
-From [build plan section 3](../QWIKLOG_BUILD_PLAN.md#3-constraints-and-rules), `CLAUDE.md` and `apps/web/AGENTS.md`. Each rule has a shop example.
+From [build plan section 3](../ENTERLOGUE_BUILD_PLAN.md#3-constraints-and-rules), `CLAUDE.md` and `apps/web/AGENTS.md`. Each rule has a shop example.
 
 | # | Rule | Shop example |
 | --- | --- | --- |
 | 1 | **No code interprets the user's language** (owner, 1 December 2026). Reading words, matching names, understanding numbers, spellings and periods belong to model steps only | The model may read "pachpan" and offer **PKR 55** for the owner to tap. Code may **not** turn "pachpan" into 55. Code **may** check that the quote "pachpan" appears in the sentence, that a chosen label (p1) was among the offered ones, and that the reply has the right shape |
 | 2 | **Zero spend.** Groq free tier and the GitHub free plan only. No paid APIs, hosting, storage or logging | The free tier gives about 200,000 tokens a day per model. Nothing here buys more |
 | 3 | **Tests and CI never call Groq.** They use recorded or stubbed replies. Each developer uses their own free-plan key in `.env` | A test that needs "the model's answer" reads it from `tests/replies.json` |
-| 4 | **No fallbacks unless registered.** If the model cannot be used, fail with a clear error. A fallback is added only where it makes sense, reported to the owner and written in the register (section 14, [build plan section 3](../QWIKLOG_BUILD_PLAN.md#fallback-register)) | If Groq is down, "Read" shows an error and the owner's words are kept. There is no hidden offline parser |
+| 4 | **No fallbacks unless registered.** If the model cannot be used, fail with a clear error. A fallback is added only where it makes sense, reported to the owner and written in the register (section 14, [build plan section 3](../ENTERLOGUE_BUILD_PLAN.md#fallback-register)) | If Groq is down, "Read" shows an error and the owner's words are kept. There is no hidden offline parser |
 | 5 | **Never edit an applied migration.** Add a higher-numbered file. CI refuses a change to an existing one | To change a table that migration 009 made, write migration 010 or the next free number in the table in section 7 |
 | 6 | **One author per commit, never a `Co-authored-by` line** (`CLAUDE.md`). Check before pushing: `scripts/check_commits.sh origin/main`. CI runs the same check on every pull request | If a tool offers to add "Co-authored-by", remove it |
 | 7 | **Never commit `.env`, keys, `.local/`, `course-lectures/` or `PHASE_PROMPTS/`.** All are already in `.gitignore`. Never print `.env` or paste a key anywhere | A key pasted in chat is a leaked key. An agent once printed one; it ended up in a local transcript |
@@ -190,7 +190,7 @@ From [build plan section 3](../QWIKLOG_BUILD_PLAN.md#3-constraints-and-rules), `
 | 15 | **Product code must not change research results.** Re-run the pilot whenever shared code changes | `.venv/bin/python -m research.pilot` must print the same numbers as `research/results/dev-pilot-1-offline.json` (CI diffs it) |
 | 16 | **Migrations apply in number order, and only after they merge.** Apply a new migration to the shared database only after it merges. Renumber only a file that was never applied anywhere | Two people must not both use number 010 |
 
-**Word lists that exist today and break rule 1.** They are known, registered and have removal dates. Do not add to them. `capture/words.py` and `capture/vocab.py` (entry; removed in 3B.6), `ask/questions.py` and `reporting/language.py` (questions; removed in Phase 4 step 22), and `qwiklog/units.py` when it is created (removed in Phase 2 step 27).
+**Word lists that exist today and break rule 1.** They are known, registered and have removal dates. Do not add to them. `capture/words.py` and `capture/vocab.py` (entry; removed in 3B.6), `ask/questions.py` and `reporting/language.py` (questions; removed in Phase 4 step 22), and `enterlogue/units.py` when it is created (removed in Phase 2 step 27).
 
 **Allowed:** a list of number words **inside a model's instructions** (the number reader has one). The model reads; code does not. Code may also choose which number-word list to send by the **script** of the characters (Roman or Urdu letters; owner, 2 December 2026).
 
@@ -285,11 +285,11 @@ Next free numbers are fixed in [section 7](#migration-numbering-010-to-028).
 
 ## 4. The Qwen fix (G1)
 
-**Merged into `main` on 5 December 2026** ([PR #25](https://github.com/AhmedLaiq34/QuikLog/pull/25), merge `42370a4`). Nothing else is built and waiting to be merged.
+**Merged into `main` on 5 December 2026** ([PR #25](https://github.com/AhmedLaiq34/Enterlogue/pull/25), merge `42370a4`). Nothing else is built and waiting to be merged.
 
 **The problem (found 4 December).** Groq started refusing many of Qwen's replies when Qwen was asked for a strict JSON shape. An owner who tapped **Read** saw "Groq could not complete this request", as if the model were down.
 
-**The fix.** For Qwen only, the reply's shape is written in the instructions (JSON-object mode) and our own code checks it. `gpt-oss` models stay on strict mode. One re-ask on a refused or wrong-shaped reply; after that a clear error. Full text: [build plan section 10, G1](../QWIKLOG_BUILD_PLAN.md#10-phase-3-language-entry-and-task-g-the-gateway-for-every-role).
+**The fix.** For Qwen only, the reply's shape is written in the instructions (JSON-object mode) and our own code checks it. `gpt-oss` models stay on strict mode. One re-ask on a refused or wrong-shaped reply; after that a clear error. Full text: [build plan section 10, G1](../ENTERLOGUE_BUILD_PLAN.md#10-phase-3-language-entry-and-task-g-the-gateway-for-every-role).
 
 | Commit | What |
 | --- | --- |
@@ -322,7 +322,7 @@ On the 7 sentences both modes saved, the quality scores are identical. In one ot
 
 ```bash
 set -a; . ./.env; set +a
-export QWIKLOG_RESEARCH_DAILY_TOKENS=140000
+export ENTERLOGUE_RESEARCH_DAILY_TOKENS=140000
 # the 30 entry cases (new file, so the baseline is kept)
 .venv/bin/python -m evals.run --suite entry --live --replies .local/g1-json-entry.jsonl
 # the 3 graph sentences still missing (saved cases are skipped)
@@ -387,7 +387,7 @@ At most 6 model calls a question. About **10,000 to 12,500 tokens** a question, 
 
 ### 6.4 Things the Ask design still must prove (the gate)
 
-The hostile set live; the reply step on more than three current replies; SQL questions S07 and S08; form A on the whole development set; follow-ups and clarification replies live; run-to-run variation; Urdu-script questions on the agent; help retrieval on independently written questions; latency end to end ([build plan section 18](../QWIKLOG_BUILD_PLAN.md#18-open-items)).
+The hostile set live; the reply step on more than three current replies; SQL questions S07 and S08; form A on the whole development set; follow-ups and clarification replies live; run-to-run variation; Urdu-script questions on the agent; help retrieval on independently written questions; latency end to end ([build plan section 18](../ENTERLOGUE_BUILD_PLAN.md#18-open-items)).
 
 ---
 
@@ -397,7 +397,7 @@ The hostile set live; the reply step on more than three current replies; SQL que
 
 | Level | Document | What it is |
 | --- | --- | --- |
-| The agenda | [`QWIKLOG_BUILD_PLAN.md`](../QWIKLOG_BUILD_PLAN.md) | One plan for the whole project. 19 sections; **section numbers stay fixed** because other documents point at them (3 holds the fallback register, 19 the phase log). Rebuilt from scratch on 4 December 2026 and approved with the owner |
+| The agenda | [`ENTERLOGUE_BUILD_PLAN.md`](../ENTERLOGUE_BUILD_PLAN.md) | One plan for the whole project. 19 sections; **section numbers stay fixed** because other documents point at them (3 holds the fallback register, 19 the phase log). Rebuilt from scratch on 4 December 2026 and approved with the owner |
 | The detail | Nine plans in [`docs/implementation/phases/`](implementation/phases/) | Each details one part. They change nothing in the build plan. Where code and plan disagree they say so under "Found on the code" and ask under "Questions for the owner". **A plan is deleted when its phase closes** (git keeps it) |
 | The record | `docs/Phase 0 Docs/`, `docs/Phase 1 Docs/`, `docs/research/`, `docs/decisions/` | What was built and measured. Kept and marked when stale |
 
@@ -478,7 +478,7 @@ Rules that go with it: 010 merges before 011; whichever of 011 and 024 merges se
 
 ### 7.4 The three streams
 
-Three people, three lanes, chosen so that streams rarely collide ([build plan section 4](../QWIKLOG_BUILD_PLAN.md#4-team-and-workstreams)). **Who takes which stream is for the owner to say** (section 12, item X2).
+Three people, three lanes, chosen so that streams rarely collide ([build plan section 4](../ENTERLOGUE_BUILD_PLAN.md#4-team-and-workstreams)). **Who takes which stream is for the owner to say** (section 12, item X2).
 
 | Stream | Owns | Phases |
 | --- | --- | --- |
@@ -550,7 +550,7 @@ The three database logins are three different roles: a **migrator** (superuser, 
 
 ```dotenv
 GROQ_API_KEY=your-key
-QWIKLOG_GROQ_FREE_PLAN_CONFIRMED=1
+ENTERLOGUE_GROQ_FREE_PLAN_CONFIRMED=1
 ```
 
 The second line records that **a person** checked the account is free. The code cannot tell. Without it Enterlogue refuses every Groq call, so a paid key cannot be billed by accident. Remove the line if the account is ever upgraded. `qwen/qwen3.8-27b` is the code default model; the model line is optional.
@@ -560,13 +560,13 @@ The second line records that **a person** checked the account is free. The code 
 ```bash
 set -a; . ./.env; set +a
 export GROQ_API_KEY="$GROQ_API_KEY_2" \
-       QWIKLOG_GATEWAY_DB=.local/groq-gateway-dev.sqlite3 \
-       QWIKLOG_BUDGET=research
+       ENTERLOGUE_GATEWAY_DB=.local/groq-gateway-dev.sqlite3 \
+       ENTERLOGUE_BUDGET=research
 # raise the research allowance only for the day's run, and put it back
-export QWIKLOG_RESEARCH_DAILY_TOKENS=100000
+export ENTERLOGUE_RESEARCH_DAILY_TOKENS=100000
 ```
 
-Why a separate store file: the gateway counts calls by model, not by account, so **each account needs its own `QWIKLOG_GATEWAY_DB`**. The product keeps `.local/groq-gateway.sqlite3`.
+Why a separate store file: the gateway counts calls by model, not by account, so **each account needs its own `ENTERLOGUE_GATEWAY_DB`**. The product keeps `.local/groq-gateway.sqlite3`.
 
 **Whose account you use for which run is for the owner to decide** (section 12, item X4). The plan's one-run-a-day order (section 10) assumes one shared account.
 
@@ -594,9 +594,9 @@ make -C ops init-db        # runs provision, migrate and seed-demo, in that orde
 | --- | --- |
 | `provision` | Creates and configures the writer and reader logins |
 | `migrate` | Applies `db/migrations/*.sql` in number order. Records each file's SHA-256. Stops if an applied file has changed, gone missing or been renamed |
-| `seed-demo` | A fictional shop with PKR 1,000 cash, zero stock, one milk product (Full Cream Milk 1 L, PKR 150), customer Aslam and supplier Noor, opened with the token in `QWIKLOG_DEMO_TOKEN` |
+| `seed-demo` | A fictional shop with PKR 1,000 cash, zero stock, one milk product (Full Cream Milk 1 L, PKR 150), customer Aslam and supplier Noor, opened with the token in `ENTERLOGUE_DEMO_TOKEN` |
 
-All three can be run again safely. Other commands (`python -m qwiklog.platform.manage ...`): `create-shop` (an empty shop; prints its owner token **once**; only the digest is stored, so a lost token cannot be shown again) and `purge-audit` (clears raw model replies and step inputs older than 180 days; nothing runs it automatically yet).
+All three can be run again safely. Other commands (`python -m enterlogue.platform.manage ...`): `create-shop` (an empty shop; prints its owner token **once**; only the digest is stored, so a lost token cannot be shown again) and `purge-audit` (clears raw model replies and step inputs older than 180 days; nothing runs it automatically yet).
 
 ```bash
 make -C ops create-shop SHOP_NAME="Ali General Store"
@@ -676,7 +676,7 @@ The full fixture figures are in [`refinement/bookkeeping.md`](../refinement/book
 | 1 | **Typed periods and the resolver** | `phase-4-ask.md` section 6 (**step 4**, task 4.5) | The plan's table of kinds; `evals/ask/lab/periods.py` and `periods.jsonl` | `T tests/ask/test_periods.py` passes. The live scoring run (about 50,000 tokens, `gpt-oss-20b`) needs the owner's go-ahead and G2 |
 | 1 | **Isolation, privilege and bypass tests; the damaged-return test** | `phase-4-ask.md` section 8 (**step 6**, task 4.1b) | Section 8 of the plan | `T tests/ask/test_views_isolation.py tests/ask/test_views_privileges.py tests/ask/test_damaged_return.py` passes, in CI too. In week 1 write the helper and tests that build their own two small shops; the fixture-shop tests follow Track E E7 (week 2) |
 | 2 | **Phase 2 step 1: ADR 003 and the credential type** | [`phase-2-accounts.md`](implementation/phases/phase-2-accounts.md) section 6 (**step 1**) and section 4 (decisions D1 to D14) | Section 13 questions 1, 2 and 5 (recommendations are the default) | `make -C ops test` passes with no changed expectation; ADR 003 lists D1 to D14 with a decision for each |
-| 2 | **Phase 4 step 7: tool core, `find_records`, `balance`, `stock`** | `phase-4-ask.md` section 9 (**step 7**, task 4.3a) | Section 9.1 and 9.2; the fixture shop from Track E E7 | `T tests/ask/test_tools_core.py tests/ask/test_tools_records.py` passes. Whichever of this step and Phase 2 step 15 runs first creates `qwiklog/text.py` with `normalize()` and its test |
+| 2 | **Phase 4 step 7: tool core, `find_records`, `balance`, `stock`** | `phase-4-ask.md` section 9 (**step 7**, task 4.3a) | Section 9.1 and 9.2; the fixture shop from Track E E7 | `T tests/ask/test_tools_core.py tests/ask/test_tools_records.py` passes. Whichever of this step and Phase 2 step 15 runs first creates `enterlogue/text.py` with `normalize()` and its test |
 
 Then weeks 3 and 4: Phase 4 steps 8 to 11 (sales tools, books tools, ranking and the rest, the SQL tool and its guard). Phase 2 steps 2 to 7 from week 5.
 
@@ -693,7 +693,7 @@ Then weeks 3 and 4: Phase 4 steps 8 to 11 (sales tools, books tools, ranking and
 
 Then week 3: G3 (several messages per call, native tool calls), G4a (roles `ask_step`, `ask_reply`), G4b (migration **011**, which merges after 010). Week 4: Phase 4 step 12 (the agent loop). 3A and Phase 5 follow.
 
-**Gotchas for Stream B.** Branch from `main`: G1 is merged, so any plan line that says to branch from `fix/qwen-json-mode` is out of date. Groq cannot combine tool calls with a response format: each call is one or the other. `gpt-oss` models "want to call tools" (11 of 20 strict replies came back as tool calls in the lab). Do not set `QWIKLOG_GROQ_MODEL_RESEARCH` while the frozen research experiment runs (research runs for the Ask study may).
+**Gotchas for Stream B.** Branch from `main`: G1 is merged, so any plan line that says to branch from `fix/qwen-json-mode` is out of date. Groq cannot combine tool calls with a response format: each call is one or the other. `gpt-oss` models "want to call tools" (11 of 20 strict replies came back as tool calls in the lab). Do not set `ENTERLOGUE_GROQ_MODEL_RESEARCH` while the frozen research experiment runs (research runs for the Ask study may).
 
 ### 9.3 Stream C: web, evaluation and research
 
@@ -707,7 +707,7 @@ Then week 3: G3 (several messages per call, native tool calls), G4a (roles `ask_
 
 Then weeks 3 and 4: E4 and the first 30 blind Ask questions (written by a teammate who has not seen the tools); E5; Phase 4 step 15 (the scorer); R0.1 to R0.4.
 
-**Gotchas for Stream C.** The research plan keeps `qwiklog/research/` and the v1 pilot byte-identical; the repaired harness is new code in `research/study/` (it does not exist yet). The Ask gold is computed by hand-written SQL, **not** by `reports.profit` or `report_sale_lines` (the product under test).
+**Gotchas for Stream C.** The research plan keeps `enterlogue/research/` and the v1 pilot byte-identical; the repaired harness is new code in `research/study/` (it does not exist yet). The Ask gold is computed by hand-written SQL, **not** by `reports.profit` or `report_sale_lines` (the product under test).
 
 ---
 
@@ -721,9 +721,9 @@ Then weeks 3 and 4: E4 and the first 30 blind Ask questions (written by a teamma
 | Tokens a minute | 8,000 for every model the account may use (`gpt-oss-20b`: 8,000) | ADR 001 |
 | Qwen | 7,000 input and **1,000 output** tokens a minute | ADR 001; `gateway.OUTPUT_CEILINGS` |
 | Requests | 30 a minute, 1,000 a day | `gateway.CEILINGS` |
-| **Research allowance** (experiments and evaluation) | **50,000** tokens a day by default (`QWIKLOG_RESEARCH_DAILY_TOKENS`); counts **every model together**, not each; raised per run and put back | `gateway.ALLOWANCES` |
-| **Per shop** | **100,000** tokens a day (`QWIKLOG_SHOP_DAILY_TOKENS`), every model and role | `gateway.ALLOWANCES` |
-| **Per person** | 10 model requests a minute (`QWIKLOG_ACTOR_RPM`); proposed 20 (section 12, G3) | `gateway.ALLOWANCES` |
+| **Research allowance** (experiments and evaluation) | **50,000** tokens a day by default (`ENTERLOGUE_RESEARCH_DAILY_TOKENS`); counts **every model together**, not each; raised per run and put back | `gateway.ALLOWANCES` |
+| **Per shop** | **100,000** tokens a day (`ENTERLOGUE_SHOP_DAILY_TOKENS`), every model and role | `gateway.ALLOWANCES` |
+| **Per person** | 10 model requests a minute (`ENTERLOGUE_ACTOR_RPM`); proposed 20 (section 12, G3) | `gateway.ALLOWANCES` |
 | Audio (free plan) | 20 requests a minute, 2,000 a day, 7,200 audio seconds an hour, 28,800 a day (not re-verified) | Phase 5 plan |
 | Models allowed in `MODELS` today | `qwen/qwen3.8-27b`, `openai/gpt-oss-20b`, `openai/gpt-oss-120b` | `gateway.py:27` |
 | Models on the second account (3 December) | `qwen3.8-27b`, `gpt-oss-20b`, `gpt-oss-120b`, `gpt-oss-safeguard-20b`, `allam-2-7b`, `whisper-large-v3` and `-turbo`, prompt-guard, orpheus. **Not** `llama-3.3-70b-versatile` (404) | Build plan section 3 |
@@ -753,7 +753,7 @@ The Phase 4 gate rows sum to about 2.3 million tokens (about 10 days of one mode
 ### 10.3 How to run, save and re-score
 
 1. Get the owner's go-ahead. The plan wants a **run card** per run (`evals/results/run-card-<date>.md`: set, split, model and mode, commit, prompt hashes, expected tokens, the allowance used). Run cards are planned (Track E E14); they do not exist yet.
-2. Use the second account's key and its own gateway store (section 8.3). Raise `QWIKLOG_RESEARCH_DAILY_TOKENS` only to the day's need, and put it back.
+2. Use the second account's key and its own gateway store (section 8.3). Raise `ENTERLOGUE_RESEARCH_DAILY_TOKENS` only to the day's need, and put it back.
 3. Start the database (not the API server): `evals.run --live` runs the API in-process (a `TestClient`), creates a shop "Evaluation dev-1" in your database and sends each case through it, so every call is in the audit store. Read [`evals/README.md`](../evals/README.md) first.
 4. Give the run a **new reply file** so the saved baseline is not overwritten: `.venv/bin/python -m evals.run --suite entry --live --replies .local/entry-check.jsonl`. Every reply is saved, one line per case, with tokens and latency.
 5. **Re-score from the saved replies, with no model call:** run the same command without `--live`. Only cases with no saved reply call Groq, so a run stopped by a daily limit resumes where it stopped.
@@ -764,7 +764,7 @@ The Phase 4 gate rows sum to about 2.3 million tokens (about 10 days of one mode
 
 ## 11. Decisions already made
 
-The full dated list is [build plan section 17](../QWIKLOG_BUILD_PLAN.md#17-decisions-already-made). The ones that shape your work:
+The full dated list is [build plan section 17](../ENTERLOGUE_BUILD_PLAN.md#17-decisions-already-made). The ones that shape your work:
 
 | Date | Decision |
 | --- | --- |
@@ -828,16 +828,16 @@ The full dated list is [build plan section 17](../QWIKLOG_BUILD_PLAN.md#17-decis
 | --- | --- | --- |
 | G1 | Migration 011 goes to G4b, Phase 2 starts at 012? | **Settled:** yes |
 | G2 | An Ask question (about 10,000 tokens) does not fit one minute of `gpt-oss-20b` (8,000). Let the loop wait for the window, at most about 120 seconds, shown on the page ("Ask step waits" register row); also cut each call to about 2,500 tokens | Yes (settled by the council). If no: the question fails with the 429 message after spending its tokens |
-| G3 | Raise `QWIKLOG_ACTOR_RPM` from 10 to 20? (a question uses 4 to 7 calls) | Yes. It is only a ceiling on one person's speed |
-| G4 | May the global `QWIKLOG_GROQ_MODEL` also move `ask_step` and `ask_reply`? | No. Their default is `gpt-oss-20b`, so one global setting cannot move the agent onto Qwen by accident. Only the Ask variables change them |
-| G5 | `QWIKLOG_GROQ_MODEL_RESEARCH` must stay unset while the frozen research experiment runs? | Yes, with one lift: research runs for the Ask study may set it |
+| G3 | Raise `ENTERLOGUE_ACTOR_RPM` from 10 to 20? (a question uses 4 to 7 calls) | Yes. It is only a ceiling on one person's speed |
+| G4 | May the global `ENTERLOGUE_GROQ_MODEL` also move `ask_step` and `ask_reply`? | No. Their default is `gpt-oss-20b`, so one global setting cannot move the agent onto Qwen by accident. Only the Ask variables change them |
+| G5 | `ENTERLOGUE_GROQ_MODEL_RESEARCH` must stay unset while the frozen research experiment runs? | Yes, with one lift: research runs for the Ask study may set it |
 
 ### 12.4 Phase 3 ([plan section 12](implementation/phases/phase-3-entry.md))
 
 | # | Question | Recommendation (default) |
 | --- | --- | --- |
 | 3.1 | Which kinds are read by sentence? | Stock count yes. Opening no (a one-time setup; a form is clearer). Correction no (needs the original entry). Revisit after 3B |
-| 3.2 | `qwiklog/units.py` keeps the unit table (kilo, botal, peti): a word list in code, against the rule | Keep it as a registered, time-limited exception; Phase 2 step 27 removes it |
+| 3.2 | `enterlogue/units.py` keeps the unit table (kilo, botal, peti): a word list in code, against the rule | Keep it as a registered, time-limited exception; Phase 2 step 27 removes it |
 | 3.3 | A per-item discount said for one line of several can only be an invoice discount (shared across all lines by gross) | Accept, with a note on the card. Totals are right; only the per-line profit split changes slightly |
 | 3.4 | May 3A and 3B accept "at most 1 case lower on records and kinds, and no more wrong values without a warning" (the rule G1 uses)? (1 case on 30 is noise) | Yes |
 | 3.5 | Chunks above the item limit, or ask the owner to split | Decide after live run L7. No answer needed now |
@@ -884,7 +884,7 @@ The full dated list is [build plan section 17](../QWIKLOG_BUILD_PLAN.md#17-decis
 | --- | --- | --- |
 | R.1 | Research model: `openai/gpt-oss-safeguard-20b` (add to `MODELS`) after the R0.0 test; `gpt-oss-120b` on free days if it fails | Yes |
 | R.2 | The 12 development families cannot show a join or grain error, so R0 needs a **12-question path probe set** on the research database (about 6 to 9 hours to write) | Yes; otherwise the stopping rule fires by construction |
-| R.3 | Leave `qwiklog/research/` and the v1 pilot byte-identical and put the repaired harness in `research/study/` | Yes |
+| R.3 | Leave `enterlogue/research/` and the v1 pilot byte-identical and put the repaired harness in `research/study/` | Yes |
 | R.4 | A validation split of 12 families (the plan lists it as missing but does not size it) | 12 |
 | R.5 | A date for the R0.8 supervisor meeting, and who decides the venue | The week R0.7 finishes |
 | R.6 | Which of the three read and write Roman Urdu and Urdu script fluently? Every family needs two such readers | The owner names them |
@@ -966,7 +966,7 @@ Voice against the real service; Roman Urdu number words above 20 on anything but
 
 ## 14. Fallback register summary
 
-The full register is [build plan section 3](../QWIKLOG_BUILD_PLAN.md#fallback-register) (it holds triggers and reasons; **update it whenever you add, change or remove one**). Ordinary settings with defaults (quota ceilings, file paths, ports) are not listed there. The entry graph adds no substitute path: a step that fails fails the entry with a clear error, and there is no fallback to the earlier single call. Removed in Phase 0: the offline rule parser, its unset-mode default, manual-entry suggestions, silent model-mode defaults, the unmarked catalogue price of the offline parser, the guessable seed token, the `gpt-oss-20b` default and model calls without a shop.
+The full register is [build plan section 3](../ENTERLOGUE_BUILD_PLAN.md#fallback-register) (it holds triggers and reasons; **update it whenever you add, change or remove one**). Ordinary settings with defaults (quota ceilings, file paths, ports) are not listed there. The entry graph adds no substitute path: a step that fails fails the entry with a clear error, and there is no fallback to the earlier single call. Removed in Phase 0: the offline rule parser, its unset-mode default, manual-entry suggestions, silent model-mode defaults, the unmarked catalogue price of the offline parser, the guessable seed token, the `gpt-oss-20b` default and model calls without a shop.
 
 ### 14.1 In the code today (on `main`)
 
@@ -1011,7 +1011,7 @@ The full register is [build plan section 3](../QWIKLOG_BUILD_PLAN.md#fallback-re
 | # | Fallback (one line) | Step |
 | --- | --- | --- |
 | 34 | Invalid Ask step re-asked: the error goes back to the model and counts toward the 6-call limit | Phase 4 step 12 |
-| 35 | The SQL search when no tool fits: its figures are `u` labels with the fixed marker. Switch `QWIKLOG_ASK_SQL`, default on | step 11 |
+| 35 | The SQL search when no tool fits: its figures are `u` labels with the fixed marker. Switch `ENTERLOGUE_ASK_SQL`, default on | step 11 |
 | 36 | Ask reply re-asked once on a guard failure; the figure cards are still shown | step 14 |
 | 37 | Ask uses the single exact `find_records` match and lists similar names as alternatives | steps 7 and 12 |
 | 38 | Ask step waits up to 120 seconds for the per-minute window; the wait is not a call | step 12 |
@@ -1021,14 +1021,14 @@ The full register is [build plan section 3](../QWIKLOG_BUILD_PLAN.md#fallback-re
 | 42 | A posted line with no entered quantity shows the base quantity and unit | Phase 2 steps 20 to 22 |
 | 43 | Remembered number phrase: the reader is skipped and the stored value is offered for a tap | Phase 2 step 28 |
 | 44 | Alias, pack and unit exact match (a fixed lookup on text the owner confirmed) | Phase 2 steps 26, 27 |
-| 45 | Word-list exceptions, time-limited: `qwiklog/units.py` (removed Phase 2 step 27); the `aur`/`and` count in `gateway.output_cap` (removed 3A A8); the duplicate warning by `pg_trgm` (warns, never chooses) | various |
+| 45 | Word-list exceptions, time-limited: `enterlogue/units.py` (removed Phase 2 step 27); the `aur`/`and` count in `gateway.output_cap` (removed 3A A8); the duplicate warning by `pg_trgm` (warns, never chooses) | various |
 | 46 | Ask choices: when the lookup finds nothing, the card offers the shop's first 8 records and "a new item"; nothing is chosen | 3A A10 |
 | 47 | Proposal: an entry of a new kind that cannot make a complete body returns an unsaved proposal that prefills the form | 3B B3 |
 | 48 | A per-item discount on one line of several is applied as a shared invoice discount, and the card says so | 3B B8 |
 | 49 | No catalogue price after a clarification: the price is left empty | 3A A11 |
 | 50 | Telegram at-most-once: if the bot dies mid-update, that update is lost and the user resends | 6.8 |
 | 51 | Backup without the manifest copy until 6.5 (temporary) | 6.4 |
-| 52 | Research value-arm code retrieval: code, not a model, ranks entity candidates from the question's tokens; frozen research only, never imported by the product | `qwiklog/research/intent.py` |
+| 52 | Research value-arm code retrieval: code, not a model, ranks entity candidates from the question's tokens; frozen research only, never imported by the product | `enterlogue/research/intent.py` |
 
 **If you find a fallback that is not on this list, tell the owner and add it.**
 
@@ -1042,22 +1042,22 @@ The full register is [build plan section 3](../QWIKLOG_BUILD_PLAN.md#fallback-re
 | --- | --- |
 | `README.md` | Product description, how to run, how entries are read, tracing, verification, repository map |
 | `CLAUDE.md` | What every agent reads first: where to start, and the standing rules |
-| `QWIKLOG_BUILD_PLAN.md` | **The build plan.** 19 sections |
+| `ENTERLOGUE_BUILD_PLAN.md` | **The build plan.** 19 sections |
 | `docs/Current_Status_4_December_2026.md` | This page |
 | `ops/` | `Makefile` (all the `make -C ops ...` commands) and `compose.yaml` (the Compose database) |
 | `scripts/` | `configure.py` (makes `.env`), `local_postgres.py` and `postgres-linux/` (private PostgreSQL), `check_commits.sh` (pull-request guards) |
 | `.github/workflows/ci.yml` | The one CI job |
 | `db/migrations/` | `001` to `009`, append-only. `db/README.md` explains roles, provisioning and upgrades |
 | `services/api/pyproject.toml`, `uv.lock` | Python project and lockfile |
-| `services/api/qwiklog/main.py`, `api_models.py` | The FastAPI routes (`/api/health`, `/ready`, `/catalog`, `/products`, `/parties`, `/entries`, `/drafts`, `/settlements`, `/events`, `/reports/*`, `/summary`, `/transcribe`, `/ask`) and their bodies |
-| `services/api/qwiklog/platform/` | `db.py` (sessions and roles), `manage.py` (provision, migrate, create-shop, seed-demo, purge-audit), `catalog.py` |
-| `services/api/qwiklog/ledger/` | Drafts, entries, `posting/` (one handler per event kind), settlements, statements, `reports.py` |
-| `services/api/qwiklog/capture/` | The entry graph: `graph.py`, `provider.py` (the read step), `numbers.py`, `review.py`, `guard.py`; and the word lists `words.py`, `vocab.py` (to be removed) |
-| `services/api/qwiklog/vocabulary/` | `lookup.py`, the shared record lookup (`pg_trgm`) |
-| `services/api/qwiklog/ai/` | `gateway.py` (quota, models, modes), `audio_gateway.py`, `audit.py` |
-| `services/api/qwiklog/ask/`, `reporting/` | Today's Ask (to be replaced in Phase 4) |
-| `services/api/qwiklog/research/` | **Frozen** research arms. Do not edit |
-| `services/api/qwiklog/readiness.py`, `continuation.py` | The readiness probe; the signed follow-up token |
+| `services/api/enterlogue/main.py`, `api_models.py` | The FastAPI routes (`/api/health`, `/ready`, `/catalog`, `/products`, `/parties`, `/entries`, `/drafts`, `/settlements`, `/events`, `/reports/*`, `/summary`, `/transcribe`, `/ask`) and their bodies |
+| `services/api/enterlogue/platform/` | `db.py` (sessions and roles), `manage.py` (provision, migrate, create-shop, seed-demo, purge-audit), `catalog.py` |
+| `services/api/enterlogue/ledger/` | Drafts, entries, `posting/` (one handler per event kind), settlements, statements, `reports.py` |
+| `services/api/enterlogue/capture/` | The entry graph: `graph.py`, `provider.py` (the read step), `numbers.py`, `review.py`, `guard.py`; and the word lists `words.py`, `vocab.py` (to be removed) |
+| `services/api/enterlogue/vocabulary/` | `lookup.py`, the shared record lookup (`pg_trgm`) |
+| `services/api/enterlogue/ai/` | `gateway.py` (quota, models, modes), `audio_gateway.py`, `audit.py` |
+| `services/api/enterlogue/ask/`, `reporting/` | Today's Ask (to be replaced in Phase 4) |
+| `services/api/enterlogue/research/` | **Frozen** research arms. Do not edit |
+| `services/api/enterlogue/readiness.py`, `continuation.py` | The readiness probe; the signed follow-up token |
 | `apps/web/` | The Next.js dashboard. `components/` (one per view), `lib/`, `e2e/` (Playwright specs), `tests/`, `AGENTS.md` |
 | `tests/` | Backend tests by area: `ask`, `capture`, `ledger`, `platform`, `research`, `system`, `evals`, `e2e/serve.py`, `groq_stub.py`, `replies.json` |
 | `evals/` | `run.py` (scorer and live recorder), `entry/`, `graph/` (15 smoke sentences), `ask/` (`dev.jsonl`, and `lab/`), `catalog/`, `replies/` (saved model replies). `README.md` |
@@ -1076,8 +1076,8 @@ The full register is [build plan section 3](../QWIKLOG_BUILD_PLAN.md#fallback-re
 
 | Question | Read |
 | --- | --- |
-| Where are we and what next? | This page, then [build plan sections 1 to 6](../QWIKLOG_BUILD_PLAN.md) |
-| What is the rule for X? | [Build plan section 3](../QWIKLOG_BUILD_PLAN.md#3-constraints-and-rules) |
+| Where are we and what next? | This page, then [build plan sections 1 to 6](../ENTERLOGUE_BUILD_PLAN.md) |
+| What is the rule for X? | [Build plan section 3](../ENTERLOGUE_BUILD_PLAN.md#3-constraints-and-rules) |
 | What exactly does phase N build, step by step? | Its plan in `docs/implementation/phases/` (section 7.2) |
 | How does an entry become a card? | [ADR 004](decisions/004-entry-graph.md), the [pipeline report](research/entry-pipeline-report.md), README "How entries and questions are read" |
 | Why is the entry so expensive, and how to cut it? | [Entry cost options](research/entry-cost-options.md) |
@@ -1091,8 +1091,8 @@ The full register is [build plan section 3](../QWIKLOG_BUILD_PLAN.md#fallback-re
 | How do I write or run an evaluation set? | [`evals/README.md`](../evals/README.md), [Track E plan](implementation/phases/track-e-evaluation.md) |
 | What does the research study do? | [`research/README.md`](../research/README.md), [research plan](implementation/phases/research-r0-r3.md), [`refinement/evaluation.md`](../refinement/evaluation.md) |
 | How are roles, migrations and the database set up? | [`db/README.md`](../db/README.md) |
-| What does the product promise? | [Refined proposal](proposals/Qwiklog_Refined_Proposal.md), [supervisor's analysis](proposals/Dr.Akhtar_Analysis.md) |
-| What do the course lessons say about this? | [`genai-lessons-for-qwiklog.md`](../genai-practice-notes/genai-lessons-for-qwiklog.md) (partly stale: written before the entry graph and Ask design) |
+| What does the product promise? | [Refined proposal](proposals/Enterlogue_Refined_Proposal.md), [supervisor's analysis](proposals/Dr.Akhtar_Analysis.md) |
+| What do the course lessons say about this? | [`genai-lessons-for-enterlogue.md`](../genai-practice-notes/genai-lessons-for-enterlogue.md) (partly stale: written before the entry graph and Ask design) |
 
 **Stale documents** (a first line says so): the [Phase 0 handoff](Phase%200%20Docs/Phase_0_Handoff.md) (describes `main` at `835cdb4`, before the graph). The Phase 1 handoff's section 2 ("the owner's new direction") predates ADR 006; the build plan is current. The two proposal PDFs are kept as submitted deliverables.
 
@@ -1126,7 +1126,7 @@ The full register is [build plan section 3](../QWIKLOG_BUILD_PLAN.md#fallback-re
 | **Track E** | The test cases and gold answers (section 15 of the plan) |
 | **Stream** | One teammate's lane (A, B or C) |
 | **3A, 3B, R0, G** | Cheaper entry; every kind by sentence; the research check; the gateway task |
-| **Gateway** | `qwiklog/ai/gateway.py`: the only way to call a model. It counts tokens, enforces allowances, writes the audit |
+| **Gateway** | `enterlogue/ai/gateway.py`: the only way to call a model. It counts tokens, enforces allowances, writes the audit |
 | **Role (model)** | A job the gateway knows (`entry`, `numbers`, `review`, `question`, `research`; later `clarify`, `ask_step`, `ask_reply`). Not to be confused with a **database role** (`qwiklog_writer`, `qwiklog_reader`, `qwiklog_ask_reader`) or a **shop role** (owner, viewer) |
 | **Allowance** | A daily or per-minute budget the gateway enforces: per model, per shop, per person, for research |
 | **Number reader** | The model step that reads numbers said in words ("pachpan") |
@@ -1149,7 +1149,7 @@ How the build plan and the phase plans relate, and what to read for a task: [Sta
 3. **Build in small, reviewable steps:** one branch and one pull request per step, about 400 lines of diff or fewer, **with its tests**. Database changes are new migrations, and their constraints get their own tests. A step is done only when its **exit check** has run, not when it should pass.
 4. **Evaluate.** Run the backend tests, web tests, build, the pilot and, for language or AI changes, the relevant evaluation set. Record scores, tokens and entries (or questions) a day in the phase log.
 5. **Never merge before CI is green.** Run `scripts/check_commits.sh origin/main` before every push. One author, no `Co-authored-by`.
-6. **Record results in the phase log** ([build plan section 19](../QWIKLOG_BUILD_PLAN.md#19-phase-log)): started, finished, the log file, notes.
+6. **Record results in the phase log** ([build plan section 19](../ENTERLOGUE_BUILD_PLAN.md#19-phase-log)): started, finished, the log file, notes.
 7. **Update the plan and the fallback register when something changes.** If the code and a plan disagree, the code is right: fix the document and say so in the pull request. A plan that says "next free migration number" is out of date; use the table in section 7.
 8. **Stale plans are deleted, records are kept.** When a phase closes, its detailed plan is deleted (git keeps it) after what is still true has gone into the build plan. Records of what was built and measured are kept and marked (a first line saying when it was written, that it is stale, and where the current information is). A document that survives must not link to one that does not.
 9. **Definition of done for a phase:** every exit check met and verified by running it; tests, build and pilot pass in CI; no regression on the frozen evaluation sets (or one explained and accepted by the owner); every new model call goes through the gateway with a versioned prompt and schema, is covered by the audit store, and has its tokens per entry (or question) recorded; nothing a model returns writes to the books or supplies a figure; the README and phase log describe the change.

@@ -55,11 +55,11 @@ def stub_groq(monkeypatch, reply=None, *, status=200, expected_text=None, review
     recorded = recorded_replies()
     if reply is None:
         reply = recorded.__getitem__
-    from qwiklog.ai import gateway
+    from enterlogue.ai import gateway
 
     calls = []
     monkeypatch.setenv("GROQ_API_KEY", "test-only")
-    monkeypatch.setenv("QWIKLOG_GROQ_FREE_PLAN_CONFIRMED", "1")
+    monkeypatch.setenv("ENTERLOGUE_GROQ_FREE_PLAN_CONFIRMED", "1")
 
     def post(url, **kwargs):
         assert url == URL

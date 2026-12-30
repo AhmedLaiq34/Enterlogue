@@ -7,11 +7,11 @@ Everything the paper reports is regenerated from saved replies by one command. N
 ```bash
 set -a && . ./.env && set +a          # database settings only; no key is read for a replay
 .venv/bin/python -m research.study.make_tables     # -> research/results/submission/{rq1_entry.md, rq2_ask.md, retrieval.md, results.json}
-.venv/bin/python paper/build.py                    # -> paper/qwiklog_paper.tex (IEEEtran) and paper/qwiklog_paper.html
+.venv/bin/python paper/build.py                    # -> paper/enterlogue_paper.tex (IEEEtran) and paper/enterlogue_paper.html
 ```
 
 Print the HTML to PDF with any Chromium browser, for example:
-`msedge --headless --no-pdf-header-footer --print-to-pdf=paper.pdf paper/qwiklog_paper.html`. The `.tex` compiles with `pdflatex` (IEEEtran class, e.g. on Overleaf).
+`msedge --headless --no-pdf-header-footer --print-to-pdf=paper.pdf paper/enterlogue_paper.html`. The `.tex` compiles with `pdflatex` (IEEEtran class, e.g. on Overleaf).
 
 ## Data
 
@@ -37,14 +37,14 @@ Each line holds the model id, prompt hash, schema hash, raw reply, tokens and la
 
 ```bash
 # RQ1, one arm, three runs (each run writes its own reply file; saved cases are skipped on resume)
-QWIKLOG_GATEWAY_DB=.local/study-qwen.sqlite3 QWIKLOG_GROQ_MODEL_ENTRY=qwen/qwen3.8-27b \
+ENTERLOGUE_GATEWAY_DB=.local/study-qwen.sqlite3 ENTERLOGUE_GROQ_MODEL_ENTRY=qwen/qwen3.8-27b \
   .venv/bin/python -m evals.run --suite entry --live --replies evals/replies/study/entry-qwen-run2.jsonl
-# gpt-oss-120b arm: also set QWIKLOG_GROQ_MODEL_REVIEW, _NUMBERS and _CLARIFY to openai/gpt-oss-120b
+# gpt-oss-120b arm: also set ENTERLOGUE_GROQ_MODEL_REVIEW, _NUMBERS and _CLARIFY to openai/gpt-oss-120b
 # RQ2
 .venv/bin/python -m evals.run --suite ask --split dev --live --ids Q01,Q03,Q07,Q13,Q17,Q18,Q22,Q26,Q29,S02 \
   --ask-step-model openai/gpt-oss-20b --ask-reply-model openai/gpt-oss-20b --replies evals/replies/study/ask-oss20-dev.jsonl
 ```
-Set `QWIKLOG_RESEARCH_DAILY_TOKENS`, `QWIKLOG_ACTOR_RPM` and `QWIKLOG_SHOP_DAILY_TOKENS` high enough for the run; Groq's own per-model limits (8,000 tokens a minute, 200,000 a day on the free plan) still apply. All runs use temperature 0.
+Set `ENTERLOGUE_RESEARCH_DAILY_TOKENS`, `ENTERLOGUE_ACTOR_RPM` and `ENTERLOGUE_SHOP_DAILY_TOKENS` high enough for the run; Groq's own per-model limits (8,000 tokens a minute, 200,000 a day on the free plan) still apply. All runs use temperature 0.
 
 ## Statistics
 

@@ -26,7 +26,7 @@ SPELLING = {
 
 def test_a_case_is_recorded_through_the_api_with_every_step_and_scored(disposable_database, monkeypatch, tmp_path,
                                                                      capsys):
-    monkeypatch.setenv("QWIKLOG_BUDGET", "research")  # record_graph sets it; restore it afterwards
+    monkeypatch.setenv("ENTERLOGUE_BUDGET", "research")  # record_graph sets it; restore it afterwards
     stub_groq(monkeypatch, SPELLING)
     case, path = CASES[3], tmp_path / "graph.jsonl"
     assert case["id"] == "smoke-04"
@@ -97,7 +97,7 @@ def test_a_failed_case_is_reported_as_failed():
 
 @pytest.mark.parametrize("role", ["numbers", "review"])
 def test_the_last_reading_call_is_not_confused_with_the_later_calls(monkeypatch, role):
-    from qwiklog.ai import gateway
+    from enterlogue.ai import gateway
 
     shop = "11111111-1111-4111-8111-111111111111"
     with gateway.trace(shop):
@@ -112,7 +112,7 @@ def test_the_last_reading_call_is_not_confused_with_the_later_calls(monkeypatch,
     (None, False),  # no model could be reached: left to be run again
 ])
 def test_a_failure_is_saved_only_when_a_model_replied(disposable_database, monkeypatch, tmp_path, review, saved):
-    monkeypatch.setenv("QWIKLOG_BUDGET", "research")
+    monkeypatch.setenv("ENTERLOGUE_BUDGET", "research")
     if review is not None:
         stub_groq(monkeypatch, SPELLING, review=review)
     path = tmp_path / "graph.jsonl"
@@ -141,9 +141,9 @@ def test_an_entry_case_runs_in_its_own_catalogue_and_counts_a_refused_reply(disp
     a refused one and its re-ask included, is saved and counted."""
     import httpx
 
-    from qwiklog.ai import gateway
+    from enterlogue.ai import gateway
 
-    monkeypatch.setenv("QWIKLOG_BUDGET", "research")
+    monkeypatch.setenv("ENTERLOGUE_BUDGET", "research")
     stub_groq(monkeypatch, DEV_011)
     answer, refused = gateway.httpx.post, []
 

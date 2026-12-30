@@ -10,7 +10,7 @@
   "can I speak an entry"
  ],
  "sources": [
-  "services/api/qwiklog/capture.py"
+  "services/api/enterlogue/capture.py"
  ],
  "checks": [],
  "reviewed_by": null

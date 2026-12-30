@@ -10,7 +10,7 @@
   "how is profit calculated"
  ],
  "sources": [
-  "services/api/qwiklog/ledger/reports.py:profit"
+  "services/api/enterlogue/ledger/reports.py:profit"
  ],
  "checks": [],
  "reviewed_by": null

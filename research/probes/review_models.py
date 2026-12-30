@@ -1,7 +1,7 @@
 """Replay the entry graph's saved review inputs (15 smoke sentences) on other models, and score them.
 Research only (2 December 2026); see docs/research/entry-cost-options.md.
 
-    PYTHONPATH=services/api:. QWIKLOG_BUDGET=research .venv/bin/python -m research.probes.review_models \
+    PYTHONPATH=services/api:. ENTERLOGUE_BUDGET=research .venv/bin/python -m research.probes.review_models \
         openai/gpt-oss-120b [--enum]          # call the model, save the replies
     PYTHONPATH=services/api:. .venv/bin/python -m research.probes.review_models --score [--enum]
 
@@ -16,9 +16,9 @@ import time
 import uuid
 
 from evals import run
-from qwiklog.ai import gateway
-from qwiklog.capture import review
-from qwiklog.errors import Problem
+from enterlogue.ai import gateway
+from enterlogue.capture import review
+from enterlogue.errors import Problem
 
 RESULTS = run.ROOT.parent / "research" / "results"
 INPUTS = json.loads((RESULTS / "review-inputs-smoke-2026-12-02.json").read_text(encoding="utf-8"))
@@ -37,7 +37,7 @@ def schema(sent, enum):
 def call(models, path, enum):
     done = {(r["model"], r["id"]) for r in map(json.loads, path.open())} if path.exists() else set()
     for model in models:
-        os.environ["QWIKLOG_GROQ_MODEL"] = model
+        os.environ["ENTERLOGUE_GROQ_MODEL"] = model
         for cid, saved in sorted(INPUTS.items()):
             if (model, cid) in done:
                 continue

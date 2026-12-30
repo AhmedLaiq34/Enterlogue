@@ -20,7 +20,7 @@ def load(name):
 
 
 def migrator():
-    return psycopg.connect(os.environ["QWIKLOG_MIGRATOR_DSN"], row_factory=dict_row)
+    return psycopg.connect(os.environ["ENTERLOGUE_MIGRATOR_DSN"], row_factory=dict_row)
 
 
 def test_the_fixture_has_the_lab_shape(lab):

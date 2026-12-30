@@ -1,16 +1,16 @@
--- Prototype of migration 010 for the Ask lab database only (qwiklog_asklab). Not a product migration.
--- The agent's tools and its guarded SQL read only the schema `ask`, as the role qwiklog_asklab_reader, which can
+-- Prototype of migration 010 for the Ask lab database only (enterlogue_asklab). Not a product migration.
+-- The agent's tools and its guarded SQL read only the schema `ask`, as the role enterlogue_asklab_reader, which can
 -- select these views and nothing else. Each view keeps only the current shop's rows (app.shop_id, set by code
 -- from the sign-in, never by the model) and leaves out shop_id. In the product these would be security_invoker
 -- views over the row-level-security tables; here they run as their owner and filter by the setting.
--- Remove with: DROP SCHEMA ask CASCADE; DROP ROLE qwiklog_asklab_reader;  (the role is cluster-wide)
+-- Remove with: DROP SCHEMA ask CASCADE; DROP ROLE enterlogue_asklab_reader;  (the role is cluster-wide)
 
 DROP SCHEMA IF EXISTS ask CASCADE;
 CREATE SCHEMA ask;
 
 DO $$ BEGIN
-    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'qwiklog_asklab_reader') THEN
-        CREATE ROLE qwiklog_asklab_reader NOLOGIN;
+    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'enterlogue_asklab_reader') THEN
+        CREATE ROLE enterlogue_asklab_reader NOLOGIN;
     END IF;
 END $$;
 
@@ -61,6 +61,6 @@ WHERE e.shop_id = current_setting('app.shop_id')::uuid
        OR (e.kind = 'reversal' AND (o.kind = 'sale' OR (o.kind = 'sales_return' AND l.stock_delta < 0))));
 
 REVOKE ALL ON SCHEMA ask FROM PUBLIC;
-GRANT USAGE ON SCHEMA ask TO qwiklog_asklab_reader;
-GRANT SELECT ON ALL TABLES IN SCHEMA ask TO qwiklog_asklab_reader;
-GRANT USAGE ON SCHEMA public TO qwiklog_asklab_reader;
+GRANT USAGE ON SCHEMA ask TO enterlogue_asklab_reader;
+GRANT SELECT ON ALL TABLES IN SCHEMA ask TO enterlogue_asklab_reader;
+GRANT USAGE ON SCHEMA public TO enterlogue_asklab_reader;

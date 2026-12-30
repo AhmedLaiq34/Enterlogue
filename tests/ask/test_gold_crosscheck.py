@@ -8,11 +8,11 @@ import psycopg
 from psycopg.rows import dict_row
 
 from evals.ask.fixture.gold import ALL_TIME, LAST_MONTH, LAST_WEEK, THIS_MONTH, THIS_WEEK, Gold
-from qwiklog.ledger import reports
+from enterlogue.ledger import reports
 
 
 def test_gold_profit_equals_reports_profit(lab):
-    with psycopg.connect(os.environ["QWIKLOG_MIGRATOR_DSN"], row_factory=dict_row) as conn:
+    with psycopg.connect(os.environ["ENTERLOGUE_MIGRATOR_DSN"], row_factory=dict_row) as conn:
         gold = Gold(conn, lab)
         conn.execute("SELECT set_config('app.shop_id', %s, false)", (lab.shop_id,))
         for start, end in (THIS_WEEK, LAST_WEEK, THIS_MONTH, LAST_MONTH, ALL_TIME):

@@ -4,8 +4,8 @@ from datetime import date
 
 import pytest
 
-from qwiklog.ask.labels import Session
-from qwiklog.ask.reply import fill, guard, material
+from enterlogue.ask.labels import Session
+from enterlogue.ask.reply import fill, guard, material
 
 TODAY = date(2026, 12, 3)
 

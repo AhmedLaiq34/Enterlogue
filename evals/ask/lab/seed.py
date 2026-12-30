@@ -3,7 +3,7 @@
 Run from the repository root with the project's own environment (nothing is installed):
     set -a; . ./.env; set +a; .venv/bin/python .local/ask-lab/seed.py
 
-It creates (or recreates) the database `qwiklog_asklab` on the local cluster, migrates it, posts every entry
+It creates (or recreates) the database `enterlogue_asklab` on the local cluster, migrates it, posts every entry
 through the application's HTTP API (the entry model is replaced by a local stand-in, so nothing reaches Groq),
 then moves each entry's business date back to its planned day. Moving dates is done only here, in a throwaway
 database: the product always posts with today's date. Entries are posted in date order, so every posting check
@@ -26,34 +26,34 @@ import psycopg  # noqa: E402
 from psycopg import sql  # noqa: E402
 from psycopg.conninfo import make_conninfo  # noqa: E402
 
-DATABASE = "qwiklog_asklab"
+DATABASE = "enterlogue_asklab"
 HERE = Path(__file__).resolve().parent
-NAMES = ("QWIKLOG_MIGRATOR_DSN", "QWIKLOG_WRITER_DSN", "QWIKLOG_READER_DSN")
+NAMES = ("ENTERLOGUE_MIGRATOR_DSN", "ENTERLOGUE_WRITER_DSN", "ENTERLOGUE_READER_DSN")
 
 # Never a real key or a real model call: the stand-in below answers every call in-process.
 os.environ["GROQ_API_KEY"] = "lab-stub"
-os.environ["QWIKLOG_GROQ_FREE_PLAN_CONFIRMED"] = "1"
-os.environ["QWIKLOG_GATEWAY_DB"] = str(HERE / "seed-gateway.sqlite3")
-os.environ["QWIKLOG_CONTINUATION_KEY_FILE"] = str(HERE / "continuation.key")
-os.environ["QWIKLOG_TRANSCRIPTION_MODE"] = "disabled"
-os.environ.pop("QWIKLOG_GROQ_MODEL", None)
+os.environ["ENTERLOGUE_GROQ_FREE_PLAN_CONFIRMED"] = "1"
+os.environ["ENTERLOGUE_GATEWAY_DB"] = str(HERE / "seed-gateway.sqlite3")
+os.environ["ENTERLOGUE_CONTINUATION_KEY_FILE"] = str(HERE / "continuation.key")
+os.environ["ENTERLOGUE_TRANSCRIPTION_MODE"] = "disabled"
+os.environ.pop("ENTERLOGUE_GROQ_MODEL", None)
 
 
 def recreate():
-    admin_dsn = os.environ["QWIKLOG_MIGRATOR_DSN"]
+    admin_dsn = os.environ["ENTERLOGUE_MIGRATOR_DSN"]
     with psycopg.connect(admin_dsn, autocommit=True) as admin:
         admin.execute(sql.SQL("DROP DATABASE IF EXISTS {} WITH (FORCE)").format(sql.Identifier(DATABASE)))
         admin.execute(sql.SQL("CREATE DATABASE {}").format(sql.Identifier(DATABASE)))
     for name in NAMES:
         os.environ[name] = make_conninfo(os.environ[name], dbname=DATABASE)
-    from qwiklog.platform.manage import migrate
-    with psycopg.connect(os.environ["QWIKLOG_MIGRATOR_DSN"]) as conn:
+    from enterlogue.platform.manage import migrate
+    with psycopg.connect(os.environ["ENTERLOGUE_MIGRATOR_DSN"]) as conn:
         migrate(conn)
 
 
 def new_shop(name):
-    from qwiklog.platform.manage import create_shop
-    with psycopg.connect(os.environ["QWIKLOG_MIGRATOR_DSN"]) as conn:
+    from enterlogue.platform.manage import create_shop
+    with psycopg.connect(os.environ["ENTERLOGUE_MIGRATOR_DSN"]) as conn:
         shop_id, token = create_shop(conn, name)
     return str(shop_id), token
 
@@ -107,7 +107,7 @@ class Lab:
 
     async def trade(self, day, label, kind, lines, paid=0, party=None, discount=0, payments=None):
         """A sale or purchase: drafted (the stand-in reads nothing), written in full, approved."""
-        from qwiklog.ai import gateway
+        from enterlogue.ai import gateway
         stub = {"kind": {"value": kind, "source": "x"}, "lines": [], "party": None, "party_terms": [],
                 "paid_paisa": None, "discount_paisa": None, "issues": []}
         gateway.httpx.post = lambda url, **kw: _reply(stub, kw)
@@ -236,7 +236,7 @@ async def other_shop(client):
 async def main():
     recreate()
     from httpx import ASGITransport, AsyncClient
-    from qwiklog.main import app
+    from enterlogue.main import app
     shop_id, token = new_shop("Lab Kiryana Store")
     other_id, other_token = new_shop("Other Shop")
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://lab",
@@ -247,7 +247,7 @@ async def main():
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://lab",
                            headers={"Authorization": f"Bearer {other_token}"}) as client:
         other_events = await other_shop(client)
-    with psycopg.connect(os.environ["QWIKLOG_MIGRATOR_DSN"]) as conn:
+    with psycopg.connect(os.environ["ENTERLOGUE_MIGRATOR_DSN"]) as conn:
         superuser = conn.execute("SELECT rolsuper FROM pg_roles WHERE rolname = current_user").fetchone()[0]
         assert superuser, "moving dates needs the migrator to bypass row-level security in the lab database"
         for event in lab.events + other_events:
