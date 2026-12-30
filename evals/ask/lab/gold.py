@@ -6,7 +6,7 @@ Writes questions.jsonl. The lab's today is Thursday 3 December 2026; weeks start
 Gold SQL reads the base tables (ledger_events, ledger_lines, ledger_journal) as the migrator, filtered to the lab
 shop, independently of any tool the agents use. Two definitions come from the ledger itself, because they are the
 ledger's meaning rather than an Ask choice: product sales figures use the view report_sale_lines (net of returns
-and reversals, Phase 1 decision D1) and profit uses qwiklog.ledger.reports.profit (checked against the
+and reversals, Phase 1 decision D1) and profit uses enterlogue.ledger.reports.profit (checked against the
 specification's fixtures).
 
 Kinds of expected outcome:
@@ -42,7 +42,7 @@ NOW = "2026-12-04"                            # balances through today
 
 
 def connect():
-    return psycopg.connect(make_conninfo(os.environ["QWIKLOG_MIGRATOR_DSN"], dbname=SHOP["database"]),
+    return psycopg.connect(make_conninfo(os.environ["ENTERLOGUE_MIGRATOR_DSN"], dbname=SHOP["database"]),
                            row_factory=dict_row)
 
 
@@ -105,7 +105,7 @@ def expenses(conn, start, end, category=None):
 
 
 def profit(conn, start, end):
-    from qwiklog.ledger import reports
+    from enterlogue.ledger import reports
     from datetime import date, timedelta
     conn.execute("SELECT set_config('app.shop_id', %s, false)", (SHOP["shop_id"],))
     result = reports.profit(conn, SHOP["shop_id"], date.fromisoformat(start),

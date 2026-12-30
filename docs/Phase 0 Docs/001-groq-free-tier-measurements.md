@@ -6,7 +6,7 @@
 
 ## Decision
 
-Use `qwen/qwen3.8-27b` for entry and question interpretation. It is the code default and `QWIKLOG_GROQ_MODEL` overrides it. No automatic switch to another model: if Qwen becomes unavailable, calls fail.
+Use `qwen/qwen3.8-27b` for entry and question interpretation. It is the code default and `ENTERLOGUE_GROQ_MODEL` overrides it. No automatic switch to another model: if Qwen becomes unavailable, calls fail.
 
 ## Account limits
 

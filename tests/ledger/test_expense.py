@@ -2,8 +2,8 @@
 
 import pytest
 
-from qwiklog.errors import Problem
-from qwiklog.ledger import create_entry, receipt_detail
+from enterlogue.errors import Problem
+from enterlogue.ledger import create_entry, receipt_detail
 from test_entries import new_entry
 from test_posting import approve, balances, invoice, line, post
 

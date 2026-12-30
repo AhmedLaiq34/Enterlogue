@@ -1,7 +1,7 @@
 """Build the paper: fill the results into main.tex (from research/results/submission/results.json) and write
 
-- paper/qwiklog_paper.tex  the IEEEtran source with results (compile with pdflatex, e.g. on Overleaf)
-- paper/qwiklog_paper.html a two-column print version, printed to PDF with a browser (see README in paper/)
+- paper/enterlogue_paper.tex  the IEEEtran source with results (compile with pdflatex, e.g. on Overleaf)
+- paper/enterlogue_paper.html a two-column print version, printed to PDF with a browser (see README in paper/)
 
     .venv/bin/python -m research.study.make_tables && .venv/bin/python paper/build.py
 """
@@ -349,7 +349,7 @@ def to_html(tex: str) -> str:
     .figbox { border: 1px solid #000; padding: 6pt; font-size: 8.5pt; text-align: center; line-height: 1.5; }
     code, .tt { font-family: 'Courier New', monospace; font-size: 8.5pt; }
     """
-    return (f"<!DOCTYPE html><html><head><meta charset='utf-8'><title>QuikLog paper</title><style>{style}</style></head>"
+    return (f"<!DOCTYPE html><html><head><meta charset='utf-8'><title>Enterlogue paper</title><style>{style}</style></head>"
             f"<body><div class='head'><h1>{inline(title)}</h1><div>{inline(authors)}</div><div><i>{inline(affil)}</i>"
             f"</div></div><div class='cols'><p class='abstract'><i>Abstract</i>&mdash;{inline(abstract.strip())}</p>"
             f"<p class='abstract'><i>Index Terms</i>&mdash;{inline(keywords.strip())}</p>{body}{refs_html}</div>"
@@ -377,9 +377,9 @@ def main():
     tex = tex.replace("\\RESULTS", results)
     for key, value in subs.items():
         tex = tex.replace("\\" + key + "{}", value).replace("\\" + key, value)
-    (HERE / "qwiklog_paper.tex").write_text(tex, encoding="utf-8")
-    (HERE / "qwiklog_paper.html").write_text(to_html(tex), encoding="utf-8")
-    print("wrote", HERE / "qwiklog_paper.tex", "and", HERE / "qwiklog_paper.html")
+    (HERE / "enterlogue_paper.tex").write_text(tex, encoding="utf-8")
+    (HERE / "enterlogue_paper.html").write_text(to_html(tex), encoding="utf-8")
+    print("wrote", HERE / "enterlogue_paper.tex", "and", HERE / "enterlogue_paper.html")
 
 
 if __name__ == "__main__":

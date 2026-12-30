@@ -4,9 +4,9 @@ from uuid import uuid4
 
 import pytest
 
-from qwiklog.errors import Problem
-from qwiklog.ledger import create_settlement, edit_settlement, receipt_detail
-from qwiklog.ledger.drafts import insert_draft, save_revision
+from enterlogue.errors import Problem
+from enterlogue.ledger import create_settlement, edit_settlement, receipt_detail
+from enterlogue.ledger.drafts import insert_draft, save_revision
 from test_posting import approve, balances, concurrent_confirmations, draft, invoice, line, post
 
 

@@ -1,19 +1,19 @@
 # Local PostgreSQL setup
 
-Start a dedicated PostgreSQL 16+ instance and create a database for Enterlogue. Run the commands below from the repository root in the API's Python environment. The example assumes a database named `qwiklog` on port 5432. Set the host, port, database and passwords to match your instance.
+Start a dedicated PostgreSQL 16+ instance and create a database for Enterlogue. Run the commands below from the repository root in the API's Python environment. The example assumes a database named `enterlogue` on port 5432. Set the host, port, database and passwords to match your instance.
 
 ```bash
 export PYTHONPATH=services/api
-export QWIKLOG_MIGRATOR_DSN='postgresql://postgres:local-admin-password@127.0.0.1:5432/qwiklog'
-export QWIKLOG_WRITER_DSN='postgresql://qwiklog_writer:local-writer-password@127.0.0.1:5432/qwiklog'
-export QWIKLOG_READER_DSN='postgresql://qwiklog_reader:local-reader-password@127.0.0.1:5432/qwiklog'
-python -m qwiklog.platform.manage provision
-python -m qwiklog.platform.manage migrate
-QWIKLOG_DEMO_TOKEN="$(python3 -c 'import secrets; print(secrets.token_hex(24))')" python -m qwiklog.platform.manage seed-demo
-python -m qwiklog.platform.manage create-shop --shop-name 'Ali General Store'
+export ENTERLOGUE_MIGRATOR_DSN='postgresql://postgres:local-admin-password@127.0.0.1:5432/enterlogue'
+export ENTERLOGUE_WRITER_DSN='postgresql://qwiklog_writer:local-writer-password@127.0.0.1:5432/enterlogue'
+export ENTERLOGUE_READER_DSN='postgresql://qwiklog_reader:local-reader-password@127.0.0.1:5432/enterlogue'
+python -m enterlogue.platform.manage provision
+python -m enterlogue.platform.manage migrate
+ENTERLOGUE_DEMO_TOKEN="$(python3 -c 'import secrets; print(secrets.token_hex(24))')" python -m enterlogue.platform.manage seed-demo
+python -m enterlogue.platform.manage create-shop --shop-name 'Ali General Store'
 ```
 
-**Use the example passwords only for local development.** `seed-demo` needs `QWIKLOG_DEMO_TOKEN` and has no default token. `create-shop` makes an empty shop and prints its owner token once. The browser uses these bearer tokens. The API needs only the writer and reader DSNs.
+**Use the example passwords only for local development.** `seed-demo` needs `ENTERLOGUE_DEMO_TOKEN` and has no default token. `create-shop` makes an empty shop and prints its owner token once. The browser uses these bearer tokens. The API needs only the writer and reader DSNs.
 
 ## Roles and migration history
 
@@ -25,7 +25,7 @@ Use a separate local PostgreSQL superuser for setup. Provisioning configures clu
 
 ## Upgrade a shop for cash settlements
 
-On an existing installation, run `python -m qwiklog.platform.manage migrate` with the migrator DSN before starting the updated API. Migration 004 adds the customer receipt and supplier payment event kinds and the `ledger_allocations` table. Existing credit sales and purchase bills are eligible for payment immediately. Their opening outstanding amount is their posted `due_paisa`, and each subsequent allocation reduces it. Existing shops and draft revisions carry forward without a seed run.
+On an existing installation, run `python -m enterlogue.platform.manage migrate` with the migrator DSN before starting the updated API. Migration 004 adds the customer receipt and supplier payment event kinds and the `ledger_allocations` table. Existing credit sales and purchase bills are eligible for payment immediately. Their opening outstanding amount is their posted `due_paisa`, and each subsequent allocation reduces it. Existing shops and draft revisions carry forward without a seed run.
 
 ## Upgrade for the completed ledger
 
@@ -44,7 +44,7 @@ Migration 006 adds the `interpretations` and `questions` tables. Run `migrate` b
 Run `migrate` before starting the updated API.
 
 - Migration 007 adds `interpretation_steps`: one row for each step of an entry's reading, private to the shop and written once. `purge-audit` also clears each old step's input and raw reply.
-- Migration 008 adds the `pg_trgm` extension, which ships with PostgreSQL's contrib modules. Record lookup (`qwiklog/vocabulary/lookup.py`) uses it to offer products and parties whose name or alias resembles the search words. It needs no new grants.
+- Migration 008 adds the `pg_trgm` extension, which ships with PostgreSQL's contrib modules. Record lookup (`enterlogue/vocabulary/lookup.py`) uses it to offer products and parties whose name or alias resembles the search words. It needs no new grants.
 
 **Urdu and the database locale.** `pg_trgm` takes its idea of a letter from the database's `LC_CTYPE`. In a `C` database (the local cluster made with `initdb --no-locale`) it ignores Urdu letters, so Urdu words find a record only when they equal its name or an alias. In a UTF-8 locale such as `en_US.UTF-8` or `C.UTF-8`, similar Urdu spellings are also found. Check with `SELECT similarity('دودھ', 'دودھ');`, which gives 0 in a `C` database and 1 otherwise.
 
@@ -71,7 +71,7 @@ The default shop ID is `10000000-0000-0000-0000-000000000001` and its actor ID i
 To create another fictional shop for tenant-isolation checks, supply distinct IDs and a distinct bearer token.
 
 ```bash
-QWIKLOG_DEMO_TOKEN='a second long random token' python -m qwiklog.platform.manage seed-demo \
+ENTERLOGUE_DEMO_TOKEN='a second long random token' python -m enterlogue.platform.manage seed-demo \
   --shop-id 10000000-0000-0000-0000-000000000002 \
   --actor-id 20000000-0000-0000-0000-000000000002 \
   --shop-name 'Second shop'

@@ -1,8 +1,8 @@
 """The reply step, the marker and the cards through `answer()` (Phase 4 plan, step 14). Scripted model."""
 
-from qwiklog.ask.response import MARKER
-from qwiklog.ask.reply import REPLY_ERROR
-from qwiklog.ask.service import answer
+from enterlogue.ask.response import MARKER
+from enterlogue.ask.reply import REPLY_ERROR
+from enterlogue.ask.service import answer
 from helpers import shop_today
 from scripted import call, refused, say, script
 from test_posting import invoice, line, post

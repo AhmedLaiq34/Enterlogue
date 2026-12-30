@@ -1,6 +1,6 @@
 """The read tools the lab agents may use, the figure labels, and the SQL guard. Experiment code, not product code.
 
-Every tool runs on the lab database in a read-only transaction, as the role qwiklog_asklab_reader (which can read
+Every tool runs on the lab database in a read-only transaction, as the role enterlogue_asklab_reader (which can read
 only the `ask` views), with the shop set by code. The model never sees an ID: records are offered as short refs
 (r1, r2 ...) and entries as e1, e2 ...; every figure and date a tool returns gets a label (f1, d1 ...) that the
 reply must use instead of writing numbers.
@@ -21,7 +21,7 @@ from periods import PERIOD_SCHEMA, TODAY, resolve
 
 HERE = Path(__file__).resolve().parent
 SHOP = json.loads((HERE / "shop.json").read_text(encoding="utf-8"))
-ROLE = "qwiklog_asklab_reader"
+ROLE = "enterlogue_asklab_reader"
 CATEGORIES = ["rent", "utilities", "wages", "transport", "cleaning", "packaging", "repairs", "fees", "other"]
 MAX_SQL_ROWS = 50
 
@@ -31,7 +31,7 @@ class ToolError(Exception):
 
 
 def _dsn():
-    return make_conninfo(os.environ["QWIKLOG_MIGRATOR_DSN"], dbname=SHOP["database"])
+    return make_conninfo(os.environ["ENTERLOGUE_MIGRATOR_DSN"], dbname=SHOP["database"])
 
 
 class Session:

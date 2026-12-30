@@ -1,7 +1,7 @@
 import pytest
 
-from qwiklog.capture import provider
-from qwiklog.errors import Problem
+from enterlogue.capture import provider
+from enterlogue.errors import Problem
 from tests.capture.stub import run
 
 
@@ -40,7 +40,7 @@ _LINE = {"product_id": "chai", "quantity": "2", "unit_price_paisa": 12550}
 
 
 def test_extraction_uses_strict_schema_and_only_source_words(monkeypatch):
-    from qwiklog.ai import gateway
+    from enterlogue.ai import gateway
 
     def structured(role, instruction, text, schema, check=None):
         assert role == "entry" and text == _TEXT

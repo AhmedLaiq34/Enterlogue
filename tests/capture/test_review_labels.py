@@ -4,8 +4,8 @@ import json
 import pytest
 from evals.run import agree
 
-from qwiklog.ai import gateway
-from qwiklog.capture import review
+from enterlogue.ai import gateway
+from enterlogue.capture import review
 
 SENT = json.dumps({"draft": {"kind": "sale"}, "records_data": {
     "party": ["c1", "c2"], "lines": [{"n": 1, "labels": ["p1", "p2"]}, {"n": 2, "labels": ["p3"]}], "names": {}}})
@@ -73,7 +73,7 @@ def _answering(monkeypatch, replies):
 
     sent = []
     monkeypatch.setenv("GROQ_API_KEY", "test-only")
-    monkeypatch.setenv("QWIKLOG_GROQ_FREE_PLAN_CONFIRMED", "1")
+    monkeypatch.setenv("ENTERLOGUE_GROQ_FREE_PLAN_CONFIRMED", "1")
 
     def post(url, **kwargs):
         sent.append(kwargs["json"])
@@ -89,9 +89,9 @@ SHOP = "22222222-2222-4222-8222-222222222222"
 def test_on_a_strict_model_a_label_of_another_line_fails_with_no_reask(monkeypatch):
     """A1: strict mode (gpt-oss) does not run the gateway's check, and its enum is the union over the lines,
     so the label rule runs after the reply. It is the guard's 502, and nothing is asked again."""
-    from qwiklog.errors import Problem
+    from enterlogue.errors import Problem
 
-    monkeypatch.setenv("QWIKLOG_GROQ_MODEL_REVIEW", "openai/gpt-oss-120b")
+    monkeypatch.setenv("ENTERLOGUE_GROQ_MODEL_REVIEW", "openai/gpt-oss-120b")
     sent = _answering(monkeypatch, [reply(products=("p3", "p3"))])
     with gateway.trace(SHOP), pytest.raises(Problem) as raised:
         review.check(SENT, "words", 2)
@@ -101,7 +101,7 @@ def test_on_a_strict_model_a_label_of_another_line_fails_with_no_reask(monkeypat
 
 
 def test_on_qwen_a_label_of_another_line_is_asked_for_once_more(monkeypatch):
-    monkeypatch.setenv("QWIKLOG_GROQ_MODEL_REVIEW", gateway.DEFAULT_MODEL)
+    monkeypatch.setenv("ENTERLOGUE_GROQ_MODEL_REVIEW", gateway.DEFAULT_MODEL)
     sent = _answering(monkeypatch, [reply(products=("p3", "p3")), reply()])
     with gateway.trace(SHOP):
         found = review.check(SENT, "words", 2)
@@ -110,9 +110,9 @@ def test_on_qwen_a_label_of_another_line_is_asked_for_once_more(monkeypatch):
 
 
 def test_on_qwen_a_second_wrong_label_fails_with_the_guards_message(monkeypatch):
-    from qwiklog.errors import Problem
+    from enterlogue.errors import Problem
 
-    monkeypatch.setenv("QWIKLOG_GROQ_MODEL_REVIEW", gateway.DEFAULT_MODEL)
+    monkeypatch.setenv("ENTERLOGUE_GROQ_MODEL_REVIEW", gateway.DEFAULT_MODEL)
     _answering(monkeypatch, [reply(products=("p3", "p3"))] * 2)
     with gateway.trace(SHOP), pytest.raises(Problem) as raised:
         review.check(SENT, "words", 2)

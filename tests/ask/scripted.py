@@ -19,7 +19,7 @@ import json
 
 import httpx
 
-from qwiklog.ai import gateway
+from enterlogue.ai import gateway
 
 SHOP, ACTOR = "11111111-1111-4111-8111-111111111111", "22222222-2222-4222-8222-222222222222"
 TOKENS = 1         # tiny, so the local minute allowance never decides a test by accident
@@ -89,8 +89,8 @@ def script(monkeypatch, steps):
     """Answer model calls from `steps` in order. Returns the request bodies sent."""
     queue, requests = list(steps), []
     monkeypatch.setenv("GROQ_API_KEY", "test-only")
-    monkeypatch.setenv("QWIKLOG_GROQ_FREE_PLAN_CONFIRMED", "1")
-    monkeypatch.setenv("QWIKLOG_ACTOR_RPM", "30")      # a test asks several questions within a minute
+    monkeypatch.setenv("ENTERLOGUE_GROQ_FREE_PLAN_CONFIRMED", "1")
+    monkeypatch.setenv("ENTERLOGUE_ACTOR_RPM", "30")      # a test asks several questions within a minute
 
     def post(url, *, headers, json, timeout):
         requests.append(json)

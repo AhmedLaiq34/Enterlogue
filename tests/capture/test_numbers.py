@@ -1,13 +1,13 @@
 """Amounts said in words are read by their own model call and offered, never filled in."""
 import pytest
 
-from qwiklog.capture import numbers
-from qwiklog.errors import Problem
+from enterlogue.capture import numbers
+from enterlogue.errors import Problem
 from tests.capture.stub import fact, line, reading, run
 
 
 def _reader(monkeypatch, rupees, calls=None):
-    from qwiklog.ai import gateway
+    from enterlogue.ai import gateway
 
     def completion(role, instruction, text, response_format, output_tokens, check=None):
         if calls is not None:
@@ -27,7 +27,7 @@ def test_reader_sends_numbered_phrases_with_the_number_words_and_returns_paisa(m
 
 
 def test_reader_with_no_phrases_makes_no_call(monkeypatch):
-    from qwiklog.ai import gateway
+    from enterlogue.ai import gateway
 
     monkeypatch.setattr(gateway, "completion", lambda *_, **__: pytest.fail("unexpected call"))
     assert numbers.read([]) == []
@@ -40,14 +40,14 @@ def test_reader_never_suggests_zero_or_a_malformed_amount(monkeypatch, rupees):
 
 
 def test_reader_matches_answers_by_number_not_order(monkeypatch):
-    from qwiklog.ai import gateway
+    from enterlogue.ai import gateway
 
     monkeypatch.setattr(gateway, "completion", lambda *_, **__: ({"amounts": [{"n": 2, "rupees": "300"}]}, {}))
     assert numbers.read(["pachpan", "teen sau"]) == [None, 30000]
 
 
 def test_a_reply_of_the_wrong_shape_is_an_error(monkeypatch):
-    from qwiklog.ai import gateway
+    from enterlogue.ai import gateway
 
     monkeypatch.setattr(gateway, "completion", lambda *_, **__: ({"amount": "55"}, {}))
     with pytest.raises(Problem) as raised:

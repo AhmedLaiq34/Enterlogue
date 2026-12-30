@@ -1,4 +1,4 @@
-> **Stale, marked 2 December 2026.** Written 1 December 2026; newer changes have since made it out of date. It describes `main` at `835cdb4`, before the entry graph and the draft card were merged on 2 December 2026. Its description of the entry pipeline, its list of gaps and its next steps have changed. For the current state, see [the build plan, section 1](../../QWIKLOG_BUILD_PLAN.md) and [ADR 004](../decisions/004-entry-graph.md).
+> **Stale, marked 2 December 2026.** Written 1 December 2026; newer changes have since made it out of date. It describes `main` at `835cdb4`, before the entry graph and the draft card were merged on 2 December 2026. Its description of the entry pipeline, its list of gaps and its next steps have changed. For the current state, see [the build plan, section 1](../../ENTERLOGUE_BUILD_PLAN.md) and [ADR 004](../decisions/004-entry-graph.md).
 
 # Phase 0 handoff
 
@@ -31,7 +31,7 @@ Enterlogue is a digital khata for Pakistani kiryana shops: a Next.js dashboard, 
 
 Outside this folder:
 
-- `QWIKLOG_BUILD_PLAN.md` is the agenda for the whole project. Where it and these documents differ, check the code, then correct whichever is wrong.
+- `ENTERLOGUE_BUILD_PLAN.md` is the agenda for the whole project. Where it and these documents differ, check the code, then correct whichever is wrong.
 - [Number-words experiment](../research/number-words-experiment.md): the measurements behind pull request 15.
 - [Entry-pipeline report](../research/entry-pipeline-report.md): research for Phase 3. Its two-reading design was proposed **before** the experiment showed that a second reading often repeats the same wrong number. Read the two together.
 
@@ -85,7 +85,7 @@ What Phase 0 and pull request 15 mean for it:
 - Any new route that calls a model needs the gateway, the audit store and an owner-only permission.
 - A changed prompt, schema or model is re-evaluated before merge. The research pilot output must stay unchanged.
 
-Phase R0 (research check) can run alongside; it needs only the frozen code in `qwiklog/research/`.
+Phase R0 (research check) can run alongside; it needs only the frozen code in `enterlogue/research/`.
 
 ## 7. Known gaps
 
@@ -122,5 +122,5 @@ No test calls Groq. Anything with `--live`, and the `research/number_*` scripts,
 - Nothing was reviewed by a person.
 - No real shopkeeper has used it, and no real shop data has been sent.
 - Voice has not been tested live.
-- Two PDFs (`QWIKLOG_BUILD_PLAN.pdf`, `docs/guides/groq-workflows.pdf`) are out of date.
+- Two PDFs (`ENTERLOGUE_BUILD_PLAN.pdf`, `docs/guides/groq-workflows.pdf`) are out of date.
 - `docs/implementation/PLAN.md` and `LOG.md` predate Phase 0 and were not updated.

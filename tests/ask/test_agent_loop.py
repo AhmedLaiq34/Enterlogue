@@ -6,12 +6,12 @@ from datetime import timedelta
 
 import pytest
 
-from qwiklog.ai import gateway
-from qwiklog.ask.graph import MAX_CALLS, MAX_WAIT, REFUSED, run_agent
-from qwiklog.ask.prompt import system_prompt
-from qwiklog.ask.reader import AskReader
-from qwiklog.ask.tools import Tools
-from qwiklog.errors import Problem
+from enterlogue.ai import gateway
+from enterlogue.ask.graph import MAX_CALLS, MAX_WAIT, REFUSED, run_agent
+from enterlogue.ask.prompt import system_prompt
+from enterlogue.ask.reader import AskReader
+from enterlogue.ask.tools import Tools
+from enterlogue.errors import Problem
 from helpers import shop_today
 from scripted import ACTOR, SHOP, call, calls, limited, raw, refused, script, text
 from test_posting import invoice, line, post
@@ -241,13 +241,13 @@ def test_the_system_prompt_hash_does_not_change_with_the_date(monkeypatch, shop)
 def test_the_calendar_can_be_switched_off(monkeypatch, shop):
     done = finish(status="refuse", refuse_reason="unsupported")
     _, with_calendar = ask(monkeypatch, shop, [done])
-    monkeypatch.setenv("QWIKLOG_ASK_CALENDAR", "0")
+    monkeypatch.setenv("ENTERLOGUE_ASK_CALENDAR", "0")
     _, without = ask(monkeypatch, shop, [done])
     assert "Calendar" in with_calendar[0]["messages"][1]["content"]
     assert "Calendar" not in without[0]["messages"][1]["content"]
 
 
 def test_without_sql_the_query_tool_is_not_offered(monkeypatch, shop):
-    monkeypatch.setenv("QWIKLOG_ASK_SQL", "0")
+    monkeypatch.setenv("ENTERLOGUE_ASK_SQL", "0")
     _, requests = ask(monkeypatch, shop, [finish(status="refuse", refuse_reason="unsupported")])
     assert "query" not in [tool["function"]["name"] for tool in requests[0]["tools"]]

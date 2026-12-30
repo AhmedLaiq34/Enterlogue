@@ -86,8 +86,8 @@ def group_counts(records, field):
 
 
 def pricing_from_env():
-    inputs = os.getenv("QWIKLOG_QUERY_INPUT_USD_PER_MILLION", "").strip()
-    outputs = os.getenv("QWIKLOG_QUERY_OUTPUT_USD_PER_MILLION", "").strip()
+    inputs = os.getenv("ENTERLOGUE_QUERY_INPUT_USD_PER_MILLION", "").strip()
+    outputs = os.getenv("ENTERLOGUE_QUERY_OUTPUT_USD_PER_MILLION", "").strip()
     if not inputs and not outputs:
         return None
     try:
@@ -110,7 +110,7 @@ def estimate_usd(usage, rates):
 
 def run(mode="offline", *, output=None, rates=None, prepare_fn=None, replay_fn=None):
     if prepare_fn is None or replay_fn is None:
-        from qwiklog.research import prepare, run_prepared
+        from enterlogue.research import prepare, run_prepared
         prepare_fn = prepare_fn or prepare
         replay_fn = replay_fn or run_prepared
     records = []
@@ -190,7 +190,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
     rates = None
     if args.mode == "model":
-        from qwiklog.research.generation import GenerationError, model_settings
+        from enterlogue.research.generation import GenerationError, model_settings
         try:
             model_settings()
             rates = pricing_from_env()

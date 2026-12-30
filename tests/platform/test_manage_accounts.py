@@ -9,7 +9,7 @@ from uuid import uuid4
 import psycopg
 import pytest
 
-from qwiklog.platform import manage
+from enterlogue.platform import manage
 from tests.people import PASSWORD, client, migrator, send, settings, signed_in
 
 
@@ -26,7 +26,7 @@ def run(monkeypatch, capsys, *argv):
 
 
 def test_adopt_shop_makes_a_person_a_second_owner_and_the_old_token_keeps_working(monkeypatch, capsys):
-    with psycopg.connect(os.environ["QWIKLOG_MIGRATOR_DSN"]) as conn:
+    with psycopg.connect(os.environ["ENTERLOGUE_MIGRATOR_DSN"]) as conn:
         shop_id, token = manage.create_shop(conn, "Old Shop")
     browser = client()
     identifier, _ = signed_in(browser)
@@ -41,7 +41,7 @@ def test_adopt_shop_makes_a_person_a_second_owner_and_the_old_token_keeps_workin
 
 
 def test_adopt_shop_refuses_an_unknown_person_or_shop(monkeypatch, capsys):
-    with psycopg.connect(os.environ["QWIKLOG_MIGRATOR_DSN"]) as conn:
+    with psycopg.connect(os.environ["ENTERLOGUE_MIGRATOR_DSN"]) as conn:
         shop_id, _ = manage.create_shop(conn, "Old Shop")
     status, _, err = run(monkeypatch, capsys, "adopt-shop", "--shop-id", str(shop_id), "--identifier",
                          "nobody@example.test")
@@ -74,9 +74,9 @@ def test_reset_password_prints_a_long_code_that_works_once(monkeypatch, capsys):
 
 def test_reset_hours_come_from_the_setting(monkeypatch, capsys):
     identifier, _ = signed_in(client())
-    monkeypatch.setenv("QWIKLOG_RESET_HOURS", "2")
+    monkeypatch.setenv("ENTERLOGUE_RESET_HOURS", "2")
     status, out, _ = run(monkeypatch, capsys, "reset-password", "--identifier", identifier)
     assert status == 0 and "valid 2 hours" in out
-    monkeypatch.setenv("QWIKLOG_RESET_HOURS", "0")
+    monkeypatch.setenv("ENTERLOGUE_RESET_HOURS", "0")
     status, _, err = run(monkeypatch, capsys, "reset-password", "--identifier", identifier)
-    assert status == 1 and "QWIKLOG_RESET_HOURS" in err
+    assert status == 1 and "ENTERLOGUE_RESET_HOURS" in err

@@ -3,8 +3,8 @@ import json
 
 import pytest
 
-from qwiklog.research.intent import analyze
-from qwiklog.research.registry import METRICS
+from enterlogue.research.intent import analyze
+from enterlogue.research.registry import METRICS
 
 
 def product(id, name, unit, *aliases):

@@ -10,8 +10,8 @@ import psycopg
 from psycopg import errors
 import pytest
 
-from qwiklog.platform.db import session
-from qwiklog.platform.manage import seed
+from enterlogue.platform.db import session
+from enterlogue.platform.manage import seed
 
 
 @dataclass(frozen=True)
@@ -28,8 +28,8 @@ class Shop:
 def new_shop(disposable_database, monkeypatch):
     def create():
         token, shop_id, actor = uuid4().hex, uuid4(), uuid4()
-        monkeypatch.setenv("QWIKLOG_DEMO_TOKEN", token)
-        with psycopg.connect(os.environ["QWIKLOG_MIGRATOR_DSN"]) as conn:
+        monkeypatch.setenv("ENTERLOGUE_DEMO_TOKEN", token)
+        with psycopg.connect(os.environ["ENTERLOGUE_MIGRATOR_DSN"]) as conn:
             seed(conn, shop_id, actor, "Settlement constraint test")
         with session(token) as (conn, _, _):
             parties = {p["role"]: p["id"] for p in conn.execute("SELECT id, role FROM parties")}

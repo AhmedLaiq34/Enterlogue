@@ -150,5 +150,5 @@ Exchanges (D6), backdating, unpaid expenses, advances and store credit, pack con
 ## Consequences
 
 - Wrong entries become correctable, and a shop can open with its stock.
-- Migration 009 is not reversible without a backup; the owner should `pg_dump` the `qwiklog` database before applying it.
+- Migration 009 is not reversible without a backup; the owner should `pg_dump` the `enterlogue` database before applying it.
 - The running-balance guards have the same shape as today's cash check and may get slow on very long histories; marked for release work.

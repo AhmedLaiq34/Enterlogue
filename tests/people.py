@@ -9,7 +9,7 @@ import psycopg
 from fastapi.testclient import TestClient
 from psycopg.rows import dict_row
 
-from qwiklog.main import app
+from enterlogue.main import app
 
 PASSWORD = "a long enough password"
 PAGE = "http://127.0.0.1:3000"
@@ -17,9 +17,9 @@ _ips = count(1)
 
 
 def settings(monkeypatch):
-    monkeypatch.setenv("QWIKLOG_TRUST_FORWARDED", "1")
-    monkeypatch.setenv("QWIKLOG_COOKIE_SECURE", "0")
-    monkeypatch.delenv("QWIKLOG_ALLOWED_ORIGINS", raising=False)
+    monkeypatch.setenv("ENTERLOGUE_TRUST_FORWARDED", "1")
+    monkeypatch.setenv("ENTERLOGUE_COOKIE_SECURE", "0")
+    monkeypatch.delenv("ENTERLOGUE_ALLOWED_ORIGINS", raising=False)
 
 
 def client(ip=None):
@@ -30,7 +30,7 @@ def client(ip=None):
 
 
 def migrator():
-    return psycopg.connect(os.environ["QWIKLOG_MIGRATOR_DSN"], row_factory=dict_row)
+    return psycopg.connect(os.environ["ENTERLOGUE_MIGRATOR_DSN"], row_factory=dict_row)
 
 
 def new_identifier():

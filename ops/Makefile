@@ -24,10 +24,10 @@ stop-compose-db:
 	cd "$(ROOT)" && $(COMPOSE) stop db
 
 init-db:
-	@cd "$(ROOT)" && set -a && . ./.env && set +a && for action in provision migrate seed-demo; do $(PY) -m qwiklog.platform.manage $$action || exit 1; done
+	@cd "$(ROOT)" && set -a && . ./.env && set +a && for action in provision migrate seed-demo; do $(PY) -m enterlogue.platform.manage $$action || exit 1; done
 
 api:
-	@cd "$(ROOT)" && set -a && . ./.env && set +a && unset POSTGRES_PASSWORD QWIKLOG_MIGRATOR_DSN QWIKLOG_DEMO_TOKEN && exec $(PY) -m uvicorn qwiklog.main:app --host 127.0.0.1 --port 8000
+	@cd "$(ROOT)" && set -a && . ./.env && set +a && unset POSTGRES_PASSWORD ENTERLOGUE_MIGRATOR_DSN ENTERLOGUE_DEMO_TOKEN && exec $(PY) -m uvicorn enterlogue.main:app --host 127.0.0.1 --port 8000
 
 web:
 	cd "$(ROOT)" && npm run dev --prefix apps/web -- --hostname 127.0.0.1
@@ -44,10 +44,10 @@ e2e:
 
 # make -C ops create-shop SHOP_NAME="Ali General Store"
 create-shop:
-	@cd "$(ROOT)" && set -a && . ./.env && set +a && $(PY) -m qwiklog.platform.manage create-shop --shop-name "$$SHOP_NAME"
+	@cd "$(ROOT)" && set -a && . ./.env && set +a && $(PY) -m enterlogue.platform.manage create-shop --shop-name "$$SHOP_NAME"
 
 shop-token:
-	@cd "$(ROOT)" && . ./.env && printf '%s\n' "$$QWIKLOG_DEMO_TOKEN"
+	@cd "$(ROOT)" && . ./.env && printf '%s\n' "$$ENTERLOGUE_DEMO_TOKEN"
 
 # The packaged stack (compose.yaml at the repository root): python3 scripts/configure.py first.
 STACK := docker compose --project-directory . -f compose.yaml

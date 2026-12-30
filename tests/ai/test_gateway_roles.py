@@ -7,9 +7,9 @@ from types import SimpleNamespace
 import httpx
 import pytest
 
-from qwiklog.ai import gateway
-from qwiklog.capture import graph
-from qwiklog.errors import Problem
+from enterlogue.ai import gateway
+from enterlogue.capture import graph
+from enterlogue.errors import Problem
 
 SHOP, ACTOR = "11111111-1111-4111-8111-111111111111", "22222222-2222-4222-8222-222222222222"
 QWEN, GPT20, GPT120, SAFEGUARD = ("qwen/qwen3.8-27b", "openai/gpt-oss-20b", "openai/gpt-oss-120b",
@@ -21,9 +21,9 @@ G2_ROLES = ("entry", "numbers", "review", "question", "research", "clarify")
 def store(monkeypatch, tmp_path):
     db = tmp_path / "gateway.sqlite"
     monkeypatch.setenv("GROQ_API_KEY", "fixture-secret")
-    monkeypatch.setenv("QWIKLOG_GROQ_FREE_PLAN_CONFIRMED", "1")
-    monkeypatch.setenv("QWIKLOG_GATEWAY_DB", str(db))
-    monkeypatch.delenv("QWIKLOG_GROQ_MODEL", raising=False)
+    monkeypatch.setenv("ENTERLOGUE_GROQ_FREE_PLAN_CONFIRMED", "1")
+    monkeypatch.setenv("ENTERLOGUE_GATEWAY_DB", str(db))
+    monkeypatch.delenv("ENTERLOGUE_GROQ_MODEL", raising=False)
     for name in gateway.ROLE_MODEL_ENV.values():
         monkeypatch.delenv(name, raising=False)
     return db
@@ -52,7 +52,7 @@ def call(role):
 def test_each_role_resolves_its_own_model(store, sent, monkeypatch, role):
     call(role)
     assert sent[-1]["model"] == QWEN                                   # nothing set: Qwen
-    monkeypatch.setenv("QWIKLOG_GROQ_MODEL", GPT120)
+    monkeypatch.setenv("ENTERLOGUE_GROQ_MODEL", GPT120)
     call(role)
     assert sent[-1]["model"] == GPT120                                 # the global setting
     monkeypatch.setenv(gateway.ROLE_MODEL_ENV[role], GPT20)
@@ -71,7 +71,7 @@ def test_unknown_role_fails(store, sent):
 
 
 def test_model_outside_the_list_is_refused(store, sent, monkeypatch):
-    monkeypatch.setenv("QWIKLOG_GROQ_MODEL_REVIEW", "llama-3.3-70b-versatile")
+    monkeypatch.setenv("ENTERLOGUE_GROQ_MODEL_REVIEW", "llama-3.3-70b-versatile")
     with pytest.raises(Problem) as refused:
         call("review")
     assert refused.value.status == 503 and sent == []
@@ -97,7 +97,7 @@ def test_quota_and_audit_unchanged_for_entry(store, sent, monkeypatch):
     assert {key: result[key] for key in ("model", "role", "http_status", "tokens", "status")} == {
         "model": QWEN, "role": "entry", "http_status": 200, "tokens": 80, "status": "ok"}
     # The prompt version names the model: the same words on another model log another version.
-    monkeypatch.setenv("QWIKLOG_GROQ_MODEL_ENTRY", GPT20)
+    monkeypatch.setenv("ENTERLOGUE_GROQ_MODEL_ENTRY", GPT20)
     call("entry")
     _, events = rows(store)
     versions = [fields["prompt_version"] for event, fields in events if event == "model.result"]
@@ -105,8 +105,8 @@ def test_quota_and_audit_unchanged_for_entry(store, sent, monkeypatch):
 
 
 def test_roles_on_different_models_count_separately(store, sent, monkeypatch):
-    monkeypatch.setenv("QWIKLOG_GROQ_MODEL_REVIEW", GPT120)
-    monkeypatch.setenv("QWIKLOG_GROQ_OTPM", "60")          # Qwen may write 60 output tokens a minute here
+    monkeypatch.setenv("ENTERLOGUE_GROQ_MODEL_REVIEW", GPT120)
+    monkeypatch.setenv("ENTERLOGUE_GROQ_OTPM", "60")          # Qwen may write 60 output tokens a minute here
     call("entry")                                           # Qwen: a cap of 50 within its 60
     call("review")                                          # gpt-oss: not counted against Qwen's output limit
     calls, _ = rows(store)
@@ -126,7 +126,7 @@ def test_output_cap_per_role_model():
 def test_role_default_starts_empty_and_safeguard_is_allowed(store, sent, monkeypatch):
     assert not set(gateway.ROLE_DEFAULT) & set(G2_ROLES)           # G4a gives the Ask roles theirs
     assert SAFEGUARD in gateway.MODELS
-    monkeypatch.setenv("QWIKLOG_GROQ_MODEL_REVIEW", SAFEGUARD)
+    monkeypatch.setenv("ENTERLOGUE_GROQ_MODEL_REVIEW", SAFEGUARD)
     call("review")
     assert sent[-1]["model"] == SAFEGUARD
 
@@ -134,8 +134,8 @@ def test_role_default_starts_empty_and_safeguard_is_allowed(store, sent, monkeyp
 @pytest.mark.parametrize(("entry", "review", "refused"), [
     (None, None, True), (GPT20, None, True), (None, GPT20, True), (GPT20, GPT120, False)])
 def test_the_four_item_limit_follows_the_entry_and_review_models(monkeypatch, entry, review, refused):
-    monkeypatch.delenv("QWIKLOG_GROQ_MODEL", raising=False)
-    for name, value in (("QWIKLOG_GROQ_MODEL_ENTRY", entry), ("QWIKLOG_GROQ_MODEL_REVIEW", review)):
+    monkeypatch.delenv("ENTERLOGUE_GROQ_MODEL", raising=False)
+    for name, value in (("ENTERLOGUE_GROQ_MODEL_ENTRY", entry), ("ENTERLOGUE_GROQ_MODEL_REVIEW", review)):
         if value:
             monkeypatch.setenv(name, value)
         else:

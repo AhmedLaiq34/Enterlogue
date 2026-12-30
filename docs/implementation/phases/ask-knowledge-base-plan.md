@@ -22,13 +22,13 @@ The knowledge base is a set of short help passages that let Ask explain, from th
 
 ## 2. The passage format
 
-One file per passage under `services/api/qwiklog/ask/help/` (JSON Lines in one file is also fine; pick one and keep it). The folder is the data; the code that loads and indexes it is the module `qwiklog/ask/help_index.py` ([Phase 4](phase-4-ask.md) step 17):
+One file per passage under `services/api/enterlogue/ask/help/` (JSON Lines in one file is also fine; pick one and keep it). The folder is the data; the code that loads and indexes it is the module `enterlogue/ask/help_index.py` ([Phase 4](phase-4-ask.md) step 17):
 
 ```json
 {"id": "profit", "title": "How profit is worked out", "version": 1,
  "text": "Profit for a period is your net sales, less ... (60 to 140 words, English, plain, second person)",
  "asks": ["munafa kaise nikalta hai", "منافع کیسے نکالا جاتا ہے", "how is profit calculated"],
- "sources": ["docs/Phase 1 Docs/002-ledger.md", "qwiklog/ledger/reports.py:profit"],
+ "sources": ["docs/Phase 1 Docs/002-ledger.md", "enterlogue/ledger/reports.py:profit"],
  "checks": ["expense_categories_count"],
  "reviewed_by": null}
 ```
@@ -54,7 +54,7 @@ One file per passage under `services/api/qwiklog/ask/help/` (JSON Lines in one f
 - **Fact checks in the test suite** (no model): for each `checks` name a small test compares the passage's stated fact with the code, for example the shop's starting expense categories against the code that seeds them (categories are per shop from Phase 2), Monday week start against the period code, "a reversal counts on the day it is made" against the reversal posting. A failing check fails CI.
 - **Source watch:** a test lists every passage whose `sources` files changed since the passage's last `version` bump (compare a hash stored in the index). It fails until the passage is reviewed and its version raised.
 - **No digit check:** a test fails on any passage whose `title` or `text` holds a digit (any Unicode number character, as Ask's reply guard counts them).
-- **Index rebuild:** the search index is derived from the passages and rebuilt by one command, `python -m qwiklog.ask.help_index build` (built in Phase 4 step 17; Phase 6 steps 6.5 and 6.7 call it); the passages are the system of record [13-2 s20]. **CI uses the stub embedder** (`--embedder stub`); the real model, `BAAI/bge-m3`, is run by hand.
+- **Index rebuild:** the search index is derived from the passages and rebuilt by one command, `python -m enterlogue.ask.help_index build` (built in Phase 4 step 17; Phase 6 steps 6.5 and 6.7 call it); the passages are the system of record [13-2 s20]. **CI uses the stub embedder** (`--embedder stub`); the real model, `BAAI/bge-m3`, is run by hand.
 - **Release manifest:** the knowledge-base version and the embedding model are recorded with the prompts and schemas, and re-evaluated on change (build plan section 3; [16-2 s31]).
 
 ## 5. Exit checks

@@ -93,7 +93,7 @@ One stale line to fix whenever you next edit the plan: section 1, "What works on
 | When needed | [phase-1.md](phase-1.md) | The dated log |
 | When needed | [phase-1-p8-findings.md](phase-1-p8-findings.md) | The verifier's report |
 
-Outside this folder: `QWIKLOG_BUILD_PLAN.md` is the agenda; `refinement/bookkeeping.md` is the accounting specification; [Phase 0 handoff](../Phase%200%20Docs/Phase_0_Handoff.md) is marked stale.
+Outside this folder: `ENTERLOGUE_BUILD_PLAN.md` is the agenda; `refinement/bookkeeping.md` is the accounting specification; [Phase 0 handoff](../Phase%200%20Docs/Phase_0_Handoff.md) is marked stale.
 
 ## 4. Rules you must not break
 
@@ -110,7 +110,7 @@ Outside this folder: `QWIKLOG_BUILD_PLAN.md` is the agenda; `refinement/bookkeep
 
 ## 5. If you upgrade another database
 
-Copy the data first (`pg_dump` is not installed on the development machine), then run `migrate` as in [db/README.md](../../db/README.md). 009 drops `shops.opening_cash_paisa`; going back means restoring a copy. The export taken before the shared upgrade is in `.local/backups/qwiklog-before-009-20261203-180111/`.
+Copy the data first (`pg_dump` is not installed on the development machine), then run `migrate` as in [db/README.md](../../db/README.md). 009 drops `shops.opening_cash_paisa`; going back means restoring a copy. The export taken before the shared upgrade is in `.local/backups/enterlogue-before-009-20261203-180111/`.
 
 ## 6. Needs the owner's decision
 

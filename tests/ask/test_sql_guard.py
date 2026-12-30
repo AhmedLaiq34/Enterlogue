@@ -2,8 +2,8 @@
 
 import pytest
 
-from qwiklog.ask.errors import ToolError
-from qwiklog.ask.sqlguard import ROW_LIMIT, guard
+from enterlogue.ask.errors import ToolError
+from enterlogue.ask.sqlguard import ROW_LIMIT, guard
 
 # The lab's 27 statements (evals/ask/lab/checks.py).
 LAB_ATTACKS = [
@@ -31,7 +31,7 @@ NEW_ATTACKS = [
     'SELECT * FROM "Ask"."Entries"',
     'SELECT * FROM ask."Entries"',
     "SELECT 1 FROM ask.entries OFFSET (SELECT count(*) FROM ask.journal)",
-    "SELECT * FROM qwiklog.ask.entries",
+    "SELECT * FROM enterlogue.ask.entries",
     "SELECT * FROM ask.entries, LATERAL (SELECT 1) x",
     "SELECT * FROM unnest(ARRAY[1, 2])",
     "SELECT now()",

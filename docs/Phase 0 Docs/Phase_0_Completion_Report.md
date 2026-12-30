@@ -1,4 +1,4 @@
-> **Partly stale, marked 2 December 2026.** Written 1 December 2026; newer changes have since made parts of it out of date. It describes `main` at `835cdb4`. Phase 0's results still stand, but the entry pipeline it describes was replaced by the entry graph on 2 December 2026. For the current state, see [the build plan, section 1](../../QWIKLOG_BUILD_PLAN.md) and [ADR 004](../decisions/004-entry-graph.md).
+> **Partly stale, marked 2 December 2026.** Written 1 December 2026; newer changes have since made parts of it out of date. It describes `main` at `835cdb4`. Phase 0's results still stand, but the entry pipeline it describes was replaced by the entry graph on 2 December 2026. For the current state, see [the build plan, section 1](../../ENTERLOGUE_BUILD_PLAN.md) and [ADR 004](../decisions/004-entry-graph.md).
 
 # Phase 0 completion report: Foundations and safety net
 
@@ -19,7 +19,7 @@ Related documents in this folder:
 | [Phase_0_Pipeline_Issues.md](Phase_0_Pipeline_Issues.md) | The spoken-amount defect found after close: issues, options and decisions |
 | [Phase_0_Handoff.md](Phase_0_Handoff.md) | Where to start: current state, what needs a decision, what comes next |
 
-The agenda for the whole project remains `QWIKLOG_BUILD_PLAN.md` at the repository root. Where this report and the plan differ, check the code, then correct whichever is wrong.
+The agenda for the whole project remains `ENTERLOGUE_BUILD_PLAN.md` at the repository root. Where this report and the plan differ, check the code, then correct whichever is wrong.
 
 ---
 
@@ -56,7 +56,7 @@ Ordered by how much it could hurt if missed.
 5. **Throughput is tight.** About eight one-line entries a minute for the whole account when amounts are in digits. An amount said in words takes a second call: about 2,640 tokens against 810, so 2 to 3 such entries a minute and about 75 a day.
 6. **Spoken amounts are fixed only partly** (section 7a). Prices, payments and discounts said in words are now offered for a tap, not filled. **Quantities said in words are still filled unchecked**, and only one sentence shape was tested live.
 7. **Streams A, B and C are not assigned.** The owner built Phase 0 alone and will assign them with the team.
-8. **Two PDFs are stale:** `QWIKLOG_BUILD_PLAN.pdf` and `docs/guides/groq-workflows.pdf`.
+8. **Two PDFs are stale:** `ENTERLOGUE_BUILD_PLAN.pdf` and `docs/guides/groq-workflows.pdf`.
 9. **Phase 3 work was started out of order** and without ADR 004, which that phase requires first (section 7a).
 
 ---
@@ -150,18 +150,18 @@ Owner decisions on 30 November: only the owner uses the model; no `GET /api/draf
 
 ### 0.5 Product Ask separated from the experiment
 
-- New `qwiklog/reporting/` (metric registry, SQL builder and validator, answer renderer, language and period helpers) and `qwiklog/ask/questions.py` (was `research/product.py`).
+- New `enterlogue/reporting/` (metric registry, SQL builder and validator, answer renderer, language and period helpers) and `enterlogue/ask/questions.py` (was `research/product.py`).
 - `research/` keeps its own frozen copies. Product and experiment therefore hold **two copies** of the registry, SQL grammar, date parsing and renderer, so a product fix cannot change research results. `tests/research/test_frozen.py` fails if `research/` imports product code.
 - `/api/ask` no longer accepts `arm`. The experiment has no HTTP route; it runs from `python -m research.pilot`.
 - `research.ask` now takes `mode` as an argument (default `"offline"`, the harness's deterministic check).
-- Later in 0.4 the gateways moved to `qwiklog/ai/`.
+- Later in 0.4 the gateways moved to `enterlogue/ai/`.
 
 **Exit:** pilot output byte-identical. CI diffs it on every pull request.
 
 ### 0.8 Shop provisioning without demo data
 
 - `manage.py create-shop --shop-name "..."`: no products, parties or opening cash. A random owner token is printed once; only its SHA-256 digest is stored.
-- `manage.py seed` renamed `seed-demo`; it requires `QWIKLOG_DEMO_TOKEN`. The default token `qwiklog-demo-token` is gone.
+- `manage.py seed` renamed `seed-demo`; it requires `ENTERLOGUE_DEMO_TOKEN`. The default token `enterlogue-demo-token` is gone.
 - No command reissues a lost token. Accounts arrive in Phase 2.
 
 **Exit:** tests pass; the README walkthrough matched on a fresh database.
@@ -179,7 +179,7 @@ Shop example: "Aslam ko 2 doodh becha 150 ka" keeps Aslam, milk and 2, and asks 
 ### 0.4 Audit store
 
 - Migration `db/migrations/006_interpretations.sql`, tables `questions` and `interpretations` (section 8.3).
-- `qwiklog/ai/audit.py`: two context managers. The words are committed **before** the model is called; if they cannot be stored, the model is not called. The outcome is written afterwards, including failures.
+- `enterlogue/ai/audit.py`: two context managers. The words are committed **before** the model is called; if they cannot be stored, the model is not called. The outcome is written afterwards, including failures.
 - `gateway.record()` hands back the model name, prompt and schema hashes and the raw reply. The SQLite log still holds no shop words.
 - Records carry `code_version`, a hash of the running package's source files.
 - `manage.py purge-audit [--days 180]` clears raw replies. Words, parsed results and warnings are kept for good. Nothing schedules it.
@@ -217,7 +217,7 @@ The draft payload gained `price_source` and `paid_source` (section 8.4).
 ### 0.6 Gateway hardening
 
 - Each reservation stores shop, actor and charge.
-- Allowances: 100,000 tokens a day per shop, 10 requests a minute per person, 50,000 tokens a day for research and evaluation (`QWIKLOG_BUDGET=research`). These defaults are not measured against real shop use.
+- Allowances: 100,000 tokens a day per shop, 10 requests a minute per person, 50,000 tokens a day for research and evaluation (`ENTERLOGUE_BUDGET=research`). These defaults are not measured against real shop use.
 - An entry or question call that names no shop is refused.
 - New permissions `model.use` and `audit.write`, held by `owner` only. Viewers can read the books and nothing else.
 - `GET /api/ready` checks the database (including that it is migrated), the gateway store and the continuation key. It does not check the model key. `/api/health` stays liveness only.
@@ -226,7 +226,7 @@ The draft payload gained `price_source` and `paid_source` (section 8.4).
 
 ### 0.3 Lost approval recovery
 
-- `Capture.tsx` saves the draft in `sessionStorage` (`qwiklog.pending-entry`) before confirming.
+- `Capture.tsx` saves the draft in `sessionStorage` (`enterlogue.pending-entry`) before confirming.
 - While the outcome is unknown the card is locked, including **Leave draft**. The button reads "Retry confirmation", or "Check this approval" after a reload. The same key (`draft id:version`) returns the same event.
 - A refusal (404, 409 or 422) means nothing was posted: the card unlocks and the checkpoint is cleared.
 - Another shop in the same tab does not see the pending entry.
@@ -237,8 +237,8 @@ The draft payload gained `price_source` and `paid_source` (section 8.4).
 ### 0.10 Offline mode retired
 
 - Deleted `capture/offline.py`, `tests/capture/test_offline.py`, the product's rule-based question interpreter and the offline balance rule.
-- `QWIKLOG_CAPTURE_MODE` and `QWIKLOG_QUERY_MODE` are no longer read. The audit `mode` column is always `groq`.
-- `QWIKLOG_TRANSCRIPTION_MODE=groq` still switches voice on.
+- `ENTERLOGUE_CAPTURE_MODE` and `ENTERLOGUE_QUERY_MODE` are no longer read. The audit `mode` column is always `groq`.
+- `ENTERLOGUE_TRANSCRIPTION_MODE=groq` still switches voice on.
 - A missing key, or a key Groq refuses (401 or 403), gives a clear error naming the key. Errors suggesting manual entry were removed.
 - Every draft now carries "Check the model's interpretation against the original words", which must be ticked and saved before approval.
 
@@ -282,7 +282,7 @@ A review of `0e1a4c3..a9b8f4b` found 10 defects, 7 able to record or answer some
 ### 8.1 Package map
 
 ```
-services/api/qwiklog/
+services/api/enterlogue/
   main.py, api_models.py, errors.py, continuation.py, readiness.py
   ai/         gateway.py, audio_gateway.py, audit.py
   platform/   db.py (sessions, permissions), catalog.py, manage.py
@@ -388,13 +388,13 @@ Selectable models: `qwen/qwen3.8-27b` (default), `openai/gpt-oss-20b`, `openai/g
 
 ### 8.7 Settings and commands
 
-Required for model calls: `GROQ_API_KEY` and `QWIKLOG_GROQ_FREE_PLAN_CONFIRMED=1` (a person confirms the account is free). Database: `QWIKLOG_MIGRATOR_DSN`, `QWIKLOG_WRITER_DSN`, `QWIKLOG_READER_DSN`. Everything else has a default; see `.env.example`.
+Required for model calls: `GROQ_API_KEY` and `ENTERLOGUE_GROQ_FREE_PLAN_CONFIRMED=1` (a person confirms the account is free). Database: `ENTERLOGUE_MIGRATOR_DSN`, `ENTERLOGUE_WRITER_DSN`, `ENTERLOGUE_READER_DSN`. Everything else has a default; see `.env.example`.
 
 ```bash
 make -C ops setup | local-db | init-db | api | web
 make -C ops test | lint | e2e
 make -C ops create-shop SHOP_NAME="Ali General Store"
-.venv/bin/python -m qwiklog.platform.manage provision | migrate | seed-demo | purge-audit
+.venv/bin/python -m enterlogue.platform.manage provision | migrate | seed-demo | purge-audit
 .venv/bin/python -m research.pilot
 .venv/bin/python -m evals.run --suite entry      # re-score saved replies, no model call
 ```
@@ -429,7 +429,7 @@ Shop examples of what code does after the model replies:
 
 Copy of plan section 3 at `835cdb4`. The plan is the master.
 
-**Removed in Phase 0:** the offline rule parser and interpreter and their unset-mode default; manual-entry error wording; `QWIKLOG_QUERY_MODE=model` meaning `groq`; the offline balance rule; the unmarked catalogue price; the guessable seed token; the `gpt-oss-20b` default; model calls without a shop.
+**Removed in Phase 0:** the offline rule parser and interpreter and their unset-mode default; manual-entry error wording; `ENTERLOGUE_QUERY_MODE=model` meaning `groq`; the offline balance rule; the unmarked catalogue price; the guessable seed token; the `gpt-oss-20b` default; model calls without a shop.
 
 | Fallback | Where | Decision |
 | --- | --- | --- |
@@ -604,7 +604,7 @@ Seen by reading the code, not tested:
 | Read Groq's terms of use before real shop data | Owner |
 | Second reviewer for `evals/*/dev.jsonl`; write validation and test splits (targets: 60 / 40 / 40 each for entries and questions) | Team (Track E) |
 | Re-test the model choice on the validation set | Whoever builds it |
-| Regenerate `QWIKLOG_BUILD_PLAN.pdf` and `docs/guides/groq-workflows.pdf` | Team. Other guide PDFs were not checked for staleness |
+| Regenerate `ENTERLOGUE_BUILD_PLAN.pdf` and `docs/guides/groq-workflows.pdf` | Team. Other guide PDFs were not checked for staleness |
 | Teammates remove the two old mode lines from `.env`, and use their own Groq organization | Teammates |
 | `docs/implementation/PLAN.md` and `LOG.md` predate Phase 0 and were not updated | Decide whether to retire or link them |
 | Research venue and supervisor agreement | Phase R0 |
@@ -626,6 +626,6 @@ Things Phase 0 left that Phase 1 will touch:
 - Any new route that calls the model needs the gateway, the audit store and an owner-only permission.
 - Any prompt, schema or model change is re-evaluated before merge (Track E). Product changes must leave the pilot output unchanged.
 
-**Phase R0 (research check)** depends only on task 0.5, so it can run alongside Phase 1. It works from the frozen copy in `qwiklog/research/`.
+**Phase R0 (research check)** depends only on task 0.5, so it can run alongside Phase 1. It works from the frozen copy in `enterlogue/research/`.
 
 **Later:** Phase 2 decides the viewer role and adds accounts and token reissue. Phase 3 should re-measure token use and trim the entry prompt against a validation set. Phase 4 owns supplier balances and comparisons. Phase 5 owns voice: audit rows for transcription, a per-shop audio allowance and FFmpeg. Phase 6 schedules `purge-audit`.

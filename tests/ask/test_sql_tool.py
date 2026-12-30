@@ -11,12 +11,12 @@ import pytest
 
 import test_tools_sales
 from helpers import ask_rows
-from qwiklog.ask.errors import SearchUnusable
-from qwiklog.ask.reader import AskReader
-from qwiklog.ask.response import MARKER
-from qwiklog.ask.schemas import tool_specs
-from qwiklog.ask.status import answer_status
-from qwiklog.ask.tools import Tools
+from enterlogue.ask.errors import SearchUnusable
+from enterlogue.ask.reader import AskReader
+from enterlogue.ask.response import MARKER
+from enterlogue.ask.schemas import tool_specs
+from enterlogue.ask.status import answer_status
+from enterlogue.ask.tools import Tools
 from test_returns import product
 from test_tools_sales import T
 
@@ -167,10 +167,10 @@ def test_search_text_with_digits_never_reaches_a_description(shop):
 
 
 def test_the_tool_is_absent_when_switched_off(shop, monkeypatch):
-    monkeypatch.setenv("QWIKLOG_ASK_SQL", "0")
+    monkeypatch.setenv("ENTERLOGUE_ASK_SQL", "0")
     tools = Tools(AskReader(shop.token), T)
     assert "query" not in tools.names
     assert tools.run("query", {"sql": "SELECT 1", "purpose": "x"}).startswith('Error: unknown tool "query"')
     assert "query" not in [spec["function"]["name"] for spec in tool_specs(sql=False)]
-    monkeypatch.setenv("QWIKLOG_ASK_SQL", "1")
+    monkeypatch.setenv("ENTERLOGUE_ASK_SQL", "1")
     assert "query" in Tools(AskReader(shop.token), T).names

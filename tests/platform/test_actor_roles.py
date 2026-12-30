@@ -6,15 +6,15 @@ from uuid import uuid4
 import psycopg
 import pytest
 
-from qwiklog.errors import Problem
-from qwiklog.platform.catalog import add_party, catalog
-from qwiklog.platform.db import session
+from enterlogue.errors import Problem
+from enterlogue.platform.catalog import add_party, catalog
+from enterlogue.platform.db import session
 
 
 def test_viewer_scoped_reads_and_owner_only_writes(disposable_database):
     owner, viewer, rotated_viewer, other_owner = (uuid4().hex for _ in range(4))
     first, second, manager, viewer_id = (uuid4() for _ in range(4))
-    with psycopg.connect(os.environ["QWIKLOG_MIGRATOR_DSN"]) as conn:
+    with psycopg.connect(os.environ["ENTERLOGUE_MIGRATOR_DSN"]) as conn:
         for shop in (first, second):
             conn.execute("INSERT INTO shops (id, name) VALUES (%s, 'Demo')", (shop,))
         conn.execute("INSERT INTO shop_actors VALUES (%s, %s, 'viewer')", (first, viewer_id))
@@ -42,7 +42,7 @@ def test_viewer_scoped_reads_and_owner_only_writes(disposable_database):
     # Exercise PostgreSQL's additional enforcement even if a writer connection
     # reaches an insert without using the API's capability check.
     with pytest.raises(psycopg.errors.InsufficientPrivilege):
-        with psycopg.connect(os.environ["QWIKLOG_WRITER_DSN"]) as conn:
+        with psycopg.connect(os.environ["ENTERLOGUE_WRITER_DSN"]) as conn:
             conn.execute("SELECT set_config('app.shop_id', %s, true), set_config('app.token_hash', %s, true)",
                          (str(first), sha256(viewer.encode()).hexdigest()))
             conn.execute("INSERT INTO parties (shop_id, name, role) VALUES (%s, 'Viewer write', 'customer')",

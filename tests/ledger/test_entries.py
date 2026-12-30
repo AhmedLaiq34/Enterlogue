@@ -7,9 +7,9 @@ from uuid import uuid4
 
 import pytest
 
-from qwiklog.errors import Problem
-from qwiklog.ledger import create_entry, create_settlement, edit_draft, edit_entry, edit_settlement
-from qwiklog.ledger import posting
+from enterlogue.errors import Problem
+from enterlogue.ledger import create_entry, create_settlement, edit_draft, edit_entry, edit_settlement
+from enterlogue.ledger import posting
 from test_posting import approve, balances, concurrent_confirmations, draft, invoice, line, post
 
 def expense(amount, category="rent", **fields):

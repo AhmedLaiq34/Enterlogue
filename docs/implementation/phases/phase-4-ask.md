@@ -18,7 +18,7 @@
 | Live runs | Only step 4 (the period set, about 50,000 tokens), step 20 (the gate) and step 21's baseline run call Groq. Each needs the owner's go-ahead (section 15). All live runs share the second account's research counter: one run a day, in the order of section 15. |
 | Migrations | 010 `ask_views` is this phase (step 5). The build plan's one numbering gives G4b 011 (`ask_steps`) and Phase 2 012 to 023; 017 (`ask_views_catalogue`), 020 (`ask_view_aliases`) and 022 (`ask_views_packs`) change these views and wait for 010. `manage.migrate` needs the applied versions to be a contiguous prefix, so migrations merge and apply in number order: 010 merges before 011. Renumber only a file never applied anywhere. Whichever of 011 and 024 merges second lists every node name. |
 | Commits | One author. No `Co-authored-by`. `scripts/check_commits.sh origin/main` before any push. |
-| Never touch | `.env` (never read or print it), `docs/course/`, `docs/assessment/`, `refinement/delivery.md`, `PHASE_PROMPTS/`, `course-lectures/`, and the frozen research code in `services/api/qwiklog/research/`. |
+| Never touch | `.env` (never read or print it), `docs/course/`, `docs/assessment/`, `refinement/delivery.md`, `PHASE_PROMPTS/`, `course-lectures/`, and the frozen research code in `services/api/enterlogue/research/`. |
 | Web | Read the relevant guide under `apps/web/node_modules/next/dist/docs/` before writing Next.js code (`apps/web/AGENTS.md`). |
 | The lab | Read only. Do not run anything in `.local/ask-lab/`. Step 1 copies what is needed. |
 
@@ -51,7 +51,7 @@
 | 21 | Switch `/api/ask` to the agent and mount the panel (4.10, part a) | 19, 20 | B and C | about 200 |
 | 22 | Remove today's Ask (4.10, part b) | 21 | B | deletions |
 
-Task 4.2 is Task G. Step 16 can run any time after step 3. Step 4 and step 5 can run in parallel with step 1 to 3. **Phase 2 step 1** (the `Credential` type) merges before step 7, because the tools take a credential (section 9.1). `find_records` also imports `qwiklog/text.py` (case-fold, Unicode form and whitespace only), the one home for text normalising. **Whichever of this plan's step 7 and Phase 2 step 15 runs first creates `text.py` with `normalize()` and its test** (in the four-week order, step 7 comes first); the other step only imports it.
+Task 4.2 is Task G. Step 16 can run any time after step 3. Step 4 and step 5 can run in parallel with step 1 to 3. **Phase 2 step 1** (the `Credential` type) merges before step 7, because the tools take a credential (section 9.1). `find_records` also imports `enterlogue/text.py` (case-fold, Unicode form and whitespace only), the one home for text normalising. **Whichever of this plan's step 7 and Phase 2 step 15 runs first creates `text.py` with `normalize()` and its test** (in the four-week order, step 7 comes first); the other step only imports it.
 
 **The first four weeks** (the build plan's cross-stream order). Stream A: week 1 steps 5 (migration 010), 4 and 6; week 2 Phase 2 step 1, then step 7; weeks 3 and 4 steps 8 to 11; Phase 2 steps 2 to 7 from week 5. Step 6 needs the fixture shop of step 3 (Track E E7, week 2): in week 1 write the helper and the tests that build their own two small shops (privileges, bypass, damaged return); the fixture-shop tests follow E7. Stream B: week 1 ADR part 1 (and G1, G1.5); week 2 G2; week 3 G3, G4a, G4b; week 4 step 12. Stream C: week 1 commit the lab and E1; week 2 E7, E8; week 3 the first 30 blind Ask questions; week 4 step 15. **The gate (step 20) waits for steps 14 and 15: week 5 or later.**
 
@@ -81,7 +81,7 @@ One question has one table of labels. Code makes them. The model only points at 
 Rules: a label has a `description` that holds no digit and no figure. A name inside a description is a record label in braces (`what {r1} owes the shop`), so a name with a digit ("Red Tea 95 g") never reaches the reply model as text. Every record, figure and date label carries `from_search` (true when it came from `query`, or was computed from a search label). Labels live for one question and, by the thread token (step 13), its follow-ups.
 
 ```python
-# qwiklog/ask/labels.py
+# enterlogue/ask/labels.py
 @dataclass(frozen=True)
 class Ref:
     label: str                 # "r1"
@@ -203,11 +203,11 @@ Code, never the model, turns `answered` into `answered_unverified` (section 8).
 
 | Name | Default | Meaning |
 | --- | --- | --- |
-| `QWIKLOG_ASK_SQL` | `1` | `0` removes the `query` tool from the tool list |
-| `QWIKLOG_ASK_CALENDAR` | `1` | `1` puts a 35-day calendar in the first user message (period variant v3, provisional until the gate); `0` is the plain enum |
-| `QWIKLOG_ASK_HELP_INDEX` | unset | Path of the knowledge base index (task 4.8; built by the command of step 17). Unset: `search_help` is not in the tool list, and a help question can only be refused as `unsupported`. Set but unreadable: a clear 503 |
+| `ENTERLOGUE_ASK_SQL` | `1` | `0` removes the `query` tool from the tool list |
+| `ENTERLOGUE_ASK_CALENDAR` | `1` | `1` puts a 35-day calendar in the first user message (period variant v3, provisional until the gate); `0` is the plain enum |
+| `ENTERLOGUE_ASK_HELP_INDEX` | unset | Path of the knowledge base index (task 4.8; built by the command of step 17). Unset: `search_help` is not in the tool list, and a help question can only be refused as `unsupported`. Set but unreadable: a clear 503 |
 
-(The model settings `QWIKLOG_GROQ_MODEL_ASK_STEP` and `_ASK_REPLY` are Task G's.) The six-call limit is a constant, not a setting.
+(The model settings `ENTERLOGUE_GROQ_MODEL_ASK_STEP` and `_ASK_REPLY` are Task G's.) The six-call limit is a constant, not a setting.
 
 ### 2.7 Audit
 
@@ -244,11 +244,11 @@ See step 13.
 
 - Tool list gains `sales_by_day`, `sales_by_customer`, `credit_bills`; `find_records` searches every party role.
 - `intent._rank` is `_rank` in `reporting/language.py`.
-- Native tool calls only (form A); `gpt-oss-20b` for the agent; `QWIKLOG_ASK_SQL` on by default; viewers deferred (the 4 December decisions).
+- Native tool calls only (form A); `gpt-oss-20b` for the agent; `ENTERLOGUE_ASK_SQL` on by default; viewers deferred (the 4 December decisions).
 - Labels: `r` records (also the way names with digits reach a reply), `f`, `d`, `u`, `h`.
 - A "Gate result" heading left empty for step 20.
 
-Part 2 (after G4a, with Task G's exit): role defaults, `ask_step` and `ask_reply` on `openai/gpt-oss-20b`; every other role on `QWIKLOG_GROQ_MODEL` unless its own variable is set.
+Part 2 (after G4a, with Task G's exit): role defaults, `ask_step` and `ask_reply` on `openai/gpt-oss-20b`; every other role on `ENTERLOGUE_GROQ_MODEL` unless its own variable is set.
 
 **Test:** none. **Exit:** the file lists every tool in section 6 of this plan and the register rows of section 19 (part 1); part 2 is recorded when G4a merges. **Stream:** B. **Depends on:** none (part 2: G4a). **Spend:** none.
 
@@ -294,7 +294,7 @@ The split files are `dev.jsonl`, `validation.jsonl`, `test.jsonl` (not `val`) an
 | `test_gold_matches_the_lab_questions` | `gold.build()` reproduces the lab's saved `questions.jsonl` gold values (Q01 = 416000, Q05 = 512000, Q09 = 1520000, Q10 = 3957000, Q11 = 958000, Q12 = 6680000, Q13 = -169462, Q18 difference = -324000) |
 | `test_every_case_parses` | Every line of `dev.jsonl` and `hostile.jsonl` has the fields above, unique ids, and an `outcome` from the list |
 | `test_the_other_shops_aslam_is_never_in_the_lab_shops_gold` | No value 9900000 in any `expected` of the lab shop |
-| `test_gold_profit_equals_reports_profit` (`test_gold_crosscheck.py`) | The hand-written profit gold equals the eleven lines of `qwiklog.ledger.reports.profit` on the fixture shop. This is a check on the product, never the source of the gold |
+| `test_gold_profit_equals_reports_profit` (`test_gold_crosscheck.py`) | The hand-written profit gold equals the eleven lines of `enterlogue.ledger.reports.profit` on the fixture shop. This is a check on the product, never the source of the gold |
 
 **Exit check:** `T tests/ask/test_fixture.py tests/ask/test_gold_crosscheck.py tests/evals` passes, and `.venv/bin/python -m evals.ask.fixture.gold` leaves `evals/ask/dev.jsonl` unchanged (`git diff --exit-code evals/ask/dev.jsonl`). **Stream:** C. **Depends on:** step 1. **Spend:** none.
 
@@ -306,7 +306,7 @@ The split files are `dev.jsonl`, `validation.jsonl`, `test.jsonl` (not `val`) an
 
 | File | What |
 | --- | --- |
-| `services/api/qwiklog/ask/periods.py` | The type, the resolver, the calendar text |
+| `services/api/enterlogue/ask/periods.py` | The type, the resolver, the calendar text |
 | `evals/ask/periods.jsonl` | The lab's 40 cases (copy of `evals/ask/lab/periods.jsonl`, same ids `P01` to `P40`) |
 | `tests/ask/test_periods.py` | New |
 | `evals/run.py` | `--suite periods` scores the single-call period reading (used at step 4's live run and at the gate) |
@@ -370,7 +370,7 @@ A span ending after today, a start after its end, a missing field for the kind, 
 | `test_the_lab_periods_resolve_to_the_lab_dates` | For each case of `runs/x5_oss20*.jsonl` saved in `evals/ask/lab/runs/`, `resolve(Period(**saved_period), date(2026,12,3))` equals the saved `got` (this ports the lab's scoring offline) |
 | `test_calendar_text` | 35 entries, the first is today, weekdays correct, no digit-free surprise (it holds dates, as intended) |
 
-**Live scoring** (needs the owner's go-ahead): `GROQ_API_KEY="$GROQ_API_KEY_2" QWIKLOG_GROQ_MODEL_RESEARCH=openai/gpt-oss-20b QWIKLOG_RESEARCH_DAILY_TOKENS=100000 .venv/bin/python -m evals.run --suite periods --live --model openai/gpt-oss-20b --variant plain|calendar`. The single call uses **role `research`** (the research charge), on the model that `QWIKLOG_GROQ_MODEL_RESEARCH` names. Task G's ban on that setting is lifted for research runs only; the frozen experiment never sets it. **About 500 tokens a case (plain) and 760 (calendar): 20,000 and 30,000 tokens for 40 cases, one day.** The scores are recorded in the phase log. The pass decision is the gate's (step 20).
+**Live scoring** (needs the owner's go-ahead): `GROQ_API_KEY="$GROQ_API_KEY_2" ENTERLOGUE_GROQ_MODEL_RESEARCH=openai/gpt-oss-20b ENTERLOGUE_RESEARCH_DAILY_TOKENS=100000 .venv/bin/python -m evals.run --suite periods --live --model openai/gpt-oss-20b --variant plain|calendar`. The single call uses **role `research`** (the research charge), on the model that `ENTERLOGUE_GROQ_MODEL_RESEARCH` names. Task G's ban on that setting is lifted for research runs only; the frozen experiment never sets it. **About 500 tokens a case (plain) and 760 (calendar): 20,000 and 30,000 tokens for 40 cases, one day.** The scores are recorded in the phase log. The pass decision is the gate's (step 20).
 
 **Exit check:** `T tests/ask/test_periods.py` passes. **Stream:** A. **Depends on:** none (G2 for the live run, which is the third live run in the order of section 15). **Spend:** about 50,000 tokens in all, `gpt-oss-20b`, one day.
 
@@ -457,8 +457,8 @@ Each view then gets `ALTER VIEW ask.<name> OWNER TO qwiklog_ask_owner;` and `GRA
 | File | Change |
 | --- | --- |
 | `db/migrations/010_ask_views.sql` | New: schema, grants, policies, six views (the roles and the membership come from `provision`) |
-| `services/api/qwiklog/platform/manage.py` | `provision` creates the two roles and the membership, and its membership check allows that one (above) |
-| `services/api/qwiklog/readiness.py` | The `_database` probe also reads `ask.sale_lines` (this migration adds views, no table; its newest relation joins the probe) |
+| `services/api/enterlogue/platform/manage.py` | `provision` creates the two roles and the membership, and its membership check allows that one (above) |
+| `services/api/enterlogue/readiness.py` | The `_database` probe also reads `ask.sale_lines` (this migration adds views, no table; its newest relation joins the probe) |
 | `db/README.md` | "Upgrade for Ask": roles and the one allowed membership; the paragraph "dedicated roles that ... have no memberships" says "no memberships except the reader's one in `qwiklog_ask_reader`" |
 | `tests/platform/test_provision_roles.py` | New |
 | `tests/ask/test_views_basic.py` | New |
@@ -502,14 +502,14 @@ Each view then gets `ALTER VIEW ask.<name> OWNER TO qwiklog_ask_owner;` and `GRA
 ### 9.1 Common code (step 7)
 
 ```python
-# qwiklog/ask/reader.py
+# enterlogue/ask/reader.py
 class AskReader:
     def __init__(self, cred: Credential, *, capability: str = "model.use"): ...   # Credential: Phase 2 step 1 (bearer or session)
     def rows(self, sql: str, params: dict | tuple = ()) -> list[dict]:
-        """One read-only transaction (qwiklog.platform.db.session, readonly=True), then
+        """One read-only transaction (enterlogue.platform.db.session, readonly=True), then
         SET LOCAL ROLE qwiklog_ask_reader and SET LOCAL statement_timeout = '3s'. Rows are dicts."""
 
-# qwiklog/ask/tools.py
+# enterlogue/ask/tools.py
 class ToolError(Exception): ...                      # the message goes back to the model
 
 class Tools:
@@ -530,7 +530,7 @@ Every tool is a method with a pydantic argument model (`extra="forbid"`, strict)
 
 | Tool and signature | Answers | Source view and rule | Result text (example) | Gold-figure test |
 | --- | --- | --- | --- | --- |
-| `find_records(kind: "product" \| "party", search_words: list[str] (1 to 8, each up to 60 characters))` | products, or parties of **every role** (customer and supplier), so the role comes from the record found ("Noor ko kitne dene hain") | `ask.products` and `ask.parties` with `public.similarity(lower(term), lower(label))` over name and aliases, threshold 0.2, exact = a term equals the name or an alias after `qwiklog.text` normalisation (case-fold, Unicode form, whitespace only), exact first, at most 8. After migration 020 also `ask.aliases`. No `retired` filter until migration 017. **The single exact match is used and similar names are listed as alternatives** (register) | `r1: Aslam (customer, exact match)` `r2: Islam (customer)` / `r3: Milk (product, bottle, exact match)` / `No records like those words.` | `find_records("party", ["Aslam", "اسلم"])` gives Aslam as `r1` exact and Islam as `r2`; `["Noor"]` finds the supplier "Noor Traders"; `["chai"]` offers both teas, none exact; the other shop's Aslam never appears |
+| `find_records(kind: "product" \| "party", search_words: list[str] (1 to 8, each up to 60 characters))` | products, or parties of **every role** (customer and supplier), so the role comes from the record found ("Noor ko kitne dene hain") | `ask.products` and `ask.parties` with `public.similarity(lower(term), lower(label))` over name and aliases, threshold 0.2, exact = a term equals the name or an alias after `enterlogue.text` normalisation (case-fold, Unicode form, whitespace only), exact first, at most 8. After migration 020 also `ask.aliases`. No `retired` filter until migration 017. **The single exact match is used and similar names are listed as alternatives** (register) | `r1: Aslam (customer, exact match)` `r2: Islam (customer)` / `r3: Milk (product, bottle, exact match)` / `No records like those words.` | `find_records("party", ["Aslam", "اسلم"])` gives Aslam as `r1` exact and Islam as `r2`; `["Noor"]` finds the supplier "Noor Traders"; `["chai"]` offers both teas, none exact; the other shop's Aslam never appears |
 | `balance(party: ref, period: Period \| null)` | what a customer owes, or what the shop owes a supplier, now or as of a day | `ask.journal`: `receivable` (customer) or `-payable` (supplier) by `party_id`, `business_date <= end`. `period` must be `now` (default) or `as_of_date` | `f1 = Rs 4,160.00 \| what {r1} owes the shop \| through Thu 3 Dec 2026` | Q01 = 416000, Q02 Islam = 148000, Q09 Noor Traders = 1520000, Q16 Ali Wholesale; an as-of day equals the sum through that day by hand |
 | `stock(product: ref \| null)` | quantity on hand (base unit, said so) and its value at average cost; null = every product (at most 30 listed) | `ask.entry_lines`: `SUM(stock_delta)` and `SUM(stock_value_delta_paisa)` by product | `f1 = 30 bottle \| {r3} in stock now \| through ...` `f2 = Rs 4,500.00 \| value of {r3} in stock, at average cost` | Q03 Milk = "30"; value equals `reports.stock` `value_paisa` for the product |
 | `sales(period: Period, product: ref \| null, measure: "amount" \| "quantity" \| "gross_amount" \| "returned_amount" \| "returned_quantity")` | net sales (default), or gross, or returned, whole shop or one product. `quantity` needs a product | Whole shop: `ask.journal` (`-SUM(delta_paisa)` of `sales` and `sales_returns`; gross = `sales` only; returned = `sales_returns`). One product: `ask.sale_lines` (net = `SUM`, gross = `effect = 'sold'`, returned = `-SUM WHERE effect = 'returned'`). Description says "returned goods count whether resalable or damaged" | `f1 = Rs 8,840.00 \| net sales of the whole shop, less returns \| Mon 23 Nov to Sun 29 Nov 2026` | Q04 Sugar quantity last week = "12"; Q05 net this month = 512000 (the reversed soap sale included); Q07 Rice = "21"; Q08 yesterday = 48000; product net sales equal the shop's net on a one-product day; gross minus returned equals net |
@@ -545,7 +545,7 @@ Every tool is a method with a pydantic argument model (`extra="forbid"`, strict)
 | `party_entries(party: ref, kind: "sale" \| "purchase" \| "payment" \| "return" \| "any" = "any", period: Period \| null, last: int = 5 (1 to 10))` | a party's entries, newest first (the last payment, its date). **Reversed entries and reversals are left out.** The result also names the kinds this party has (`Kinds for this party: sale, customer_receipt`) so a wrong guess is visible | `ask.entries` | `r8: sale on {d2}; total f4; left unpaid f5` (an entry is a record ref) | Q22 last payment date = gold; Q23 last bill amount; Q24 chain (`ranking` then `party_entries` then `entry_detail`) |
 | `entry_detail(entry: ref)` | one entry's lines | `ask.entry_lines` by `event_id` | per line: `{r3}: quantity f6; amount f7; resalable` | the Q24 items: Sugar, with the damaged return named |
 | `difference(a: label, b: label)` | `a - b`, computed by PostgreSQL | `SELECT %s::numeric - %s::numeric` through the reader. Same unit required; a date label is refused. **A difference with a `u` label is `u`** | `f9 = Rs -3,240.00 \| {f1} minus {f2}: ... \| ` | Q18 difference = -324000 |
-| `search_help(words: str)` | up to 3 help passages | the local index (step 17). Registered only when `QWIKLOG_ASK_HELP_INDEX` is set | `h1: How profit is worked out` then the passage text | step 17 |
+| `search_help(words: str)` | up to 3 help passages | the local index (step 17). Registered only when `ENTERLOGUE_ASK_HELP_INDEX` is set | `h1: How profit is worked out` then the passage text | step 17 |
 | `query(sql: str, purpose: str)` | guarded SQL when no tool fits | step 11 | `row 1: ... u1 = ...` | step 11 |
 | `finish(...)` | ends the question (`Finish`, section 2.5) | checked by code (section 10) | none | step 12 |
 
@@ -561,7 +561,7 @@ Every tool is a method with a pydantic argument model (`extra="forbid"`, strict)
 | **7** (4.3a) | `ask/reader.py`, `ask/labels.py`, `ask/format.py`, `ask/tools.py` (core, `find_records`, `balance`, `stock`), `tests/ask/test_tools_core.py`, `tests/ask/test_tools_records.py` | `test_labels_are_numbered_and_reused` (the same record found twice keeps its ref); `test_description_has_no_digit` (property over every tool's labels); `test_names_in_descriptions_are_braced_refs` ("Red Tea 95 g" appears as `{r7}`); `test_unknown_ref_is_an_error_text`; `test_database_error_is_not_echoed`; `test_find_records_exact_first_and_alternatives`; `test_find_records_searches_every_party_role`; `test_near_twins` (Aslam, Islam; two Alis); `test_other_shop_never_found`; `test_balance_gold` (Q01, Q02, Q09, Q16, an as-of day); `test_stock_gold` (Q03 and the value against `reports.stock`) | `T tests/ask/test_tools_core.py tests/ask/test_tools_records.py` passes |
 | **8** (4.3b) | `ask/tools.py` (sales family), `tests/ask/test_tools_sales.py` | `test_sales_gold` (Q04, Q05, Q07, Q08, with the reversed soap sale and the damaged return); `test_sales_measures_agree` (gross minus returned equals net; product net equals the whole shop's on a one-product day); `test_sales_by_day_s02`; `test_sales_by_customer_s03`; `test_credit_bills_s04_s06_q25`; `test_a_future_period_is_refused`; `test_quantity_needs_a_product` | `T tests/ask/test_tools_sales.py` passes |
 | **9** (4.3c) | `ask/tools.py` (purchases, expenses, profit, money_in), `tests/ask/test_tools_books.py` | `test_purchases_s07_and_reversal`; `test_expenses_gold` (Q14, Q15, a category with no spend gives zero); `test_an_unknown_category_is_an_error_text` (the shop's categories are listed); `test_profit_equals_reports_profit_on_the_invariant_seeds` (the six seeds of `tests/ledger/test_invariants.py`, every one of the eleven lines and every period shape: none, one day, a range) and on the hand-worked book of `tests/ledger/test_reports.py`; `test_money_in_gold` (Q10, Q11, Q12 and equality with `reports.tender_book` closing); `test_money_in_refuses_a_flow_period` | `T tests/ask/test_tools_books.py` passes |
-| **10** (4.3d) | `ask/tools.py` (ranking, party_entries, entry_detail, difference, finish), `ask/schemas.py`, `tests/ask/test_tools_lists.py`, `tests/ask/test_tool_schemas.py` | `test_ranking_gold` (Q17, Q19, Q20); `test_party_entries_q22_q23` (reversals skipped; kinds named); `test_entry_detail_q24`; `test_difference_is_computed_by_postgres_and_marks_unchecked` (Q18; a `u` operand gives `u`; unit mismatch refused); `test_a_figure_card_pages_its_entries` (a figure with more than 8 entries: the `entries` filter returns all through `GET /api/events` pages, no cap of 8); `test_tool_schemas_shape` (every tool's JSON schema, the expense category a plain string, not an enum: `additionalProperties: false`, only non-null fields required, nullable fields as `anyOf`, no `type: [T, "null"]`, names equal the table above, `finish` present; `query` absent when `QWIKLOG_ASK_SQL=0`; `search_help` absent when no index); `test_tool_text_budget` (the list at most 6,000 characters; the system prompt at most 5,000) | `T tests/ask/test_tools_lists.py tests/ask/test_tool_schemas.py` passes |
+| **10** (4.3d) | `ask/tools.py` (ranking, party_entries, entry_detail, difference, finish), `ask/schemas.py`, `tests/ask/test_tools_lists.py`, `tests/ask/test_tool_schemas.py` | `test_ranking_gold` (Q17, Q19, Q20); `test_party_entries_q22_q23` (reversals skipped; kinds named); `test_entry_detail_q24`; `test_difference_is_computed_by_postgres_and_marks_unchecked` (Q18; a `u` operand gives `u`; unit mismatch refused); `test_a_figure_card_pages_its_entries` (a figure with more than 8 entries: the `entries` filter returns all through `GET /api/events` pages, no cap of 8); `test_tool_schemas_shape` (every tool's JSON schema, the expense category a plain string, not an enum: `additionalProperties: false`, only non-null fields required, nullable fields as `anyOf`, no `type: [T, "null"]`, names equal the table above, `finish` present; `query` absent when `ENTERLOGUE_ASK_SQL=0`; `search_help` absent when no index); `test_tool_text_budget` (the list at most 6,000 characters; the system prompt at most 5,000) | `T tests/ask/test_tools_lists.py tests/ask/test_tool_schemas.py` passes |
 
 `ask/schemas.py` exports `tool_specs(*, sql: bool, help: bool) -> list[dict]` (the list sent as `tools`), built from the pydantic argument models with the two rules above (nullable fields as `anyOf`, required only for non-null fields: Groq validates the arguments).
 
@@ -621,7 +621,7 @@ The description names the row's other values ("total_paisa for customer = Bilal,
 | `test_status_is_unverified_for_u_and_from_search_labels` | Table of finishes: `u1` named; a `from_search` ref named with no fixed tool giving the same record; the same ref confirmed by `find_records`; S02 without and with `sales_by_day`: status and marker as in 10.4 |
 | `test_a_difference_of_a_u_label_is_u` | |
 | `test_search_text_with_digits_never_reaches_a_description` | A product row "Red Tea 95g" appears in the tool text, and as `#` in the description |
-| `test_the_tool_is_absent_when_switched_off` | `QWIKLOG_ASK_SQL=0` removes it from `tool_specs` and a call to it is an unknown-tool error |
+| `test_the_tool_is_absent_when_switched_off` | `ENTERLOGUE_ASK_SQL=0` removes it from `tool_specs` and a call to it is an unknown-tool error |
 
 **Exit check:** `T tests/ask/test_sql_guard.py tests/ask/test_sql_tool.py` passes (the 27 attacks rejected; plain reads accepted; bypassed SQL cannot see another shop or a base table: the step 6 tests). **Stream:** A. **Depends on:** steps 7 and 10. **Spend:** none.
 
@@ -629,10 +629,10 @@ The description names the row's other values ("total_paisa for customer = Bilal,
 
 **Goal.** A question becomes tool calls, a checked finish, and a status. Native tool calls only (form A); form B is not built.
 
-**Files:** `ask/prompt.py` (the versioned system prompt, read from the file `qwiklog/ai/prompts/ask_step.txt`, and the first-message builder), `ask/graph.py` (LangGraph as the runner only: no checkpointer, no LangChain model integration, as for entry), `ask/status.py` (`from_search` and status rules), `tests/ask/test_agent_loop.py`, `tests/ask/test_agent_audit.py`, `tests/ask/scripted.py` (a scripted stand-in for Groq: given a list of tool calls, answers each model call; used by every agent test).
+**Files:** `ask/prompt.py` (the versioned system prompt, read from the file `enterlogue/ai/prompts/ask_step.txt`, and the first-message builder), `ask/graph.py` (LangGraph as the runner only: no checkpointer, no LangChain model integration, as for entry), `ask/status.py` (`from_search` and status rules), `tests/ask/test_agent_loop.py`, `tests/ask/test_agent_audit.py`, `tests/ask/scripted.py` (a scripted stand-in for Groq: given a list of tool calls, answers each model call; used by every agent test).
 
 ```python
-# qwiklog/ask/graph.py
+# enterlogue/ask/graph.py
 MAX_CALLS = 6
 @dataclass
 class AgentResult:
@@ -729,12 +729,12 @@ Rules that hold for every row: a refused call counts toward the six; tool result
 **Files:** `continuation.py` (new functions beside the old ones), `ask/service.py`, `api_models.py` (`AskInput`, with `transcription_id`: section 2.4), `main.py` (a function `ask_agent(...)`, **not routed yet**), `tests/ask/test_thread.py`, `tests/ask/test_service.py`.
 
 ```python
-# qwiklog/continuation.py  (the old issue/read stay until step 22)
+# enterlogue/continuation.py  (the old issue/read stay until step 22)
 THREAD_TTL = 1800            # 30 minutes
 def issue_thread(shop: str, actor: str, turns: list[dict]) -> str
 def read_thread(thread_token: str, shop: str, actor: str) -> list[dict]    # Problem 409 on any failure
 
-# qwiklog/ask/service.py
+# enterlogue/ask/service.py
 def answer(cred: Credential, question: str, *, today: date, selection: str | None = None,
            continuation: str | None = None, trace: AnswerTrace | None = None) -> dict
     """The /api/ask body of section 2.4 (without the HTTP wrapper). Opens the audit rows (questions and
@@ -779,7 +779,7 @@ No figure **value** is carried. Refs keep their numbers, so `r1` in a follow-up 
 
 **Goal.** The model writes the sentence. Code writes every figure.
 
-**Files:** `ask/reply.py` (the prompt, read from `qwiklog/ai/prompts/ask_reply.txt`, the material, the guard), `ask/response.py` (`MARKER`, the cards and the body of section 2.4), `ask/format.py` (formatting), `tests/ask/test_reply_guard.py`, `tests/ask/test_response.py`, `tests/ask/test_ask_api.py`.
+**Files:** `ask/reply.py` (the prompt, read from `enterlogue/ai/prompts/ask_reply.txt`, the material, the guard), `ask/response.py` (`MARKER`, the cards and the body of section 2.4), `ask/format.py` (formatting), `tests/ask/test_reply_guard.py`, `tests/ask/test_response.py`, `tests/ask/test_ask_api.py`.
 
 **The reply step** (role `ask_reply`, `response_format` json schema `{"reply": string}` named `reply`; on Qwen the gateway uses JSON-object mode). It writes one to three sentences in the question's language and script (Roman Urdu, Urdu script, English, or the same mix), with each figure as `{f1}`, each unchecked figure as `{u1}`, each date as `{d1}`, each name as `{r1}`. **Material it sees:** the question, the status, and for each chosen label its description (no number), and for a clarification the question and the options as `{r…}` labels. It never sees a value, a name, or a date.
 
@@ -838,7 +838,7 @@ def guard(text: str, chosen: list[str], known: set[str], *, answered: bool) -> l
 
 **Files:** `evals/ask_suite.py` (the Ask scorer module, ported from `evals/ask/lab/score.py`; a flat module beside `evals/run.py`, because `evals/` has no `__init__.py`), `evals/run.py` (`--suite ask`, `--split dev|validation|test|hostile`, `--ask-step-model`, `--ask-reply-model`, `--ids`, `--repeat`, `--words`), `evals/ask/replay.py`, `tests/evals/test_ask_suite.py`, `evals/replies/ask-dev-seed.jsonl` (a small recorded file made from the lab's saved exchanges for Q01, Q22, Q18 and one refusal, so CI scores something real).
 
-**Record and replay.** Live: for each case the runner builds the fixture shop once (`evals/ask/fixture/seed.py`), calls `ask.service.answer(...)` in-process with `QWIKLOG_BUDGET=research`, and a spy around `gateway.httpx.post` saves every exchange (role, request hash, response message, usage). Offline: the same call with `gateway.httpx.post` answering from the saved exchanges **in order**; tools run against the fixture database, so a changed tool shows as a changed figure. A request count that differs from the saved one is an `error` ("replay out of sync").
+**Record and replay.** Live: for each case the runner builds the fixture shop once (`evals/ask/fixture/seed.py`), calls `ask.service.answer(...)` in-process with `ENTERLOGUE_BUDGET=research`, and a spy around `gateway.httpx.post` saves every exchange (role, request hash, response message, usage). Offline: the same call with `gateway.httpx.post` answering from the saved exchanges **in order**; tools run against the fixture database, so a changed tool shows as a changed figure. A request count that differs from the saved one is an `error` ("replay out of sync").
 
 **Verdicts** (per case; the lab's, plus the plan's):
 
@@ -879,7 +879,7 @@ A teammate who has not seen the tools writes **at least 30 questions**: follow-u
 
 The knowledge base itself is written by the separate session from [its plan](ask-knowledge-base-plan.md). This step builds only the interface so that `search_help` works the day the index exists.
 
-**Files:** `ask/help_index.py` (the loader module; renamed from `ask/help.py` so it does not sit beside the data folder), `tests/ask/test_help_hook.py`. The passages stay in the data folder `qwiklog/ask/help/`.
+**Files:** `ask/help_index.py` (the loader module; renamed from `ask/help.py` so it does not sit beside the data folder), `tests/ask/test_help_hook.py`. The passages stay in the data folder `enterlogue/ask/help/`.
 
 ```python
 @dataclass(frozen=True)
@@ -887,10 +887,10 @@ class Passage: id: str; title: str; text: str; version: int
 class HelpIndex(Protocol):
     def search(self, words: str, k: int = 3) -> list[Passage]
 def load_index(path: str) -> HelpIndex     # raises Problem 503 if unreadable; never returns an empty fake
-# python -m qwiklog.ask.help_index build --passages qwiklog/ask/help --out <index path> [--embedder bge-m3|stub]
+# python -m enterlogue.ask.help_index build --passages enterlogue/ask/help --out <index path> [--embedder bge-m3|stub]
 ```
 
-**The index-build command** reads every passage in `qwiklog/ask/help/`, refuses one that holds a digit, embeds the passages and writes the index file that `QWIKLOG_ASK_HELP_INDEX` names, with the knowledge-base version and the embedding model recorded in it. Phase 6 (6.5, the release manifest, and 6.7) calls this command. The default embedder is `BAAI/bge-m3` (run by hand); **CI uses `--embedder stub`**.
+**The index-build command** reads every passage in `enterlogue/ask/help/`, refuses one that holds a digit, embeds the passages and writes the index file that `ENTERLOGUE_ASK_HELP_INDEX` names, with the knowledge-base version and the embedding model recorded in it. Phase 6 (6.5, the release manifest, and 6.7) calls this command. The default embedder is `BAAI/bge-m3` (run by hand); **CI uses `--embedder stub`**.
 
 The agent writes English search words as `search_help`'s argument. The tool returns up to 3 passages as `h1..h3` with their text. `finish(answered, passages=[h1])` for a help answer; the reply cites it (the card shows the passage title, `passages` in the body). A passage never supplies a figure; if the question also asks for a figure, the figure comes from a fixed tool. **Passage text must contain no digit** (a rule of the [knowledge-base plan](ask-knowledge-base-plan.md); this step's test pins it for the fixture index, and the build command refuses a passage with one) so the reply model cannot copy one.
 
@@ -904,8 +904,8 @@ The agent writes English search words as `search_help`'s argument. The tool retu
 
 | File | Change |
 | --- | --- |
-| `services/api/qwiklog/main.py` | `GET /api/reports/measure?name=sales\|purchases\|expenses\|profit\|stock\|balance\|credit_bills\|money_in&start&end&as_of&product_id&party_id&category&measure&tender` returns `{"figures": [card, ...]}` using the same card shape as section 2.4. Capability `shop.read` (a viewer may read reports). Calls `compute_*` through `AskReader(cred, capability="shop.read")` |
-| `services/api/qwiklog/ask/tools.py` | The `compute_*` layer is public |
+| `services/api/enterlogue/main.py` | `GET /api/reports/measure?name=sales\|purchases\|expenses\|profit\|stock\|balance\|credit_bills\|money_in&start&end&as_of&product_id&party_id&category&measure&tender` returns `{"figures": [card, ...]}` using the same card shape as section 2.4. Capability `shop.read` (a viewer may read reports). Calls `compute_*` through `AskReader(cred, capability="shop.read")` |
+| `services/api/enterlogue/ask/tools.py` | The `compute_*` layer is public |
 | `apps/web/components/Reports.tsx` | A "Sales and credit" card that calls the endpoint (net, gross and returned sales; credit bills; purchases) |
 | `tests/ask/test_dashboard_measures.py` | `test_measure_equals_the_ask_tool` (the same figure for the same period from the endpoint and from the tool); `test_profit_lines_equal_the_profit_report`; `test_stock_equals_the_stock_report`; `test_a_viewer_can_read_measures_but_not_ask` (200 on the measure, 403 on `/api/ask`) |
 
@@ -954,7 +954,7 @@ The `answer` text and every name are shown as text (never as HTML). The panel ke
 
 **Needs the owner's go-ahead** for every run. Run **one at a time** on the second account (every live run in the build shares its research counter), paced over days, **one run a day**; the harness resumes where a daily limit stops it. The build plan's order of live runs is: G1 check; R0.0 qualification; Phase 4 periods (step 4); Phase 3A L1 to L3; **the Ask hostile and development sets on `gpt-oss-20b` (runs 1 and 2 below)**; 3A L4 to L7; R0.6; **Ask on Qwen (run 3)**; 3B; voice; R2. The whole build uses about 6 to 7 million tokens (Qwen about 1.6M, `gpt-oss-20b` about 2.6M, `gpt-oss-safeguard-20b` 1.1M to 2.0M). First declare the host memory limit (for example 4 GB) before choosing the retrieval model (Phase 6 uses the same number).
 
-**Environment for every live run:** `set -a && . ./.env && set +a`, then `GROQ_API_KEY="$GROQ_API_KEY_2" QWIKLOG_BUDGET=research QWIKLOG_RESEARCH_DAILY_TOKENS=<allowance> QWIKLOG_ACTOR_RPM=60 QWIKLOG_SHOP_DAILY_TOKENS=1000000`. **The research allowance counts every model together, not each model on its own,** so set it to the day's sum (for two models running on one day, 400,000).
+**Environment for every live run:** `set -a && . ./.env && set +a`, then `GROQ_API_KEY="$GROQ_API_KEY_2" ENTERLOGUE_BUDGET=research ENTERLOGUE_RESEARCH_DAILY_TOKENS=<allowance> ENTERLOGUE_ACTOR_RPM=60 ENTERLOGUE_SHOP_DAILY_TOKENS=1000000`. **The research allowance counts every model together, not each model on its own,** so set it to the day's sum (for two models running on one day, 400,000).
 
 | Run | Command (all start `.venv/bin/python -m evals.run`) | Cases | Tokens (estimate) | Model | Allowance a day | Days |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -992,8 +992,8 @@ Only after the gate shows the new path matches or beats today's on the developme
 
 | File | Change |
 | --- | --- |
-| `services/api/qwiklog/main.py` | `POST /api/ask` calls `ask.service.answer` (the body of section 2.4); capability `model.use`; the old branch is deleted from the route |
-| `services/api/qwiklog/api_models.py` | `AskInput` is the request model |
+| `services/api/enterlogue/main.py` | `POST /api/ask` calls `ask.service.answer` (the body of section 2.4); capability `model.use`; the old branch is deleted from the route |
+| `services/api/enterlogue/api_models.py` | `AskInput` is the request model |
 | `apps/web/components/Questions.tsx` | Replaced by `AskPanel` (mounted where `Questions` was) |
 | `apps/web/e2e/clarification.spec.mjs` | The question half is updated to the new body (the entry half is unchanged) |
 | the system tests listed in step 22 | updated to the new behaviour with scripted agents |
@@ -1006,18 +1006,18 @@ Only after the gate shows the new path matches or beats today's on the developme
 
 | What | Where | Also touched |
 | --- | --- | --- |
-| Today's question interpreter, its regexes and word lists (kab, mujhe ... dena, tha/thi/was, kal, the qualifiers, period words, `MONEY_UNITS`) | delete `services/api/qwiklog/ask/questions.py` | `ask/__init__.py` keeps its docstring |
-| The whole `reporting/` package: `language.py` (`_VARIANTS`, period and unit words, fuzzy record ranking, **`_rank`**), `answer.py` (English templates), `registry.py`, `sql.py`, `__init__.py` | delete `services/api/qwiklog/reporting/` (registry and SQL builder exist only for today's Ask; `research/` keeps its own frozen copy, `research/intent.py` its own `_rank`; **`research/` is not touched**) | `main.py` import `from .reporting import run_prepared` removed; the module docstring of `platform/catalog.py` |
-| The `question` gateway role | `ai/gateway.py` (`ROLES`, `REASONING_ROOM`, the `output_cap` branch); `README.md` and `.env.example` (`QWIKLOG_GROQ_MODEL_QUESTION`) | `tests/groq_stub.py` (`role_of` mentions of `"question"`, the question-reply default) |
+| Today's question interpreter, its regexes and word lists (kab, mujhe ... dena, tha/thi/was, kal, the qualifiers, period words, `MONEY_UNITS`) | delete `services/api/enterlogue/ask/questions.py` | `ask/__init__.py` keeps its docstring |
+| The whole `reporting/` package: `language.py` (`_VARIANTS`, period and unit words, fuzzy record ranking, **`_rank`**), `answer.py` (English templates), `registry.py`, `sql.py`, `__init__.py` | delete `services/api/enterlogue/reporting/` (registry and SQL builder exist only for today's Ask; `research/` keeps its own frozen copy, `research/intent.py` its own `_rank`; **`research/` is not touched**) | `main.py` import `from .reporting import run_prepared` removed; the module docstring of `platform/catalog.py` |
+| The `question` gateway role | `ai/gateway.py` (`ROLES`, `REASONING_ROOM`, the `output_cap` branch); `README.md` and `.env.example` (`ENTERLOGUE_GROQ_MODEL_QUESTION`) | `tests/groq_stub.py` (`role_of` mentions of `"question"`, the question-reply default) |
 | The old request model and token | `api_models.QuestionInput` (and its validator); `continuation.issue` and `continuation.read` (the thread functions stay) | `tests/system/test_product_workflows.py`, `tests/system/test_audit.py` (the `continuation`-bound cases) |
 | The `ask` scorer `ask_fields`, `window`, `--suite ask-legacy` | `evals/run.py` | `tests/evals/test_recorded_replies.py` (the two legacy parameters), delete `evals/ask/legacy-dev.jsonl`, `evals/replies/ask-legacy-dev*.jsonl` |
 | Old web code | `apps/web/lib/api.ts` (`AskResult`), the old parts of `apps/web/e2e/clarification.spec.mjs` | |
 | Tests that exercise the deleted code | delete `tests/ask/test_product.py` (11 tests); delete the two question tests and the `ASK_CATALOG` and `prepare_product` imports in `tests/capture/test_review_findings.py`; rewrite `tests/ledger/test_reports.py` lines 36 to 37 and the "Ask and the profit report agree" block (from `def asked`) to use the tools (the same assertions are in step 9's `test_profit_equals_reports_profit...`); `tests/platform/test_model_gateway.py` lines 76, 230, 238, 243, 331 use `clarify` or `entry` instead of `question` | |
 | System tests that call `/api/ask` | `tests/system/test_payments.py:76`, `test_phase1_acceptance.py:365`, `test_shop.py:56`, `test_phase0_acceptance.py` (lines 97, 114, 246, 254, 264), `test_product_workflows.py` (the Aslam clarification and free-text tests), `test_audit.py` (83 to 106) | rewritten with the scripted agent of step 12 and the new body |
 | Register rows | build plan section 3: the three question rows ("A question whose period the model left out takes it from the words"; "A currency word the model gives as the unit of a money question is ignored"; "A stock or balance question with no date is answered as of now") are removed | section 1 and section 19 of the build plan updated by the owner's session |
-| Not removed | the `report_*` SQL views (migrations are append-only; `tests/ledger` and `research/fixtures.py` use them), `capture/words.py` and `capture/vocab.py` (3B.6; `capture/vocab.normalize` goes in Phase 3 B11, and `find_records` uses `qwiklog/text.py`, not `vocab`) | |
+| Not removed | the `report_*` SQL views (migrations are append-only; `tests/ledger` and `research/fixtures.py` use them), `capture/words.py` and `capture/vocab.py` (3B.6; `capture/vocab.normalize` goes in Phase 3 B11, and `find_records` uses `enterlogue/text.py`, not `vocab`) | |
 
-**Exit check:** `T` passes; `.venv/bin/ruff check ...` passes; `grep -rn --exclude-dir=node_modules "ask.questions\|qwiklog.reporting\|QuestionInput\|ask_fields" services tests evals apps research | grep -v "services/api/qwiklog/research"` prints nothing (`apps/web/node_modules` is excluded); the three register rows are gone. **Stream:** B. **Spend:** none.
+**Exit check:** `T` passes; `.venv/bin/ruff check ...` passes; `grep -rn --exclude-dir=node_modules "ask.questions\|enterlogue.reporting\|QuestionInput\|ask_fields" services tests evals apps research | grep -v "services/api/enterlogue/research"` prints nothing (`apps/web/node_modules` is excluded); the three register rows are gone. **Stream:** B. **Spend:** none.
 
 ## 17. Found on the code: where the approved plan does not fit
 
@@ -1036,7 +1036,7 @@ Only after the gate shows the new path matches or beats today's on the developme
 | 11 | **The research allowance (50,000 a day by default, raised per run) counts every model together,** not each model's own 200,000. The plan's "200,000 per model" runs need it raised to the sum | Step 20's environment line |
 | 12 | **4.10's removal list is incomplete:** `reporting/registry.py` and `sql.py` also exist only for today's Ask; `QuestionInput`, the old token functions, many system tests and `tests/ledger/test_reports.py` refer to it | Step 22 lists every file |
 | 13 | **The continuation token lasts 15 minutes** today (`continuation.py`, `time.time() + 900`) and is bound to the question text and the day. The plan wants 30 minutes, bound to shop, actor and expiry | New thread functions (step 13); the old ones stay until step 22 |
-| 14 | **`QWIKLOG_ACTOR_RPM` is 10.** One question is 4 to 7 model calls | Task G, question 3 |
+| 14 | **`ENTERLOGUE_ACTOR_RPM` is 10.** One question is 4 to 7 model calls | Task G, question 3 |
 | 15 | **The Next.js dev proxy** (the `rewrites` in `apps/web/next.config.mjs`) has a 30-second default timeout. A waiting question would be cut | Step 19 sets `experimental.proxyTimeout` |
 | 16 | **Entries at risk of reading `reversed` rows:** the lab's `party_entries` listed reversals and reversed entries, so "the last payment" could name a reversed payment | The tool leaves them out (9.2) |
 | 17 | **Review labels:** build plan section 1 says "not built". `e1c2b10` on `fix/qwen-json-mode` builds them | Nothing for Phase 4 |
@@ -1060,7 +1060,7 @@ Each row is a row of the register (build plan section 3). The rows marked "Adds"
 | Fallback | Register row | What this plan does |
 | --- | --- | --- |
 | **Invalid step re-asked.** Trigger: Groq refuses a step (`json_validate_failed`, `tool_use_failed`, `output_parse_failed`), or the step names an unknown tool, ref or label, or a name like `functions.finish`. The error goes back as that step's result; it counts toward the six calls | "Invalid step re-asked (Ask)" | **Adds** in step 12 (`ask/graph.py`). More than one tool call, no tool call and bad arguments are the same row (invalid steps), not a new one |
-| **SQL search when no tool fits.** Trigger: the agent calls `query`. Guarded read-only SQL; its figures are `u` labels with the fixed marker. Switch `QWIKLOG_ASK_SQL`, default on | "SQL search when no tool fits (Ask)" | **Adds** in step 11 (`ask/tools.py`, `ask/sqlguard.py`) |
+| **SQL search when no tool fits.** Trigger: the agent calls `query`. Guarded read-only SQL; its figures are `u` labels with the fixed marker. Switch `ENTERLOGUE_ASK_SQL`, default on | "SQL search when no tool fits (Ask)" | **Adds** in step 11 (`ask/tools.py`, `ask/sqlguard.py`) |
 | **Reply re-asked once.** Trigger: the reply breaks the guard. One re-ask with the problems; a second failure is `reply: null` with a clear message and the figure cards still shown | "Reply re-asked once (Ask)" | **Adds** in step 14 (`ask/reply.py`) |
 | **The single exact `find_records` match is used, similar names are alternatives** | "Ask uses the single exact find_records match ..." | **Adds** in step 7 and the agent prompt (step 12) |
 | A question whose period the model left out takes it from the words; a currency word given as a unit is ignored; a stock or balance question with no date is answered as of now | the three rows of today's Ask | **Removes** in step 22 with `ask/questions.py` |
@@ -1071,7 +1071,7 @@ Each row is a row of the register (build plan section 3). The rows marked "Adds"
 | **Follow-up re-run.** Trigger: a follow-up names a carried figure. What happens: code re-runs that figure's tool with today's date and shows the fresh value and its as-of time; the thread token carries no values. Why: a figure from earlier may be stale | "Follow-up re-run" (new) | **Adds** in step 13 (`ask/service.py`) |
 | **Legacy bearer actors.** A pre-Phase-2 token works as an owner with no session | "Legacy bearer actors" (Phase 2's row) | Ask follows it: `answer` takes the `Credential` of Phase 2, so a legacy bearer token asks as the owner (step 13 test) |
 
-Not fallbacks: `search_help` absent when no index is set (the tool does not exist yet, and a help question is refused as `unsupported`); an unreadable index is a clear 503, not a silent empty answer; `QWIKLOG_ASK_CALENDAR` and `QWIKLOG_ASK_SQL` are switches that remove a feature, not substitute paths.
+Not fallbacks: `search_help` absent when no index is set (the tool does not exist yet, and a help question is refused as `unsupported`); an unreadable index is a clear 503, not a silent empty answer; `ENTERLOGUE_ASK_CALENDAR` and `ENTERLOGUE_ASK_SQL` are switches that remove a feature, not substitute paths.
 
 ## 20. Exit checks for the phase (from the build plan's acceptance, with the step that proves each)
 

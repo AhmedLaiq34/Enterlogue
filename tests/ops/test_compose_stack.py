@@ -13,10 +13,10 @@ SERVICES = COMPOSE["services"]
 # Every variable each service may receive. A new one must be added here on purpose.
 ALLOWED = {
     "db": {"POSTGRES_DB", "POSTGRES_PASSWORD", "POSTGRES_INITDB_ARGS", "LANG"},
-    "migrate": {"QWIKLOG_MIGRATOR_DSN", "QWIKLOG_WRITER_DSN", "QWIKLOG_READER_DSN"},
-    "manage": {"QWIKLOG_MIGRATOR_DSN", "QWIKLOG_WRITER_DSN", "QWIKLOG_READER_DSN", "QWIKLOG_DEMO_TOKEN"},
+    "migrate": {"ENTERLOGUE_MIGRATOR_DSN", "ENTERLOGUE_WRITER_DSN", "ENTERLOGUE_READER_DSN"},
+    "manage": {"ENTERLOGUE_MIGRATOR_DSN", "ENTERLOGUE_WRITER_DSN", "ENTERLOGUE_READER_DSN", "ENTERLOGUE_DEMO_TOKEN"},
     "web": set(),
-    "proxy": {"QWIKLOG_SITE", "QWIKLOG_TLS", "QWIKLOG_HTTP_PORT", "QWIKLOG_HTTPS_PORT"},
+    "proxy": {"ENTERLOGUE_SITE", "ENTERLOGUE_TLS", "ENTERLOGUE_HTTP_PORT", "ENTERLOGUE_HTTPS_PORT"},
     "bot": set(),
 }
 SECRETISH = re.compile(r"KEY|TOKEN|PASSWORD|DSN|SECRET")
@@ -31,14 +31,14 @@ def test_every_service_gets_only_its_allowed_variables():
     for service, allowed in ALLOWED.items():
         assert environment(service) <= allowed, service
     api = environment("api")
-    assert {"QWIKLOG_WRITER_DSN", "QWIKLOG_READER_DSN", "GROQ_API_KEY"} <= api
-    assert not api & {"QWIKLOG_MIGRATOR_DSN", "POSTGRES_PASSWORD", "QWIKLOG_DEMO_TOKEN"}
-    assert all(name == "GROQ_API_KEY" or name.startswith("QWIKLOG_") for name in api)
+    assert {"ENTERLOGUE_WRITER_DSN", "ENTERLOGUE_READER_DSN", "GROQ_API_KEY"} <= api
+    assert not api & {"ENTERLOGUE_MIGRATOR_DSN", "POSTGRES_PASSWORD", "ENTERLOGUE_DEMO_TOKEN"}
+    assert all(name == "GROQ_API_KEY" or name.startswith("ENTERLOGUE_") for name in api)
 
 
 def test_the_model_key_reaches_the_api_only_and_the_web_gets_no_secret():
     assert [s for s in SERVICES if "GROQ_API_KEY" in environment(s)] == ["api"]
-    assert [s for s in SERVICES if "QWIKLOG_MIGRATOR_DSN" in environment(s)] == ["migrate", "manage"]
+    assert [s for s in SERVICES if "ENTERLOGUE_MIGRATOR_DSN" in environment(s)] == ["migrate", "manage"]
     assert not any(SECRETISH.search(name) for name in environment("web"))
     assert not any("DSN" in name or "GROQ" in name for name in environment("db"))
 
@@ -49,14 +49,14 @@ def test_no_service_reads_env_file_or_names_the_native_database():
     for service in SERVICES.values():
         for value in (service.get("environment") or {}).values():
             if isinstance(value, str) and value.startswith("postgresql://"):
-                assert "@db:5432/qwiklog" in value
+                assert "@db:5432/enterlogue" in value
 
 
 def test_only_the_proxy_publishes_and_only_on_the_loopback_by_default():
     published = {name: s["ports"] for name, s in SERVICES.items() if s.get("ports")}
     assert list(published) == ["proxy"]
     for port in published["proxy"]:
-        assert port.startswith("${QWIKLOG_BIND_ADDRESS:-127.0.0.1}:")
+        assert port.startswith("${ENTERLOGUE_BIND_ADDRESS:-127.0.0.1}:")
 
 
 def test_no_privileged_container_host_network_or_docker_socket():
@@ -107,7 +107,7 @@ def test_the_build_context_leaves_out_secrets_and_local_state():
 
 
 def _configure():
-    spec = importlib.util.spec_from_file_location("qwiklog_configure", ROOT / "scripts" / "configure.py")
+    spec = importlib.util.spec_from_file_location("enterlogue_configure", ROOT / "scripts" / "configure.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)  # defines functions only; main() is not run
     return module
@@ -116,11 +116,11 @@ def _configure():
 def test_configure_takes_the_stack_passwords_from_existing_dsns_and_adds_nothing_twice():
     configure = _configure()
     text = ("POSTGRES_PASSWORD=a\n"
-            "QWIKLOG_WRITER_DSN=postgresql://qwiklog_writer:w1@127.0.0.1:55432/qwiklog\n"
-            "QWIKLOG_READER_DSN=postgresql://qwiklog_reader:r1@127.0.0.1:55432/qwiklog\n")
-    assert configure.missing_stack_values(text) == {"QWIKLOG_WRITER_PASSWORD": "w1", "QWIKLOG_READER_PASSWORD": "r1"}
-    full = text + "QWIKLOG_WRITER_PASSWORD=w1\nQWIKLOG_READER_PASSWORD=r1\n"
+            "ENTERLOGUE_WRITER_DSN=postgresql://qwiklog_writer:w1@127.0.0.1:55432/enterlogue\n"
+            "ENTERLOGUE_READER_DSN=postgresql://qwiklog_reader:r1@127.0.0.1:55432/enterlogue\n")
+    assert configure.missing_stack_values(text) == {"ENTERLOGUE_WRITER_PASSWORD": "w1", "ENTERLOGUE_READER_PASSWORD": "r1"}
+    full = text + "ENTERLOGUE_WRITER_PASSWORD=w1\nENTERLOGUE_READER_PASSWORD=r1\n"
     assert configure.missing_stack_values(full) == {}
     fresh = configure.new_values()
-    assert fresh["QWIKLOG_WRITER_DSN"].split(":")[2].split("@")[0] == fresh["QWIKLOG_WRITER_PASSWORD"]
-    assert fresh["QWIKLOG_READER_DSN"].split(":")[2].split("@")[0] == fresh["QWIKLOG_READER_PASSWORD"]
+    assert fresh["ENTERLOGUE_WRITER_DSN"].split(":")[2].split("@")[0] == fresh["ENTERLOGUE_WRITER_PASSWORD"]
+    assert fresh["ENTERLOGUE_READER_DSN"].split(":")[2].split("@")[0] == fresh["ENTERLOGUE_READER_PASSWORD"]

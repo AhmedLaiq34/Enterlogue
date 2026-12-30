@@ -10,8 +10,8 @@ import psycopg
 import pytest
 
 from helpers import VIEWS, as_ask_reader
-from qwiklog.platform.catalog import add_party
-from qwiklog.ledger import confirm
+from enterlogue.platform.catalog import add_party
+from enterlogue.ledger import confirm
 from test_posting import draft, invoice, line, post
 
 RS_99000 = 9_900_000
@@ -94,7 +94,7 @@ def test_unset_shop_gives_no_rows(shop, new_shop):
             clear(conn)
             assert conn.execute(f"SELECT * FROM ask.{view}").fetchall() == [], view
     # A plain reader connection that never authenticated: nothing set at all.
-    with psycopg.connect(os.environ["QWIKLOG_READER_DSN"]) as conn:
+    with psycopg.connect(os.environ["ENTERLOGUE_READER_DSN"]) as conn:
         conn.execute("SET LOCAL ROLE qwiklog_ask_reader")
         for view in VIEWS:
             assert conn.execute(f"SELECT * FROM ask.{view}").fetchall() == [], view
@@ -134,9 +134,9 @@ def test_bypassed_guard_cannot_cross_shops(shop, new_shop):
     for statement in ("SELECT * FROM dblink('dbname=postgres', 'SELECT 1') AS t(x int)",
                       "SELECT pg_read_file('/etc/passwd')",
                       "SELECT lo_import('/etc/passwd')",
-                      "SELECT lo_export(1, '/tmp/qwiklog_ask_test')",
+                      "SELECT lo_export(1, '/tmp/enterlogue_ask_test')",
                       "COPY (SELECT 1) TO PROGRAM 'true'",
-                      "COPY (SELECT 1) TO '/tmp/qwiklog_ask_test'"):
+                      "COPY (SELECT 1) TO '/tmp/enterlogue_ask_test'"):
         error = refused(shop.token, statement)
         assert other_id not in str(error) and aslam not in str(error)
 

@@ -12,19 +12,19 @@ from fastapi.testclient import TestClient
 from psycopg.rows import dict_row
 
 from evals.ask.fixture.seed import TODAY
-from qwiklog.ask.labels import Session
-from qwiklog.ask.measures import measure
-from qwiklog.ask.reader import AskReader
-from qwiklog.ask.tools import PROFIT_LINES, Tools
-from qwiklog.errors import Problem
-from qwiklog.ledger import reports
-from qwiklog.main import app
+from enterlogue.ask.labels import Session
+from enterlogue.ask.measures import measure
+from enterlogue.ask.reader import AskReader
+from enterlogue.ask.tools import PROFIT_LINES, Tools
+from enterlogue.errors import Problem
+from enterlogue.ledger import reports
+from enterlogue.main import app
 
 NOVEMBER = (date(2026, 11, 1), date(2026, 11, 30))
 
 
 def migrator():
-    return psycopg.connect(os.environ["QWIKLOG_MIGRATOR_DSN"], row_factory=dict_row)
+    return psycopg.connect(os.environ["ENTERLOGUE_MIGRATOR_DSN"], row_factory=dict_row)
 
 
 def values(body):

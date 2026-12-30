@@ -1,7 +1,7 @@
 # ADR 006: Ask as a reading agent
 
 Status: **accepted in part, 4 December 2026 (owner); the gate (build plan section 11, task 4.9) confirms the model and periods**. Proposed 3 December 2026. Designed with the owner in the Ask design session and measured in a lab (`.local/ask-lab/`, git-ignored). Not built. The final choice of step format and model per step waits for the gate (build plan task 4.9).
-ADR 005 stays reserved for the research decision (R0). Evidence: [Ask pipeline report](../research/ask-pipeline-report.md). Plan: [build plan, section 11](../../QWIKLOG_BUILD_PLAN.md).
+ADR 005 stays reserved for the research decision (R0). Evidence: [Ask pipeline report](../research/ask-pipeline-report.md). Plan: [build plan, section 11](../../ENTERLOGUE_BUILD_PLAN.md).
 
 ## Decision
 
@@ -153,7 +153,7 @@ A label's description holds no digit and no figure. Every `r`, `f` and `d` label
 - "What this reverses or replaces" names `intent._rank`. The function is `_rank` in `reporting/language.py`, which `ask/questions.py` imports. It goes with today's Ask (task 4.10).
 - The step format is native tool calls only (form A). Form B is not built.
 - The agent model is `openai/gpt-oss-20b`, provisional until the gate.
-- `QWIKLOG_ASK_SQL` is on by default. Its figures are never authoritative.
+- `ENTERLOGUE_ASK_SQL` is on by default. Its figures are never authoritative.
 - Viewers cannot ask. Ask needs `model.use`, which only owners hold (Phase 2, ADR 003 D10, which waits for the owner's answer).
 
 **Fallbacks.** These rows are to be added to the register in build plan section 3, each when its step merges (Phase 4 plan, section 19):
@@ -161,7 +161,7 @@ A label's description holds no digit and no figure. Every `r`, `f` and `d` label
 | Register row | Added by |
 | --- | --- |
 | Invalid step re-asked (Ask). This covers Groq's three 400 codes, an unknown tool, ref or label, a name like `functions.finish`, more than one tool call, no tool call, and bad arguments. Each counts toward the six calls | Step 12 |
-| SQL search when no tool fits (Ask), switch `QWIKLOG_ASK_SQL` | Step 11 |
+| SQL search when no tool fits (Ask), switch `ENTERLOGUE_ASK_SQL` | Step 11 |
 | Ask SQL limit: no `LIMIT`, or a `LIMIT` above 51, is rewritten to `LIMIT 51`, and at most 20 rows are shown | Step 11 |
 | Reply re-asked once (Ask) | Step 14 |
 | Ask uses the single exact `find_records` match, and similar names are alternatives | Steps 7 and 12 |
@@ -173,7 +173,7 @@ The three fallbacks of today's Ask are removed with `ask/questions.py`. Those ar
 
 ### Part 2: role defaults
 
-Not written yet. It is recorded when G4a merges: `ask_step` and `ask_reply` default to `openai/gpt-oss-20b`, and every other role uses `QWIKLOG_GROQ_MODEL` unless its own variable is set.
+Not written yet. It is recorded when G4a merges: `ask_step` and `ask_reply` default to `openai/gpt-oss-20b`, and every other role uses `ENTERLOGUE_GROQ_MODEL` unless its own variable is set.
 
 ## Gate result
 

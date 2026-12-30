@@ -1,6 +1,6 @@
-# Qwiklog architecture
+# Enterlogue architecture
 
-Qwiklog is a digital khata (ledger) for kiryana shops. This page describes the system as it is on `main`. Sources: [README](../../README.md), [build plan](../../QWIKLOG_BUILD_PLAN.md) sections 1, 2 and 6, [ADR 003](../decisions/003-accounts.md), [ADR 004](../decisions/004-entry-graph.md), [ADR 006](../decisions/006-ask-agent.md), `db/migrations/`, `services/api/qwiklog/`, `compose.yaml`.
+Enterlogue is a digital khata (ledger) for kiryana shops. This page describes the system as it is on `main`. Sources: [README](../../README.md), [build plan](../../ENTERLOGUE_BUILD_PLAN.md) sections 1, 2 and 6, [ADR 003](../decisions/003-accounts.md), [ADR 004](../decisions/004-entry-graph.md), [ADR 006](../decisions/006-ask-agent.md), `db/migrations/`, `services/api/enterlogue/`, `compose.yaml`.
 
 The trust boundary, word for word from the build plan:
 
@@ -12,7 +12,7 @@ The trust boundary, word for word from the build plan:
 flowchart LR
     U[Shop owner / viewer<br/>browser] --> P[Caddy proxy<br/>HTTPS]
     P --> W[Next.js dashboard<br/>apps/web]
-    P -->|/api/*| A[FastAPI service<br/>services/api/qwiklog]
+    P -->|/api/*| A[FastAPI service<br/>services/api/enterlogue]
     W -->|fetch /api| A
 
     subgraph API[FastAPI service]
@@ -48,16 +48,16 @@ flowchart LR
 | Component | Where | Responsibility |
 | --- | --- | --- |
 | Dashboard | `apps/web` (Next.js) | Capture (typed and recorded audio), draft review card, receipts, statements, payments, other entries (opening balances, expenses, stock count), returns, corrections, reports, catalogue, questions. the Ask panel (`AskPanel`, `FigureCard`), mounted in place of the old questions page (Phase 4 step 21) |
-| API | `services/api/qwiklog/main.py` (FastAPI) | HTTP routes (`/api/entries`, `/api/drafts/{id}/confirm`, `/api/settlements`, `/api/reports/*`, `/api/ask`, `/api/transcribe`, `/api/auth/*`, `/api/shops`, `/api/members`, `/api/invitations`, `/api/tokens`, `/api/health`, `/api/ready`) |
-| Platform | `qwiklog/platform/` | Accounts, password hashing, sessions, CSRF, login rate limits, shop tokens, members and invitations ([ADR 003](../decisions/003-accounts.md)); opens every database session for one shop and one actor |
-| Entry graph | `qwiklog/capture/` | LangGraph pipeline with code-set edges: **read** (model), **lookup** (code, `pg_trgm`, up to eight candidates), **numbers** (model, only when a number is said in words), **review** (model, different prompt), **guard** (code). Produces a draft card; never posts ([ADR 004](../decisions/004-entry-graph.md)) |
-| Ask agent | `qwiklog/ask/` | Reading agent ([ADR 006](../decisions/006-ask-agent.md)): the `ask_step` model chooses one read-only tool at a time (`find_records`, `balance`, `stock`, `sales`, `profit`, `ranking`, `query` with the SQL guard, `search_help`, `finish` and others); code runs every tool over the `ask.*` views and returns labels (`r` records, `f` figures, `d` dates, `u` unchecked figures, `h` help); the `ask_reply` model writes the sentence with label placeholders; code rejects any digit outside a label and fills the figures. At most 6 model calls a question (`MAX_CALLS` in `ask/graph.py`) |
+| API | `services/api/enterlogue/main.py` (FastAPI) | HTTP routes (`/api/entries`, `/api/drafts/{id}/confirm`, `/api/settlements`, `/api/reports/*`, `/api/ask`, `/api/transcribe`, `/api/auth/*`, `/api/shops`, `/api/members`, `/api/invitations`, `/api/tokens`, `/api/health`, `/api/ready`) |
+| Platform | `enterlogue/platform/` | Accounts, password hashing, sessions, CSRF, login rate limits, shop tokens, members and invitations ([ADR 003](../decisions/003-accounts.md)); opens every database session for one shop and one actor |
+| Entry graph | `enterlogue/capture/` | LangGraph pipeline with code-set edges: **read** (model), **lookup** (code, `pg_trgm`, up to eight candidates), **numbers** (model, only when a number is said in words), **review** (model, different prompt), **guard** (code). Produces a draft card; never posts ([ADR 004](../decisions/004-entry-graph.md)) |
+| Ask agent | `enterlogue/ask/` | Reading agent ([ADR 006](../decisions/006-ask-agent.md)): the `ask_step` model chooses one read-only tool at a time (`find_records`, `balance`, `stock`, `sales`, `profit`, `ranking`, `query` with the SQL guard, `search_help`, `finish` and others); code runs every tool over the `ask.*` views and returns labels (`r` records, `f` figures, `d` dates, `u` unchecked figures, `h` help); the `ask_reply` model writes the sentence with label placeholders; code rejects any digit outside a label and fills the figures. At most 6 model calls a question (`MAX_CALLS` in `ask/graph.py`) |
 | Legacy Ask (unrouted) | `ask/questions.py`, `reporting/` | The old `/api/ask`: one `question` call filled a fixed plan for four measures. Since Phase 4 step 21 `/api/ask` calls the Ask agent (`ask/service.py`); this code is no longer routed and its removal (step 22) is not done |
-| Model gateway | `qwiklog/ai/gateway.py` | Only path to Groq. Model allow-list, per-role model choice, Free-plan confirmation, local quotas (account, shop, actor, research), JSON-object mode with code-side schema checks for Qwen and strict mode for `gpt-oss`, one re-ask on a refused or wrong-shaped reply, then a clear error |
-| Audio gateway | `qwiklog/ai/audio_gateway.py` | Decodes a clip to 16 kHz mono with local FFmpeg (at most 120 s, 10 MiB), reserves audio quota, calls Groq Whisper. Off unless `QWIKLOG_TRANSCRIPTION_MODE=groq` |
-| Ledger | `qwiklog/ledger/` and the database | Drafts, revisions, idempotent confirmation, posting, balances, settlements, statements, reports. All arithmetic in Python integers (paisa) and PostgreSQL |
+| Model gateway | `enterlogue/ai/gateway.py` | Only path to Groq. Model allow-list, per-role model choice, Free-plan confirmation, local quotas (account, shop, actor, research), JSON-object mode with code-side schema checks for Qwen and strict mode for `gpt-oss`, one re-ask on a refused or wrong-shaped reply, then a clear error |
+| Audio gateway | `enterlogue/ai/audio_gateway.py` | Decodes a clip to 16 kHz mono with local FFmpeg (at most 120 s, 10 MiB), reserves audio quota, calls Groq Whisper. Off unless `ENTERLOGUE_TRANSCRIPTION_MODE=groq` |
+| Ledger | `enterlogue/ledger/` and the database | Drafts, revisions, idempotent confirmation, posting, balances, settlements, statements, reports. All arithmetic in Python integers (paisa) and PostgreSQL |
 | Audit store | `interpretations`, `interpretation_steps`, `questions` tables; `ai/audit.py` | Words saved before any model call; every step's input, model, prompt and schema hashes, raw reply, parsed result, tokens, latency and status. Insert-once; raw replies kept 180 days |
-| Gateway store | SQLite (`QWIKLOG_GATEWAY_DB`) | Model-call reservations, cooldowns and redacted call metadata (never shop words) |
+| Gateway store | SQLite (`ENTERLOGUE_GATEWAY_DB`) | Model-call reservations, cooldowns and redacted call metadata (never shop words) |
 | Packaging | `compose.yaml`, `ops/` | `db`, `migrate`, `api`, `web`, `proxy` (Caddy HTTPS), `manage`; non-root, read-only API file system, secrets only from `.env` |
 | Evaluation | `evals/`, `research/` | Saved model replies and offline scorers (entry, graph, ask, periods); the frozen research pilot |
 
@@ -95,7 +95,7 @@ The course rules (and the project's own rule 1: no code interprets the user's la
 | Ask agent **step** | AI | `openai/gpt-oss-20b` (role `ask_step`) | Chooses a read-only tool and arguments; may write a SQL query that the guard checks |
 | Ask agent **reply** | AI | `openai/gpt-oss-20b` (role `ask_reply`) | Writes the sentence with label placeholders; never sees or writes a figure |
 | Speech transcription | AI | `whisper-large-v3-turbo` on Groq | Transcript is shown for review before an entry is created |
-| Help retrieval | AI (embeddings, local) | `BAAI/bge-m3` via sentence-transformers | Runs locally, not on Groq; off unless `QWIKLOG_ASK_HELP_INDEX` is set |
+| Help retrieval | AI (embeddings, local) | `BAAI/bge-m3` via sentence-transformers | Runs locally, not on Groq; off unless `ENTERLOGUE_ASK_HELP_INDEX` is set |
 | Candidate **lookup** | Code | PostgreSQL `pg_trgm` | Up to eight products and parties |
 | **Guard** (entry) | Code | `capture/guard.py` | Quotes present in the words, digits, offered labels, agreement between readings, arithmetic, invoice total, catalogue price marking |
 | Ledger posting | Code | `ledger/posting`, database triggers and validators | Double entry, balance validators, oversale and posting-lock checks, idempotent confirmation |

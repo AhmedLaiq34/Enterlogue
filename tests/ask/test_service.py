@@ -8,9 +8,9 @@ from uuid import uuid4
 import psycopg
 import pytest
 
-from qwiklog.ask.service import answer
-from qwiklog.errors import Problem
-from qwiklog.platform.db import session
+from enterlogue.ask.service import answer
+from enterlogue.errors import Problem
+from enterlogue.platform.db import session
 from helpers import shop_today
 from scripted import call, script
 from test_posting import invoice, line, post
@@ -119,7 +119,7 @@ def test_a_viewer_gets_403_with_no_quota_and_no_model_call(monkeypatch, shop):
     token, viewer = uuid4().hex, uuid4()
     with session(shop.token, capability="shop.read") as (_, shop_id, _):
         pass
-    with psycopg.connect(os.environ["QWIKLOG_MIGRATOR_DSN"]) as conn:
+    with psycopg.connect(os.environ["ENTERLOGUE_MIGRATOR_DSN"]) as conn:
         conn.execute("INSERT INTO shop_actors VALUES (%s, %s, 'viewer')", (shop_id, viewer))
         conn.execute("INSERT INTO shop_credentials (token_hash, shop_id, actor_id) VALUES (%s, %s, %s)",
                      (hashlib.sha256(token.encode()).hexdigest(), shop_id, viewer))
@@ -127,7 +127,7 @@ def test_a_viewer_gets_403_with_no_quota_and_no_model_call(monkeypatch, shop):
     with pytest.raises(Problem) as err:
         answer(token, "Aslam?", today=shop_today())
     assert err.value.status == 403 and requests == []
-    store = os.environ["QWIKLOG_GATEWAY_DB"]
+    store = os.environ["ENTERLOGUE_GATEWAY_DB"]
     if os.path.exists(store):
         with sqlite3.connect(store) as db:
             assert db.execute("SELECT COUNT(*) FROM calls").fetchone()[0] == 0

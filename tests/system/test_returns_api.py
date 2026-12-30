@@ -3,8 +3,8 @@ from uuid import uuid4
 
 import pytest
 
-from qwiklog.ledger import confirm, create_draft
-from qwiklog.platform.db import session
+from enterlogue.ledger import confirm, create_draft
+from enterlogue.platform.db import session
 
 pytestmark = pytest.mark.anyio
 

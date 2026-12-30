@@ -20,15 +20,15 @@ class Tenant:
 @pytest.fixture
 def tenants():
     dsn_names = (
-        "QWIKLOG_MIGRATOR_DSN",
-        "QWIKLOG_WRITER_DSN",
-        "QWIKLOG_READER_DSN",
+        "ENTERLOGUE_MIGRATOR_DSN",
+        "ENTERLOGUE_WRITER_DSN",
+        "ENTERLOGUE_READER_DSN",
     )
     missing = [name for name in dsn_names if not os.environ.get(name)]
     if missing:
         pytest.skip("PostgreSQL integration tests require " + ", ".join(missing))
 
-    migrator = os.environ["QWIKLOG_MIGRATOR_DSN"]
+    migrator = os.environ["ENTERLOGUE_MIGRATOR_DSN"]
     shops = tuple(
         Tenant(str(uuid4()), str(uuid4()), secrets.token_hex(32)) for _ in range(2)
     )

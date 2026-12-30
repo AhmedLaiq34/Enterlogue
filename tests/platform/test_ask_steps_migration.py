@@ -8,10 +8,10 @@ from uuid import uuid4
 import psycopg
 import pytest
 
-from qwiklog import readiness
-from qwiklog.ai import audit
-from qwiklog.platform import manage
-from qwiklog.platform.db import session
+from enterlogue import readiness
+from enterlogue.ai import audit
+from enterlogue.platform import manage
+from enterlogue.platform.db import session
 
 ARGS = {"kind": "party", "search_words": ["Aslam", "اسلم"]}
 STEPS = [
@@ -90,7 +90,7 @@ def test_ask_steps_are_private_to_their_shop(disposable_database, tenants):
 def test_purge_clears_ask_inputs_and_tool_results_only(disposable_database, tenants):
     token = tenants[0].token
     record(token, STEPS)
-    with psycopg.connect(os.environ["QWIKLOG_MIGRATOR_DSN"]) as conn:
+    with psycopg.connect(os.environ["ENTERLOGUE_MIGRATOR_DSN"]) as conn:
         manage.purge_audit(conn, 0)
     tool = stored(token)[1]
     assert tool["input"] is None and tool["raw_output"] is None

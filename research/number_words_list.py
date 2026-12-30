@@ -1,7 +1,7 @@
 """Does a 1-100 Roman Urdu list in the system prompt help? Research only, not product code.
 
     set -a; . ./.env; set +a
-    PYTHONPATH=services/api:. QWIKLOG_BUDGET=research .venv/bin/python -m research.number_words_list
+    PYTHONPATH=services/api:. ENTERLOGUE_BUDGET=research .venv/bin/python -m research.number_words_list
 
 Same 20 numbers each time (21 to 97), spelled as in the list and spelled differently, then six
 sentences through the real entry prompt. Compare with number-words-*.jsonl, run without the list.
@@ -10,10 +10,10 @@ import json
 import time
 
 from evals import run
-from qwiklog import capture
-from qwiklog.ai import gateway
-from qwiklog.capture import provider
-from qwiklog.errors import Problem
+from enterlogue import capture
+from enterlogue.ai import gateway
+from enterlogue.capture import provider
+from enterlogue.errors import Problem
 from research import number_words as n
 
 OUT = n.OUT.with_name("number-words-list-2026-12-01.jsonl")

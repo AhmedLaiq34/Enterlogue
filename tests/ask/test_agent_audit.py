@@ -6,12 +6,12 @@ from uuid import uuid4
 
 import psycopg
 
-from qwiklog.ai import audit, gateway
-from qwiklog.ask.graph import run_agent
-from qwiklog.ask.reader import AskReader
-from qwiklog.ask.tools import Tools
-from qwiklog.platform import manage
-from qwiklog.platform.db import session
+from enterlogue.ai import audit, gateway
+from enterlogue.ask.graph import run_agent
+from enterlogue.ask.reader import AskReader
+from enterlogue.ask.tools import Tools
+from enterlogue.platform import manage
+from enterlogue.platform.db import session
 from helpers import shop_today
 from scripted import ACTOR, SHOP, call, script
 
@@ -56,7 +56,7 @@ def test_a_query_text_is_kept_only_in_a_purgeable_column(monkeypatch, shop):
     asked(monkeypatch, shop, [call("query", SQL), call("finish", {"status": "refuse", "refuse_reason": "unsupported"})])
     tool = stored(shop.token)[1]
     assert tool["node"] == "ask_tool" and "ask.parties" in tool["input"]
-    with psycopg.connect(os.environ["QWIKLOG_MIGRATOR_DSN"]) as conn:
+    with psycopg.connect(os.environ["ENTERLOGUE_MIGRATOR_DSN"]) as conn:
         manage.purge_audit(conn, 0)
     for row in stored(shop.token):
         assert row["input"] is None and row["raw_output"] is None

@@ -6,7 +6,7 @@ Two independent readings of the same sentences, as the proposed two-call pipelin
 The answer key below is for scoring only. It never feeds the product.
 
     set -a; . ./.env; set +a
-    PYTHONPATH=services/api QWIKLOG_BUDGET=research .venv/bin/python -m research.number_words --live
+    PYTHONPATH=services/api ENTERLOGUE_BUDGET=research .venv/bin/python -m research.number_words --live
     PYTHONPATH=services/api .venv/bin/python -m research.number_words      # re-score saved replies
 """
 import argparse
@@ -91,8 +91,8 @@ SCHEMA_B = {"type": "object", "additionalProperties": False, "required": ["lines
 
 
 def call(reading, batch, cap=500):
-    from qwiklog.ai import gateway
-    from qwiklog.errors import Problem
+    from enterlogue.ai import gateway
+    from enterlogue.errors import Problem
 
     instruction, schema = (READ_A, SCHEMA_A) if reading == "A" else (READ_B, SCHEMA_B)
     text = "\n".join(f"{item['id']}: {item['text']}" for item in batch)
@@ -182,8 +182,8 @@ def control_sample(items):
 
 
 def control(items):
-    """One sentence per call, reading B only, to rule out batching. The model is QWIKLOG_GROQ_MODEL."""
-    from qwiklog.ai import gateway
+    """One sentence per call, reading B only, to rule out batching. The model is ENTERLOGUE_GROQ_MODEL."""
+    from enterlogue.ai import gateway
 
     model = gateway.model_settings()[0]
     path = OUT.with_name(f"number-words-single-{model.split('/')[-1]}.jsonl")

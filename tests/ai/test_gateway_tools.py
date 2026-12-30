@@ -8,8 +8,8 @@ import httpx
 import pytest
 
 from tests.groq_stub import tool_response
-from qwiklog.ai import gateway
-from qwiklog.errors import Problem
+from enterlogue.ai import gateway
+from enterlogue.errors import Problem
 from test_gateway_json_mode import BODIES
 
 SHOP, ACTOR = "11111111-1111-4111-8111-111111111111", "22222222-2222-4222-8222-222222222222"
@@ -28,9 +28,9 @@ SCHEMA = {"type": "object", "properties": {"kind": {"type": "string"}}, "require
 @pytest.fixture
 def stub(monkeypatch, tmp_path):
     monkeypatch.setenv("GROQ_API_KEY", "fixture-secret")
-    monkeypatch.setenv("QWIKLOG_GROQ_FREE_PLAN_CONFIRMED", "1")
-    monkeypatch.setenv("QWIKLOG_GATEWAY_DB", str(tmp_path / "gateway.sqlite"))
-    monkeypatch.delenv("QWIKLOG_GROQ_MODEL", raising=False)
+    monkeypatch.setenv("ENTERLOGUE_GROQ_FREE_PLAN_CONFIRMED", "1")
+    monkeypatch.setenv("ENTERLOGUE_GATEWAY_DB", str(tmp_path / "gateway.sqlite"))
+    monkeypatch.delenv("ENTERLOGUE_GROQ_MODEL", raising=False)
     state = {"replies": [], "requests": [], "db": tmp_path / "gateway.sqlite"}
 
     def post(url, *, headers, json, timeout):
@@ -49,7 +49,7 @@ def step(messages, **kwargs):
 
 @pytest.mark.parametrize("model", [GPT, QWEN])
 def test_a_tool_call_comes_back_whole(stub, monkeypatch, model):
-    monkeypatch.setenv("QWIKLOG_GROQ_MODEL", model)
+    monkeypatch.setenv("ENTERLOGUE_GROQ_MODEL", model)
     stub["replies"].append(tool_response("find_records", {"kind": "party", "search_words": ["Aslam", "اسلم"]}))
     (message, meta), _ = step([SYSTEM, QUESTION])
     assert message == {"content": None, "tool_calls": [{"id": "call_1", "type": "function", "function": {
@@ -109,7 +109,7 @@ def test_a_cut_off_tool_step_is_a_clear_error(stub):
 
 @pytest.mark.parametrize(("model", "requests", "mode"), [(QWEN, 2, "json_object"), (GPT, 1, "json_schema")])
 def test_structured_mode_for_reply_is_unchanged(stub, monkeypatch, model, requests, mode):
-    monkeypatch.setenv("QWIKLOG_GROQ_MODEL", model)
+    monkeypatch.setenv("ENTERLOGUE_GROQ_MODEL", model)
     good = httpx.Response(200, json={"usage": {"total_tokens": 80}, "choices": [
         {"message": {"content": '{"kind":"sale"}'}, "finish_reason": "stop"}]})
     stub["replies"] += [httpx.Response(400, json=BODIES["json_validate_failed"]), good]

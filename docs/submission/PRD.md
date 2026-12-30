@@ -1,6 +1,6 @@
-# Qwiklog product requirements (as built)
+# Enterlogue product requirements (as built)
 
-Qwiklog is a digital khata for a kiryana shop in Pakistan: the owner types or says a transaction in Roman Urdu, Urdu script, English or a mix, checks a draft card and approves it; the books are a double-entry ledger in PostgreSQL; the owner can ask questions about the books. Full product definition: [refined proposal](../proposals/Qwiklog_Refined_Proposal.md). Architecture: [ARCHITECTURE.md](ARCHITECTURE.md).
+Enterlogue is a digital khata for a kiryana shop in Pakistan: the owner types or says a transaction in Roman Urdu, Urdu script, English or a mix, checks a draft card and approves it; the books are a double-entry ledger in PostgreSQL; the owner can ask questions about the books. Full product definition: [refined proposal](../proposals/Enterlogue_Refined_Proposal.md). Architecture: [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Users
 
@@ -19,8 +19,8 @@ Qwiklog is a digital khata for a kiryana shop in Pakistan: the owner types or sa
 | **Receipts and supplier payments** | A preview shows which credit documents the payment settles (oldest first by default) and the new balance; confirming posts a dated receipt |
 | **Other entries** | Opening balances, expenses (nine categories), stock counts, returns to or from suppliers, corrections by reversal with an optional replacement in one approval |
 | **Reports** | Profit, each tender's book, stock value, trial balance, every entry; each figure opens the entries behind it. Every figure computed by SQL; no stored balance |
-| **Ask** | `/api/ask` is answered by the Ask agent (ADR 006, Phase 4 step 21) and the dashboard shows its panel: answers are figures from read-only tools, filled into the reply by code, in the question's language, with cards that open the entries behind each figure; requests to change the books are refused; a viewer gets 403 before any model call. Results: [research/results/submission/](../../research/results/submission) and [paper/qwiklog_paper.tex](../../paper/qwiklog_paper.tex) |
-| **Voice** | With `QWIKLOG_TRANSCRIPTION_MODE=groq`, a recorded clip (at most two minutes, 10 MiB) is transcribed and shown for review before an entry is created |
+| **Ask** | `/api/ask` is answered by the Ask agent (ADR 006, Phase 4 step 21) and the dashboard shows its panel: answers are figures from read-only tools, filled into the reply by code, in the question's language, with cards that open the entries behind each figure; requests to change the books are refused; a viewer gets 403 before any model call. Results: [research/results/submission/](../../research/results/submission) and [paper/enterlogue_paper.tex](../../paper/enterlogue_paper.tex) |
+| **Voice** | With `ENTERLOGUE_TRANSCRIPTION_MODE=groq`, a recorded clip (at most two minutes, 10 MiB) is transcribed and shown for review before an entry is created |
 | **Accounts and shops** | API endpoints for register, login, sessions, CSRF, shops, members, invitations and API tokens (ADR 003). The dashboard still opens a shop with its token; web sign-in pages are cut until after submission |
 | **Audit** | Every entry and question is recorded, failures included; the words are saved before the model is called |
 | **Isolation and safety** | One shop can never read another's rows (row-level security); Free-plan Groq only, with local quotas; tests never call the model |

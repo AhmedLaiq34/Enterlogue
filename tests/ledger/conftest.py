@@ -7,9 +7,9 @@ from uuid import uuid4
 import psycopg
 import pytest
 
-from qwiklog.platform.catalog import catalog
-from qwiklog.platform.db import session
-from qwiklog.platform.manage import seed
+from enterlogue.platform.catalog import catalog
+from enterlogue.platform.db import session
+from enterlogue.platform.manage import seed
 
 
 @dataclass
@@ -28,8 +28,8 @@ def new_shop(disposable_database):
     def provision():
         token = uuid4().hex
         with pytest.MonkeyPatch.context() as env:
-            env.setenv("QWIKLOG_DEMO_TOKEN", token)
-            with psycopg.connect(os.environ["QWIKLOG_MIGRATOR_DSN"]) as conn:
+            env.setenv("ENTERLOGUE_DEMO_TOKEN", token)
+            with psycopg.connect(os.environ["ENTERLOGUE_MIGRATOR_DSN"]) as conn:
                 seed(conn, uuid4(), uuid4(), "Ledger Test Shop")
         with session(token) as (conn, shop_id, _):
             items = catalog(conn, shop_id)

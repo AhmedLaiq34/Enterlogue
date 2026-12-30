@@ -4,8 +4,8 @@ import json
 import httpx
 import pytest
 
-from qwiklog.ai import gateway
-from qwiklog.errors import Problem
+from enterlogue.ai import gateway
+from enterlogue.errors import Problem
 
 SHOP, ACTOR = "11111111-1111-4111-8111-111111111111", "22222222-2222-4222-8222-222222222222"
 QWEN, GPT = "qwen/qwen3.8-27b", "openai/gpt-oss-20b"
@@ -24,8 +24,8 @@ def refused(code):
 
 def setup(monkeypatch, model, replies):
     monkeypatch.setenv("GROQ_API_KEY", "fixture-secret")
-    monkeypatch.setenv("QWIKLOG_GROQ_FREE_PLAN_CONFIRMED", "1")
-    monkeypatch.setenv("QWIKLOG_GROQ_MODEL", model)
+    monkeypatch.setenv("ENTERLOGUE_GROQ_FREE_PLAN_CONFIRMED", "1")
+    monkeypatch.setenv("ENTERLOGUE_GROQ_MODEL", model)
     queue, requests = list(replies), []
 
     def post(url, *, headers, json, timeout):
@@ -174,7 +174,7 @@ def test_another_400_is_not_a_refused_reply_and_is_not_asked_again(monkeypatch, 
 def _results():
     import sqlite3
 
-    with sqlite3.connect(gateway.os.environ["QWIKLOG_GATEWAY_DB"]) as db:
+    with sqlite3.connect(gateway.os.environ["ENTERLOGUE_GATEWAY_DB"]) as db:
         return [json.loads(row[0]) for row in db.execute(
             "SELECT fields FROM events WHERE event='model.result' ORDER BY sequence")]
 
@@ -205,7 +205,7 @@ def test_cached_and_reasoning_tokens_are_recorded_when_groq_reports_them(monkeyp
         assert "cached_tokens" not in exchange and "reasoning_tokens" not in exchange
     import sqlite3
 
-    with sqlite3.connect(gateway.os.environ["QWIKLOG_GATEWAY_DB"]) as db:
+    with sqlite3.connect(gateway.os.environ["ENTERLOGUE_GATEWAY_DB"]) as db:
         assert [row[0] for row in db.execute("SELECT tokens FROM calls")] == [900, 900, 900]
 
 

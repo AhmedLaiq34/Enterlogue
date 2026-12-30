@@ -33,7 +33,7 @@ ops/smoke.sh                        # optional end-to-end check
 
 Hardening in the Compose file: every service drops all Linux capabilities and sets `no-new-privileges`; the API,
 dashboard, proxy and migrate containers have read-only root file systems; only the proxy publishes ports, and on
-`127.0.0.1` unless `QWIKLOG_BIND_ADDRESS` says otherwise; the API has a memory limit; each service has a health
+`127.0.0.1` unless `ENTERLOGUE_BIND_ADDRESS` says otherwise; the API has a memory limit; each service has a health
 check, and the proxy starts only when the API reports ready (`/api/ready`: database, quota store and follow-up key).
 
 ## 3. Secrets
@@ -48,14 +48,14 @@ check, and the proxy starts only when the API reports ready (`/api/ready`: datab
 - History scan, run on 6 December 2026 over every commit on every branch:
   `git log -p --all | grep -ciE "gsk_[A-Za-z0-9]{20}"` gives **0** (no Groq key pattern anywhere in history).
 - Credentials in the database are stored as digests only: shop API tokens and invitation codes as SHA-256, passwords
-  with a slow hash (`services/api/qwiklog/platform/passwords.py`; `tests/system/test_members_api.py` checks that
+  with a slow hash (`services/api/enterlogue/platform/passwords.py`; `tests/system/test_members_api.py` checks that
   an invitation code is stored only as its digest).
 
 ## 4. Observability
 
-Model calls go through one module, `services/api/qwiklog/ai/gateway.py`. Two stores record them.
+Model calls go through one module, `services/api/enterlogue/ai/gateway.py`. Two stores record them.
 
-**The gateway store** (SQLite, `QWIKLOG_GATEWAY_DB`, file mode 0600, shared by every API worker on the host):
+**The gateway store** (SQLite, `ENTERLOGUE_GATEWAY_DB`, file mode 0600, shared by every API worker on the host):
 
 | Table | What it holds |
 | --- | --- |
@@ -66,7 +66,7 @@ Model calls go through one module, `services/api/qwiklog/ai/gateway.py`. Two sto
 Each call also records latency, total tokens, and, when Groq reports them, cached input tokens and reasoning tokens
 (3A step A2).
 
-**The audit store** (PostgreSQL, `services/api/qwiklog/ai/audit.py`, migrations 006, 007 and 011):
+**The audit store** (PostgreSQL, `services/api/enterlogue/ai/audit.py`, migrations 006, 007 and 011):
 
 | Table | What it holds |
 | --- | --- |

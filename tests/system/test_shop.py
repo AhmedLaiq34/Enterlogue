@@ -5,9 +5,9 @@ from zoneinfo import ZoneInfo
 
 import pytest
 
-from qwiklog import research
-from qwiklog.platform.catalog import catalog
-from qwiklog.platform.db import session
+from enterlogue import research
+from enterlogue.platform.catalog import catalog
+from enterlogue.platform.db import session
 from tests.ask.scripted import aslam_balance, script
 
 pytestmark = pytest.mark.anyio

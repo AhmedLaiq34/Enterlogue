@@ -6,7 +6,7 @@
 Each run builds the fixture shop (evals/ask/fixture/seed.py) in a throwaway database and asks every case through
 `ask.service.answer` in-process, so the tools, the guard and the cards are the product's own.
 
-Live (`--live`), the real gateway calls Groq with `QWIKLOG_BUDGET=research`, and a spy on `gateway.httpx.post`
+Live (`--live`), the real gateway calls Groq with `ENTERLOGUE_BUDGET=research`, and a spy on `gateway.httpx.post`
 saves every exchange of a case (a follow-up's earlier turns included) as one line of the replies file. Offline,
 `gateway.httpx.post` answers from those exchanges **in order**, while the tools run against the fixture database,
 so a changed tool shows as a changed figure. A case that asks for more or fewer model calls than were saved is
@@ -85,19 +85,19 @@ class Replay:
 @contextmanager
 def _patched(post, *, offline):
     """The gateway's post replaced; offline also a stand-in key, a throwaway quota store and no reservation."""
-    from qwiklog.ai import gateway
+    from enterlogue.ai import gateway
 
-    names = ("GROQ_API_KEY", "QWIKLOG_GROQ_FREE_PLAN_CONFIRMED", "QWIKLOG_GATEWAY_DB", "QWIKLOG_BUDGET",
-             "QWIKLOG_CONTINUATION_KEY_FILE")
+    names = ("GROQ_API_KEY", "ENTERLOGUE_GROQ_FREE_PLAN_CONFIRMED", "ENTERLOGUE_GATEWAY_DB", "ENTERLOGUE_BUDGET",
+             "ENTERLOGUE_CONTINUATION_KEY_FILE")
     saved_env = {name: os.environ.get(name) for name in names}
     saved_post, saved_reserve = gateway.httpx.post, gateway._reserve
     with TemporaryDirectory() as scratch:
-        os.environ["QWIKLOG_BUDGET"] = "research"
-        if offline or not os.environ.get("QWIKLOG_CONTINUATION_KEY_FILE"):
-            os.environ["QWIKLOG_CONTINUATION_KEY_FILE"] = str(Path(scratch) / "continuation.key")
+        os.environ["ENTERLOGUE_BUDGET"] = "research"
+        if offline or not os.environ.get("ENTERLOGUE_CONTINUATION_KEY_FILE"):
+            os.environ["ENTERLOGUE_CONTINUATION_KEY_FILE"] = str(Path(scratch) / "continuation.key")
         if offline:
-            os.environ.update(GROQ_API_KEY="replay", QWIKLOG_GROQ_FREE_PLAN_CONFIRMED="1",
-                              QWIKLOG_GATEWAY_DB=str(Path(scratch) / "gateway.sqlite3"))
+            os.environ.update(GROQ_API_KEY="replay", ENTERLOGUE_GROQ_FREE_PLAN_CONFIRMED="1",
+                              ENTERLOGUE_GATEWAY_DB=str(Path(scratch) / "gateway.sqlite3"))
             gateway._reserve = lambda *args, **kwargs: None
         gateway.httpx.post = post
         try:
@@ -114,7 +114,7 @@ def _patched(post, *, offline):
 @contextmanager
 def _models(models):
     """The roles' models for this case: those it was recorded with, so caps and room are the same."""
-    from qwiklog.ai import gateway
+    from enterlogue.ai import gateway
 
     saved = {role: os.environ.get(gateway.ROLE_MODEL_ENV[role]) for role in ROLES}
     for role in ROLES:
@@ -131,14 +131,14 @@ def _models(models):
 
 
 def models_now() -> dict:
-    from qwiklog.ai import gateway
+    from enterlogue.ai import gateway
     return {role: gateway.model_name(role) for role in ROLES}
 
 
 def ask(case: dict, token: str, *, sleep=time.sleep) -> dict:
     """Ask a case (its earlier turns first) through the product's service. Returns what the judge reads."""
-    from qwiklog.ask.service import answer
-    from qwiklog.errors import Problem
+    from enterlogue.ask.service import answer
+    from enterlogue.errors import Problem
 
     today = date.fromisoformat(case["today"])
     started = time.monotonic()
@@ -172,7 +172,7 @@ def ask(case: dict, token: str, *, sleep=time.sleep) -> dict:
 
 def record(case: dict, token: str, *, run: int = 1) -> dict:
     """One live run of a case: the saved line (models, every exchange, end-to-end seconds)."""
-    from qwiklog.ai import gateway
+    from enterlogue.ai import gateway
 
     spy = Recorder(gateway.httpx.post)
     with _patched(spy, offline=False):
@@ -396,7 +396,7 @@ def run(split: str, path: Path, *, live: bool, ids=None, repeat: int = 1, show_w
 
     cases = cases_for(split, ids)
     saved = {(item["id"], item.get("run", 1)): item for item in load(path)} if path.exists() else {}
-    with throwaway_database("qwiklog_ask_suite_"), _models({"ask_step": step_model, "ask_reply": reply_model}):
+    with throwaway_database("enterlogue_ask_suite_"), _models({"ask_step": step_model, "ask_reply": reply_model}):
         fixture = build()
         if live:
             path.parent.mkdir(parents=True, exist_ok=True)

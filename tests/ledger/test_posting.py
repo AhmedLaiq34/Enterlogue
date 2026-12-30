@@ -5,9 +5,9 @@ from uuid import uuid4
 
 import pytest
 
-from qwiklog.errors import Problem
-from qwiklog.ledger import confirm, create_draft, edit_draft, receipt_detail, summary
-from qwiklog.platform.catalog import add_product
+from enterlogue.errors import Problem
+from enterlogue.ledger import confirm, create_draft, edit_draft, receipt_detail, summary
+from enterlogue.platform.catalog import add_product
 
 
 def line(product_id, quantity, price):

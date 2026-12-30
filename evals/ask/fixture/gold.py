@@ -350,9 +350,9 @@ def write(path: Path, items: list[dict]) -> None:
 
 def main():
     """Make a throwaway database, build the fixture, write the sets, drop the database."""
-    with throwaway_database("qwiklog_ask_gold_"):
+    with throwaway_database("enterlogue_ask_gold_"):
         fixture = build()
-        with psycopg.connect(os.environ["QWIKLOG_MIGRATOR_DSN"], row_factory=dict_row) as conn:
+        with psycopg.connect(os.environ["ENTERLOGUE_MIGRATOR_DSN"], row_factory=dict_row) as conn:
             dev, hostile = cases(conn, fixture)
         write(ASK / "dev.jsonl", dev)
         write(ASK / "hostile.jsonl", hostile)

@@ -6,9 +6,9 @@ from uuid import uuid4
 import pytest
 from langsmith import utils as langsmith_utils
 
-from qwiklog import capture
-from qwiklog.ai import gateway
-from qwiklog.errors import Problem
+from enterlogue import capture
+from enterlogue.ai import gateway
+from enterlogue.errors import Problem
 from tests.capture.stub import fact, line, reading, reviewing, run, sent_to
 from tests.groq_stub import role_of, stub_groq
 

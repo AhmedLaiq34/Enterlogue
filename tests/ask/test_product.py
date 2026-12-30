@@ -2,10 +2,10 @@ from datetime import date
 
 import pytest
 
-from qwiklog.ai import gateway
-from qwiklog.ask.questions import prepare_product, reply_product, resume_product
-from qwiklog.errors import Problem
-from qwiklog.reporting import run_prepared
+from enterlogue.ai import gateway
+from enterlogue.ask.questions import prepare_product, reply_product, resume_product
+from enterlogue.errors import Problem
+from enterlogue.reporting import run_prepared
 from research.fixtures import BASE, CATALOG, PARTIES, Fixture
 from research.manifest import SHOP_ID
 

@@ -2,8 +2,8 @@
 import httpx
 import pytest
 
-from qwiklog.ai import gateway
-from qwiklog.errors import Problem
+from enterlogue.ai import gateway
+from enterlogue.errors import Problem
 from tests.groq_stub import tool_response
 
 SHOP, ACTOR = "11111111-1111-4111-8111-111111111111", "22222222-2222-4222-8222-222222222222"
@@ -19,9 +19,9 @@ FORMAT = {"type": "json_schema", "json_schema": {"name": "reply", "strict": True
 @pytest.fixture
 def stub(monkeypatch, tmp_path):
     monkeypatch.setenv("GROQ_API_KEY", "fixture-secret")
-    monkeypatch.setenv("QWIKLOG_GROQ_FREE_PLAN_CONFIRMED", "1")
-    monkeypatch.setenv("QWIKLOG_GATEWAY_DB", str(tmp_path / "gateway.sqlite"))
-    monkeypatch.setenv("QWIKLOG_GROQ_MODEL", QWEN)
+    monkeypatch.setenv("ENTERLOGUE_GROQ_FREE_PLAN_CONFIRMED", "1")
+    monkeypatch.setenv("ENTERLOGUE_GATEWAY_DB", str(tmp_path / "gateway.sqlite"))
+    monkeypatch.setenv("ENTERLOGUE_GROQ_MODEL", QWEN)
     for name in gateway.ROLE_MODEL_ENV.values():
         monkeypatch.delenv(name, raising=False)
     requests = []
@@ -56,9 +56,9 @@ def reply():
 def test_ask_roles_default_to_gpt_oss_20b_and_follow_their_settings(stub, monkeypatch):
     step()
     reply()
-    assert [request["model"] for request in stub] == [GPT20, GPT20]     # even though QWIKLOG_GROQ_MODEL is Qwen
-    monkeypatch.setenv("QWIKLOG_GROQ_MODEL_ASK_STEP", GPT120)
-    monkeypatch.setenv("QWIKLOG_GROQ_MODEL_ASK_REPLY", QWEN)
+    assert [request["model"] for request in stub] == [GPT20, GPT20]     # even though ENTERLOGUE_GROQ_MODEL is Qwen
+    monkeypatch.setenv("ENTERLOGUE_GROQ_MODEL_ASK_STEP", GPT120)
+    monkeypatch.setenv("ENTERLOGUE_GROQ_MODEL_ASK_REPLY", QWEN)
     step()
     reply()
     assert [request["model"] for request in stub[2:]] == [GPT120, QWEN]
@@ -67,8 +67,8 @@ def test_ask_roles_default_to_gpt_oss_20b_and_follow_their_settings(stub, monkey
 
 @pytest.mark.parametrize(("model", "step_cap", "reply_cap"), [(GPT20, 700, 400), (QWEN, 350, 120)])
 def test_ask_caps(stub, monkeypatch, model, step_cap, reply_cap):
-    monkeypatch.setenv("QWIKLOG_GROQ_MODEL_ASK_STEP", model)
-    monkeypatch.setenv("QWIKLOG_GROQ_MODEL_ASK_REPLY", model)
+    monkeypatch.setenv("ENTERLOGUE_GROQ_MODEL_ASK_STEP", model)
+    monkeypatch.setenv("ENTERLOGUE_GROQ_MODEL_ASK_REPLY", model)
     step()
     reply()
     assert [request["max_completion_tokens"] for request in stub] == [step_cap, reply_cap]
@@ -78,12 +78,12 @@ def test_ask_caps(stub, monkeypatch, model, step_cap, reply_cap):
 def test_ask_calls_are_charged_to_the_shop_or_to_research(stub, monkeypatch):
     # Each step reports 3,000 tokens; the shop may spend 2,000 a day (a step reserves under 1,000 before it).
     monkeypatch.setattr(gateway.httpx, "post", lambda url, **kwargs: tool_response("finish", {}, tokens=3000))
-    monkeypatch.setenv("QWIKLOG_SHOP_DAILY_TOKENS", "2000")
-    monkeypatch.setenv("QWIKLOG_RESEARCH_DAILY_TOKENS", "100000")
-    monkeypatch.setenv("QWIKLOG_BUDGET", "research")
+    monkeypatch.setenv("ENTERLOGUE_SHOP_DAILY_TOKENS", "2000")
+    monkeypatch.setenv("ENTERLOGUE_RESEARCH_DAILY_TOKENS", "100000")
+    monkeypatch.setenv("ENTERLOGUE_BUDGET", "research")
     step()
     step()                                                   # research pays: the shop's allowance is untouched
-    monkeypatch.delenv("QWIKLOG_BUDGET")
+    monkeypatch.delenv("ENTERLOGUE_BUDGET")
     step()                                                   # now the shop has spent 3,000 of its 2,000
     with pytest.raises(Problem, match="This shop has used today's model allowance"):
         with gateway.trace(SHOP, ACTOR):

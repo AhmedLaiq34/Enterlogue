@@ -8,11 +8,11 @@ from uuid import uuid4
 import psycopg
 from psycopg.rows import dict_row
 
-from qwiklog.ledger import confirm
-from qwiklog.ledger.drafts import insert_draft, save_revision
-from qwiklog.platform import manage
-from qwiklog.platform.catalog import catalog
-from qwiklog.platform.db import session
+from enterlogue.ledger import confirm
+from enterlogue.ledger.drafts import insert_draft, save_revision
+from enterlogue.platform import manage
+from enterlogue.platform.catalog import catalog
+from enterlogue.platform.db import session
 
 
 def test_upgrade_preserves_in_flight_merchandise_review(request, tmp_path, monkeypatch):
@@ -23,9 +23,9 @@ def test_upgrade_preserves_in_flight_merchandise_review(request, tmp_path, monke
     monkeypatch.setattr(manage, "MIGRATIONS", tmp_path)
     # Create the normal disposable database after selecting the historical migrations.
     request.getfixturevalue("disposable_database")
-    dsn = os.environ["QWIKLOG_MIGRATOR_DSN"]
+    dsn = os.environ["ENTERLOGUE_MIGRATOR_DSN"]
     token = uuid4().hex
-    monkeypatch.setenv("QWIKLOG_DEMO_TOKEN", token)
+    monkeypatch.setenv("ENTERLOGUE_DEMO_TOKEN", token)
     shop_id = uuid4()
     with psycopg.connect(dsn) as conn:
         # The old shop is built with SQL: seeding now posts an opening event that schema 3 lacks.
@@ -39,7 +39,7 @@ def test_upgrade_preserves_in_flight_merchandise_review(request, tmp_path, monke
         assert [row[0] for row in history] == [1, 2, 3]
     # Exercise the legacy writer while only the original two-column authentication
     # function exists. The current application requires the actor-role migration.
-    with psycopg.connect(os.environ["QWIKLOG_WRITER_DSN"], row_factory=dict_row) as conn:
+    with psycopg.connect(os.environ["ENTERLOGUE_WRITER_DSN"], row_factory=dict_row) as conn:
         digest = sha256(token.encode()).hexdigest()
         identity = conn.execute("SELECT * FROM public.qwiklog_authenticate(%s)", (digest,)).fetchone()
         shop, actor = str(identity["shop_id"]), str(identity["actor_id"])

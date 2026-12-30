@@ -6,8 +6,8 @@ import psycopg
 import pytest
 from httpx import ASGITransport, AsyncClient
 
-from qwiklog.main import app
-from qwiklog.platform.manage import seed
+from enterlogue.main import app
+from enterlogue.platform.manage import seed
 from tests.groq_stub import stub_groq
 
 
@@ -19,9 +19,9 @@ def anyio_backend():
 @pytest.fixture
 async def client(disposable_database, monkeypatch):
     token = uuid4().hex
-    monkeypatch.setenv("QWIKLOG_DEMO_TOKEN", token)
-    monkeypatch.setenv("QWIKLOG_TRANSCRIPTION_MODE", "disabled")
-    with psycopg.connect(os.environ["QWIKLOG_MIGRATOR_DSN"]) as conn:
+    monkeypatch.setenv("ENTERLOGUE_DEMO_TOKEN", token)
+    monkeypatch.setenv("ENTERLOGUE_TRANSCRIPTION_MODE", "disabled")
+    with psycopg.connect(os.environ["ENTERLOGUE_MIGRATOR_DSN"]) as conn:
         seed(conn, uuid4(), uuid4(), "HTTP acceptance fixture")
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test",
                            headers={"Authorization": f"Bearer {token}"}) as client:

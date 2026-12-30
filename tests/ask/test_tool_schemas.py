@@ -2,8 +2,8 @@
 
 import json
 
-from qwiklog.ask.schemas import DESCRIPTIONS, PERIOD, PERIOD_HELP, QUERY, size, tool_specs
-from qwiklog.ask.tools import Tools
+from enterlogue.ask.schemas import DESCRIPTIONS, PERIOD, PERIOD_HELP, QUERY, size, tool_specs
+from enterlogue.ask.tools import Tools
 
 # The plan's aim is 6,000 characters. With every period inlined the list was about 12,600 with the query tool and
 # a live step cost about 3,800 tokens; with a period sent as a plain object (explained once in the system prompt)

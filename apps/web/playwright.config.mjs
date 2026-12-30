@@ -30,7 +30,7 @@ export default defineConfig({
     {
       // The API address is fixed into the build, so the build happens here.
       command: "npx next build && npx next start --hostname 127.0.0.1 --port 3765",
-      env: { QWIKLOG_API_URL: api },
+      env: { ENTERLOGUE_API_URL: api },
       url: web,
       timeout: 240_000,
     },

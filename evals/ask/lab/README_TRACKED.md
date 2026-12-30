@@ -6,7 +6,7 @@ It is evidence and a prototype, not product code. Build plan section 11 task 4.0
 
 ## Set up
 
-Give the lab its own virtual environment inside this folder (nothing global): CPU-only torch, sentence-transformers, rank-bm25, sqlglot, plus psycopg and httpx. The scripts find files relative to themselves (`HERE`), so they work from `evals/ask/lab/`. The original README, docstrings and comments say `.local/ask-lab/` and `../../.env`; read those as `evals/ask/lab/` and the repository's `.env` (`../../../.env` from here). `seed.py` and `gold.py` also need the local Postgres cluster (`QWIKLOG_MIGRATOR_DSN`) and the app in `services/api`; `seed.py` writes `shop.json` (it holds a local lab shop token, so it is not tracked).
+Give the lab its own virtual environment inside this folder (nothing global): CPU-only torch, sentence-transformers, rank-bm25, sqlglot, plus psycopg and httpx. The scripts find files relative to themselves (`HERE`), so they work from `evals/ask/lab/`. The original README, docstrings and comments say `.local/ask-lab/` and `../../.env`; read those as `evals/ask/lab/` and the repository's `.env` (`../../../.env` from here). `seed.py` and `gold.py` also need the local Postgres cluster (`ENTERLOGUE_MIGRATOR_DSN`) and the app in `services/api`; `seed.py` writes `shop.json` (it holds a local lab shop token, so it is not tracked).
 
 Offline, no model calls: `.venv/bin/python checks.py` and `.venv/bin/python score.py -v` (re-scores the saved replies in `runs/`).
 

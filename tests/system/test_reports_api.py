@@ -68,7 +68,7 @@ async def test_reports_need_a_token_and_a_viewer_reads_all_of_them(client):
         assert (await client.get(path, headers={"Authorization": "Bearer nobody"})).status_code == 401
     party = next(p["id"] for p in (await client.get("/api/catalog")).json()["parties"])
     token, viewer = uuid4().hex, uuid4()
-    with psycopg.connect(os.environ["QWIKLOG_MIGRATOR_DSN"]) as conn:
+    with psycopg.connect(os.environ["ENTERLOGUE_MIGRATOR_DSN"]) as conn:
         shop = conn.execute("SELECT shop_id FROM parties WHERE id = %s", (party,)).fetchone()[0]
         conn.execute("INSERT INTO shop_actors VALUES (%s, %s, 'viewer')", (shop, viewer))
         conn.execute("INSERT INTO shop_credentials (token_hash, shop_id, actor_id) VALUES (%s, %s, %s)",

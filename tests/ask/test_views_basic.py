@@ -43,7 +43,7 @@ def books(shop):
 
 def test_every_view_has_its_columns(disposable_database):
     assert set(COLUMNS) == set(VIEWS)
-    with psycopg.connect(os.environ["QWIKLOG_MIGRATOR_DSN"]) as conn:
+    with psycopg.connect(os.environ["ENTERLOGUE_MIGRATOR_DSN"]) as conn:
         for view, columns in COLUMNS.items():
             found = [row[0] for row in conn.execute(
                 "SELECT column_name FROM information_schema.columns WHERE table_schema = 'ask' "

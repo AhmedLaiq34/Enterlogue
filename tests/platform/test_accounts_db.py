@@ -9,17 +9,17 @@ import psycopg
 import pytest
 from psycopg.rows import dict_row
 
-from qwiklog.errors import Problem
-from qwiklog.platform import accounts
-from qwiklog.platform.catalog import add_party, catalog
-from qwiklog.platform.db import Credential, session
+from enterlogue.errors import Problem
+from enterlogue.platform import accounts
+from enterlogue.platform.catalog import add_party, catalog
+from enterlogue.platform.db import Credential, session
 
 PASSWORD = "a long enough password"
 NEW_TABLES = ("users", "user_sessions", "password_resets", "auth_events")
 
 
 def migrator():
-    return psycopg.connect(os.environ["QWIKLOG_MIGRATOR_DSN"], row_factory=dict_row)
+    return psycopg.connect(os.environ["ENTERLOGUE_MIGRATOR_DSN"], row_factory=dict_row)
 
 
 def person(identifier=None):
@@ -156,7 +156,7 @@ def test_an_owner_session_reads_and_writes_its_shop_only(disposable_database):
         assert conn.execute("SELECT id FROM parties WHERE shop_id = %s", (theirs,)).fetchall() == []
     # A session setting the other shop's ID proves nothing there.
     with pytest.raises(psycopg.Error):
-        with psycopg.connect(os.environ["QWIKLOG_WRITER_DSN"]) as conn:
+        with psycopg.connect(os.environ["ENTERLOGUE_WRITER_DSN"]) as conn:
             conn.execute("SELECT set_config('app.shop_id', %s, true), set_config('app.session_hash', %s, true)",
                          (theirs, sha256(made.secret.encode()).hexdigest()))
             conn.execute("INSERT INTO parties (shop_id, name, role) VALUES (%s, 'Intruder', 'customer')", (theirs,))
@@ -172,7 +172,7 @@ def test_a_viewer_session_cannot_insert(disposable_database):
         pytest.fail("a viewer session was allowed to write")
     assert err.value.status == 403
     with pytest.raises(psycopg.errors.InsufficientPrivilege):
-        with psycopg.connect(os.environ["QWIKLOG_WRITER_DSN"]) as conn:
+        with psycopg.connect(os.environ["ENTERLOGUE_WRITER_DSN"]) as conn:
             conn.execute("SELECT set_config('app.shop_id', %s, true), set_config('app.session_hash', %s, true)",
                          (shop, sha256(made.secret.encode()).hexdigest()))
             conn.execute("INSERT INTO parties (shop_id, name, role) VALUES (%s, 'Viewer write', 'customer')",
@@ -231,7 +231,7 @@ def test_a_session_reads_the_names_of_its_own_shops_only(disposable_database):
     stranger, _ = person()
     first, second, theirs = shop_with(user_id), shop_with(user_id, "viewer"), shop_with(stranger)
     made = signed_in(user_id)
-    with psycopg.connect(os.environ["QWIKLOG_READER_DSN"], row_factory=dict_row) as conn:
+    with psycopg.connect(os.environ["ENTERLOGUE_READER_DSN"], row_factory=dict_row) as conn:
         conn.execute("SELECT set_config('app.session_hash', %s, true)", (accounts.digest(made.secret),))
         seen = {str(row["id"]) for row in conn.execute("SELECT id FROM shops").fetchall()}
         roles = {str(row["shop_id"]): row["role"] for row in conn.execute(
@@ -239,7 +239,7 @@ def test_a_session_reads_the_names_of_its_own_shops_only(disposable_database):
     assert seen == {first, second} and theirs not in seen
     assert roles == {first: "owner", second: "viewer"}
     accounts.logout(made.secret)
-    with psycopg.connect(os.environ["QWIKLOG_READER_DSN"], row_factory=dict_row) as conn:
+    with psycopg.connect(os.environ["ENTERLOGUE_READER_DSN"], row_factory=dict_row) as conn:
         conn.execute("SELECT set_config('app.session_hash', %s, true)", (accounts.digest(made.secret),))
         assert conn.execute("SELECT id FROM shops").fetchall() == []
 
@@ -261,11 +261,11 @@ def test_auth_counts_by_kind_identifier_and_ip(disposable_database):
 # Migration 013: shops, members, invitations and tokens through definer functions only.
 
 def writer():
-    return psycopg.connect(os.environ["QWIKLOG_WRITER_DSN"], row_factory=dict_row)
+    return psycopg.connect(os.environ["ENTERLOGUE_WRITER_DSN"], row_factory=dict_row)
 
 
 def test_the_application_roles_cannot_read_invitations_or_insert_members(disposable_database):
-    for dsn in ("QWIKLOG_WRITER_DSN", "QWIKLOG_READER_DSN"):
+    for dsn in ("ENTERLOGUE_WRITER_DSN", "ENTERLOGUE_READER_DSN"):
         with psycopg.connect(os.environ[dsn]) as conn:
             with pytest.raises(psycopg.errors.InsufficientPrivilege):
                 conn.execute("SELECT 1 FROM public.invitations LIMIT 0")
@@ -273,7 +273,7 @@ def test_the_application_roles_cannot_read_invitations_or_insert_members(disposa
             with pytest.raises(psycopg.errors.InsufficientPrivilege):
                 conn.execute("INSERT INTO public.shop_actors (shop_id, actor_id, role) "
                              "VALUES (gen_random_uuid(), gen_random_uuid(), 'owner')")
-    with psycopg.connect(os.environ["QWIKLOG_READER_DSN"]) as conn:
+    with psycopg.connect(os.environ["ENTERLOGUE_READER_DSN"]) as conn:
         with pytest.raises(psycopg.errors.InsufficientPrivilege):
             conn.execute("SELECT public.qwiklog_create_shop('', 'Reader shop')")
 

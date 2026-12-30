@@ -3,8 +3,8 @@
 import pytest
 from argon2 import PasswordHasher
 
-from qwiklog.errors import Problem
-from qwiklog.platform import passwords
+from enterlogue.errors import Problem
+from enterlogue.platform import passwords
 
 
 def test_the_hash_is_argon2id_and_verifies():

@@ -7,7 +7,7 @@ name: CI
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [develop, test, acceptance, main]
 
 permissions:
   contents: read
@@ -27,15 +27,15 @@ jobs:
         env:
           # Throwaway credentials for a database that lives only for this run.
           POSTGRES_PASSWORD: ci-admin
-          POSTGRES_DB: qwiklog
+          POSTGRES_DB: enterlogue
         ports: ["5432:5432"]
         options: >-
-          --health-cmd "pg_isready -U postgres -d qwiklog"
+          --health-cmd "pg_isready -U postgres -d enterlogue"
           --health-interval 2s --health-timeout 3s --health-retries 20
     env:
-      QWIKLOG_MIGRATOR_DSN: postgresql://postgres:ci-admin@127.0.0.1:5432/qwiklog
-      QWIKLOG_WRITER_DSN: postgresql://qwiklog_writer:ci-writer@127.0.0.1:5432/qwiklog
-      QWIKLOG_READER_DSN: postgresql://qwiklog_reader:ci-reader@127.0.0.1:5432/qwiklog
+      ENTERLOGUE_MIGRATOR_DSN: postgresql://postgres:ci-admin@127.0.0.1:5432/enterlogue
+      ENTERLOGUE_WRITER_DSN: postgresql://qwiklog_writer:ci-writer@127.0.0.1:5432/enterlogue
+      ENTERLOGUE_READER_DSN: postgresql://qwiklog_reader:ci-reader@127.0.0.1:5432/enterlogue
       UV_PROJECT_ENVIRONMENT: ${{ github.workspace }}/.venv
       NEXT_TELEMETRY_DISABLED: "1"
     steps:
@@ -76,8 +76,8 @@ jobs:
 
       - name: Database roles and schema
         run: |
-          .venv/bin/python -m qwiklog.platform.manage provision
-          .venv/bin/python -m qwiklog.platform.manage migrate
+          .venv/bin/python -m enterlogue.platform.manage provision
+          .venv/bin/python -m enterlogue.platform.manage migrate
 
       - name: Backend tests
         run: .venv/bin/python -m pytest --rootdir=. -c services/api/pyproject.toml tests

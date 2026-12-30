@@ -31,7 +31,7 @@ The shop owner is out buying stock. In Telegram she sends her shop's bot "Noor s
 | # | Finding | Effect |
 | --- | --- | --- |
 | 1 | **`ops/compose.yaml` has the database only,** and it is `postgres:16-alpine`. Alpine's musl C library may not give `pg_trgm` a UTF-8 letter table, so Urdu-script fuzzy matching may not work (`db/README.md`: it needs a UTF-8 `LC_CTYPE`). CI uses `postgres:16` (Debian), the local cluster is built with `--no-locale` | 6.3 switches to the Debian image and checks `similarity('دودھ','دودھ') = 1`. Build plan problem 10 |
-| 2 | **`apps/web/next.config.mjs` reads `QWIKLOG_API_URL` when `next build` runs;** the rewrite destination is then fixed (the Next docs for this version say the config is serialised into `server.js`) | The web image takes the API address as a build argument (6.2) |
+| 2 | **`apps/web/next.config.mjs` reads `ENTERLOGUE_API_URL` when `next build` runs;** the rewrite destination is then fixed (the Next docs for this version say the config is serialised into `server.js`) | The web image takes the API address as a build argument (6.2) |
 | 3 | The web page reaches the API only through that rewrite. Whether it forwards a 10 MiB audio upload intact is **not verified** | The proxy sends `/api/*` straight to the API (6.3), so the question does not arise |
 | 4 | **The API keeps state in `.local/`:** `groq-gateway.sqlite3` (quotas, audit events), `continuation.key` (follow-up signing key). Both need a volume and a backup | 6.3, 6.4 |
 | 5 | `purge-audit` is not scheduled (README: "packaging in Phase 6 will schedule it") and needs the migrator DSN | 6.4 |
@@ -73,14 +73,14 @@ Streams: A ledger and platform, B language and AI, C web, evaluation and researc
 
 **Contract**
 - Base: `python:3.12-slim-bookworm` pinned by digest (`FROM python:3.12-slim-bookworm@sha256:<digest>`). The digest is read with `docker buildx imagetools inspect` when the file is written and listed in the manifest (6.5); `ops/pin_images.sh` prints the current digests for the next update. **No digest is invented in this plan.**
-- Build stage: `uv` copied from its image (a pinned version), `uv sync --project services/api --locked --no-dev` into `/opt/venv`. Runtime stage: that venv, `ffmpeg` from the Debian archive (needed by Phase 5; the version is recorded by the manifest), a user `qwiklog` (uid 10001), `WORKDIR /app`, state directory `/data` owned by that user (`QWIKLOG_GATEWAY_DB=/data/groq-gateway.sqlite3`, `QWIKLOG_CONTINUATION_KEY_FILE=/data/continuation.key`).
-- Default command: `uvicorn qwiklog.main:app --host 0.0.0.0 --port 8000 --workers 1`. **One worker:** the help retrieval's embedding model is loaded once per worker (about 2 GB for BGE-M3, build plan section 11), and the quota store is shared anyway. The same image runs `python -m qwiklog.platform.manage ...` and `python -m qwiklog.channels.telegram`.
+- Build stage: `uv` copied from its image (a pinned version), `uv sync --project services/api --locked --no-dev` into `/opt/venv`. Runtime stage: that venv, `ffmpeg` from the Debian archive (needed by Phase 5; the version is recorded by the manifest), a user `enterlogue` (uid 10001), `WORKDIR /app`, state directory `/data` owned by that user (`ENTERLOGUE_GATEWAY_DB=/data/groq-gateway.sqlite3`, `ENTERLOGUE_CONTINUATION_KEY_FILE=/data/continuation.key`).
+- Default command: `uvicorn enterlogue.main:app --host 0.0.0.0 --port 8000 --workers 1`. **One worker:** the help retrieval's embedding model is loaded once per worker (about 2 GB for BGE-M3, build plan section 11), and the quota store is shared anyway. The same image runs `python -m enterlogue.platform.manage ...` and `python -m enterlogue.channels.telegram`.
 - `HEALTHCHECK`: `python -c "urllib.request.urlopen('http://127.0.0.1:8000/api/health')"`.
 - `.dockerignore`: `.env`, `.env.*`, `.git`, `.local`, `.venv`, `node_modules`, `.next`, `docs`, `course-lectures`, `PHASE_PROMPTS`, `**/__pycache__`, `evals/replies`, `evals/voice`, `test-results`. A test asserts `.env` is excluded.
 - The wheel carries its own copy of the migrations (`hatch_build.py`), so the image needs no repository checkout.
 
 **Tests / exit check**
-- `ops/smoke_image.sh`: `docker build -f ops/Dockerfile.api -t qwiklog-api:test .`; `docker run --rm qwiklog-api:test id -u` prints 10001; `docker run --rm qwiklog-api:test ffmpeg -version` succeeds; `docker run --rm qwiklog-api:test python -c "import qwiklog.main"` succeeds; `docker run --rm qwiklog-api:test sh -c 'test ! -e /app/.env'`; the image runs with `--read-only` and a `/data` volume and `/api/health` answers.
+- `ops/smoke_image.sh`: `docker build -f ops/Dockerfile.api -t enterlogue-api:test .`; `docker run --rm enterlogue-api:test id -u` prints 10001; `docker run --rm enterlogue-api:test ffmpeg -version` succeeds; `docker run --rm enterlogue-api:test python -c "import enterlogue.main"` succeeds; `docker run --rm enterlogue-api:test sh -c 'test ! -e /app/.env'`; the image runs with `--read-only` and a `/data` volume and `/api/health` answers.
 - **Exit:** `ops/smoke_image.sh` passes locally, and the CI `images` job passes.
 
 **Dependencies.** None. Phase 5's FFmpeg need is met here.
@@ -97,7 +97,7 @@ Streams: A ledger and platform, B language and AI, C web, evaluation and researc
 - Before editing, read `apps/web/node_modules/next/dist/docs/01-app/03-api-reference/05-config/01-next-config-js/output.md` and `rewrites.md` (`apps/web/AGENTS.md`).
 
 **Contract**
-- Build args: `QWIKLOG_API_URL` (default `http://api:8000`, the Compose service name). Stage 1: `node:22-bookworm-slim` pinned by digest, `npm ci --prefix apps/web`, `npm run build`. Stage 2: copy `.next/standalone`, `.next/static` and `public`, run `node server.js` as user `node` (uid 1000), `HOSTNAME=0.0.0.0`, `PORT=3000`.
+- Build args: `ENTERLOGUE_API_URL` (default `http://api:8000`, the Compose service name). Stage 1: `node:22-bookworm-slim` pinned by digest, `npm ci --prefix apps/web`, `npm run build`. Stage 2: copy `.next/standalone`, `.next/static` and `public`, run `node server.js` as user `node` (uid 1000), `HOSTNAME=0.0.0.0`, `PORT=3000`.
 - `next.config.mjs` still works unchanged for `make -C ops web` (the development default stays `http://127.0.0.1:8000`).
 
 **Tests / exit check**
@@ -124,21 +124,21 @@ Streams: A ledger and platform, B language and AI, C web, evaluation and researc
 | Service | Image | Gets only | Publishes |
 | --- | --- | --- | --- |
 | `db` | `postgres:16` (Debian, pinned by digest) with `LANG=en_US.utf8`, `POSTGRES_INITDB_ARGS=--locale=en_US.utf8 --encoding=UTF8` | `POSTGRES_PASSWORD`, `POSTGRES_DB` | nothing by default; `127.0.0.1:55432` only through the development override that `make -C ops compose-db` uses |
-| `migrate` (one shot) | `qwiklog-api` | the migrator, writer and reader DSNs (`provision` sets the two application roles' passwords) | nothing |
-| `api` | `qwiklog-api` | writer and reader DSNs, `GROQ_API_KEY`, `QWIKLOG_GROQ_FREE_PLAN_CONFIRMED`, `QWIKLOG_THIRD_PARTY_DEV_ACK`, model and quota settings, `QWIKLOG_TRANSCRIPTION_MODE`, `/data` | nothing (internal 8000) |
-| `web` | `qwiklog-web` | nothing secret | nothing (internal 3000) |
-| `proxy` | `caddy:2` pinned by digest | the site address (`QWIKLOG_SITE`, default `localhost`) | `127.0.0.1:8080` (HTTP) and `127.0.0.1:8443` (HTTPS) by default |
-| `bot` | `qwiklog-api` | added in 6.14: `TELEGRAM_BOT_TOKEN`, `QWIKLOG_THIRD_PARTY_DEV_ACK`, `QWIKLOG_API_URL`, `QWIKLOG_PUBLIC_WEB_URL`, its own `/data/bot` | nothing |
-| `manage` (profile `tools`, not started by default) | `qwiklog-api` | the migrator DSN | nothing. For `purge-audit`, `create-shop` and the backup tools |
+| `migrate` (one shot) | `enterlogue-api` | the migrator, writer and reader DSNs (`provision` sets the two application roles' passwords) | nothing |
+| `api` | `enterlogue-api` | writer and reader DSNs, `GROQ_API_KEY`, `ENTERLOGUE_GROQ_FREE_PLAN_CONFIRMED`, `ENTERLOGUE_THIRD_PARTY_DEV_ACK`, model and quota settings, `ENTERLOGUE_TRANSCRIPTION_MODE`, `/data` | nothing (internal 8000) |
+| `web` | `enterlogue-web` | nothing secret | nothing (internal 3000) |
+| `proxy` | `caddy:2` pinned by digest | the site address (`ENTERLOGUE_SITE`, default `localhost`) | `127.0.0.1:8080` (HTTP) and `127.0.0.1:8443` (HTTPS) by default |
+| `bot` | `enterlogue-api` | added in 6.14: `TELEGRAM_BOT_TOKEN`, `ENTERLOGUE_THIRD_PARTY_DEV_ACK`, `ENTERLOGUE_API_URL`, `ENTERLOGUE_PUBLIC_WEB_URL`, its own `/data/bot` | nothing |
+| `manage` (profile `tools`, not started by default) | `enterlogue-api` | the migrator DSN | nothing. For `purge-audit`, `create-shop` and the backup tools |
 
 - `api` and `web` use `depends_on: {migrate: {condition: service_completed_successfully}, db: {condition: service_healthy}}`. Each has a `healthcheck`. `read_only: true` where the image allows it, `tmpfs: /tmp`, `cap_drop: [ALL]`, `security_opt: [no-new-privileges:true]`.
 - **Secrets are not in the Compose file or the images.** They come from `.env` (mode 0600, ignored by Git). Every service lists its `environment:` keys explicitly; none uses `env_file: .env`. The database container never sees `GROQ_API_KEY`; the web container sees no secret; the bot sees no database DSN and no model key.
 - `configure.py` adds the secrets the stack needs (the Telegram token is **not** generated: it is the owner's from BotFather, added by hand) and keeps its rule "never overwrite an existing `.env`".
-- `Caddyfile`: `{$QWIKLOG_SITE:localhost}` with `tls internal` for a name Caddy cannot get a public certificate for (a local internal CA; HTTPS is needed for the browser microphone, Phase 5). Routes: `/api/*` straight to `api:8000` (body limit 11 MiB so a 10 MiB clip passes), everything else to `web:3000`. Security headers (HSTS only when a public name is used).
-- **Third-party acknowledgement:** the setting `QWIKLOG_THIRD_PARTY_DEV_ACK` (set by the owner in `.env`, never generated) records that shop words go to Groq and Telegram for development only (build plan section 3). `/api/ready` refuses (not ready, naming the setting) when the model mode is Groq and the setting is unset, and the bot exits with a clear message when it is unset. Compose passes it to `api` and `bot`. `test_compose_env.py` checks both services receive it; `tests/ops/test_ready_ack.py` checks readiness refuses without it and the bot exits without it. 6.5 records its value in the manifest.
+- `Caddyfile`: `{$ENTERLOGUE_SITE:localhost}` with `tls internal` for a name Caddy cannot get a public certificate for (a local internal CA; HTTPS is needed for the browser microphone, Phase 5). Routes: `/api/*` straight to `api:8000` (body limit 11 MiB so a 10 MiB clip passes), everything else to `web:3000`. Security headers (HSTS only when a public name is used).
+- **Third-party acknowledgement:** the setting `ENTERLOGUE_THIRD_PARTY_DEV_ACK` (set by the owner in `.env`, never generated) records that shop words go to Groq and Telegram for development only (build plan section 3). `/api/ready` refuses (not ready, naming the setting) when the model mode is Groq and the setting is unset, and the bot exits with a clear message when it is unset. Compose passes it to `api` and `bot`. `test_compose_env.py` checks both services receive it; `tests/ops/test_ready_ack.py` checks readiness refuses without it and the bot exits without it. 6.5 records its value in the manifest.
 - **Database locale:** the smoke script runs `SELECT similarity('دودھ','دودھ')` as the migrator and requires 1.0.
 - **DSN host:** `.env` holds DSNs for the native setup (host `127.0.0.1`, port `55432`). `compose.yaml` overrides the host to `db:5432` in each service's `environment:`, so `migrate`, `api` and `manage` reach the database by its service name and the same `.env` serves both setups. `test_compose_env.py` asserts no DSN in a container names `127.0.0.1`.
-- **One API worker** (6.1), and `mem_limit` on `api` is set from `QWIKLOG_HOST_MEMORY_API` (default `3g` until 6.7 fixes the number).
+- **One API worker** (6.1), and `mem_limit` on `api` is set from `ENTERLOGUE_HOST_MEMORY_API` (default `3g` until 6.7 fixes the number).
 
 **Tests**
 - `tests/ops/test_compose_env.py`: runs `docker compose config --format json`, and for every service asserts its environment keys are inside an allowlist in the test; `GROQ_API_KEY` appears only on `api`; no service except `migrate` and `manage` has a migrator DSN; `db` has neither a DSN nor a key; `web` has no variable matching `KEY|TOKEN|PASSWORD|DSN`; no service has `privileged`, a Docker socket mount or `network_mode: host`; published ports are all on `127.0.0.1`. Skipped when Docker is absent locally; required in the CI `images` job.
@@ -159,26 +159,26 @@ Streams: A ledger and platform, B language and AI, C web, evaluation and researc
 - Create `scripts/fingerprint.py`, `scripts/history.py`.
 - Edit `ops/Makefile` (`backup`, `restore`, `rehearse`), `README.md`, `db/README.md` ("take a copy with `pg_dump`" now points at `make -C ops backup`).
 
-**Contract: what is backed up** (to `${QWIKLOG_BACKUP_DIR:-.local/backups}/<UTC timestamp>/`, mode 0700)
+**Contract: what is backed up** (to `${ENTERLOGUE_BACKUP_DIR:-.local/backups}/<UTC timestamp>/`, mode 0700)
 
 | Item | How | Why |
 | --- | --- | --- |
-| The database | `docker compose exec -T db pg_dump -U postgres -d qwiklog -Fc` to `qwiklog.dump` | The client tools inside the server's own image match its version, so the development machine needs none. It must run as the administrator: the tables force row-level security, and a non-bypassing role would dump no rows |
+| The database | `docker compose exec -T db pg_dump -U postgres -d enterlogue -Fc` to `enterlogue.dump` | The client tools inside the server's own image match its version, so the development machine needs none. It must run as the administrator: the tables force row-level security, and a non-bypassing role would dump no rows |
 | The roles | `pg_dumpall --globals-only` (`globals.sql`) is **not** used; roles are recreated by `provision` | The two application roles are made from the DSNs by `manage provision`; restoring their passwords from a dump would restore old secrets. The two `NOLOGIN` Ask roles (`qwiklog_ask_owner`, `qwiklog_ask_reader`) and the membership migration 010 needs are also created by `provision`, before the restore |
 | The quota store | `python -c` inside `api` using `sqlite3.Connection.backup` to `groq-gateway.sqlite3` (a copy of a live SQLite file is not safe) | Allowances survive a restore; losing it only forgets today's usage |
 | The follow-up key | copy `/data/continuation.key` | Signed follow-ups issued before the restore stay valid (they last 15 to 30 minutes, so this is a convenience) |
 | The manifest | `ops/manifest.py` output for the running commit (6.5) | So a backup says which code and migrations it belongs to |
 | **Not backed up:** the bot's store (it holds link tokens in the clear, 6.8), `.env`, audio (`.local/voice`) | | Relinking Telegram is cheap; secrets are not copied around; audio has its own rules (Phase 5) |
 
-- Retention: keep the newest 14 backups, delete older ones (a fixed count, set by `QWIKLOG_BACKUP_KEEP`).
-- If `gpg` is on the host and `QWIKLOG_BACKUP_PASSPHRASE_FILE` is set, the backup directory is packed and symmetrically encrypted (the backups hold every shop's books and the transcripts). Otherwise the directory's permissions are the protection and `backup.sh` says so.
+- Retention: keep the newest 14 backups, delete older ones (a fixed count, set by `ENTERLOGUE_BACKUP_KEEP`).
+- If `gpg` is on the host and `ENTERLOGUE_BACKUP_PASSPHRASE_FILE` is set, the backup directory is packed and symmetrically encrypted (the backups hold every shop's books and the transcripts). Otherwise the directory's permissions are the protection and `backup.sh` says so.
 - `ops/backup.sh` also runs `docker compose run --rm manage purge-audit --days 180` (the audit retention the README promised to schedule).
 - **Schedule:** the host's systemd timer (daily; the example files) runs `make -C ops backup`. A single host with Docker has systemd or cron; there is no scheduler container (a container that could start containers needs the Docker socket, which the env test forbids).
 
-**Contract: restore** (`ops/restore.sh <backup dir> [--project qwiklog-restore]`, onto a different Compose project name and different ports)
+**Contract: restore** (`ops/restore.sh <backup dir> [--project enterlogue-restore]`, onto a different Compose project name and different ports)
 1. `python3 scripts/configure.py` in the target checkout (new passwords) unless `.env` exists.
 2. Start `db` only. `docker compose run --rm manage provision` (creates the two application roles with the new passwords, and the `NOLOGIN` roles `qwiklog_ask_owner` and `qwiklog_ask_reader` with the membership 010 needs). **This runs before `pg_restore`**, because the dump's views, functions and grants name those roles.
-3. `createdb`, then `pg_restore -d qwiklog` of `qwiklog.dump` into the empty database, **keeping owners** (no `--no-owner`: the Ask views must stay owned by `qwiklog_ask_owner`, or the privilege model of 010 is lost). Grants come from the dump; the roles already exist.
+3. `createdb`, then `pg_restore -d enterlogue` of `enterlogue.dump` into the empty database, **keeping owners** (no `--no-owner`: the Ask views must stay owned by `qwiklog_ask_owner`, or the privilege model of 010 is lost). Grants come from the dump; the roles already exist.
 4. `manage migrate` (verifies every applied file's digest against `qwiklog_migrations`: a restore that does not match the code stops here).
 5. Copy the SQLite store and the key into the `/data` volume; start `api`, `web`, `proxy`.
 6. `scripts/fingerprint.py` against both stacks, and `pytest tests/ask/test_views_privileges.py` (Phase 4 step 6's `test_views_privileges`) against the restored database: it must pass on the restored copy as on a fresh one.
@@ -235,7 +235,7 @@ Streams: A ledger and platform, B language and AI, C web, evaluation and researc
 - **Models:** `gateway.model_name(role)` (task G2) for every role; speech from `audio_gateway`.
 - **Prompts and schemas:** from the registry that Phase 3 B1 builds (files and their hashes). The registry hashes the template instruction, before the Qwen schema suffix and the re-ask note are added (`gateway.py` appends them before it hashes the request). Phase 4 steps 12 and 14 register the Ask prompts and the tool-spec hash in the same registry, so the manifest lists them. Until the registry exists the script fails with a clear message; **it does not guess hashes from code**. Step 6.5 therefore needs Phase 3 B1.
 - **Knowledge base and embedding model:** from the index metadata that the index-build command (Phase 4 step 17) writes (version, passage count, index hash, model name and revision). `--check` builds the index with a stub embedder, as CI does. The memory limit is the one declared at the gate (6.7).
-- **Third-party acknowledgement:** `third_party_dev_ack` (the value of `QWIKLOG_THIRD_PARTY_DEV_ACK`, true or false) is recorded, so a release that sent shop words to Groq or Telegram says so.
+- **Third-party acknowledgement:** `third_party_dev_ack` (the value of `ENTERLOGUE_THIRD_PARTY_DEV_ACK`, true or false) is recorded, so a release that sent shop words to Groq or Telegram says so.
 - **Evaluation sets and scores:** the set files' hashes and the saved score files each Track E suite wrote (build plan section 15: "results are saved with the release manifest"): entry, graph, ask, periods, help, voice.
 - **Images:** digests of the built images (`docker image inspect`) and of the pinned bases.
 - A release is a Git tag. The manifest is attached to the GitHub release as an asset (`gh release create`, free plan, run by the owner), not committed (it names its own commit).
@@ -286,7 +286,7 @@ Streams: A ledger and platform, B language and AI, C web, evaluation and researc
 - Write the decision in the security ADR's appendix or a short ADR (next free number).
 
 **Contract**
-- **The limit is the number declared at the Ask gate (Phase 4 step 20)** ("for example 4 GB", build plan section 11). Compose sets `QWIKLOG_HOST_MEMORY_API` to it and the manifest records it. Decide after step 20 states it; until then the Compose default is `3g` and the step is not exit-checked.
+- **The limit is the number declared at the Ask gate (Phase 4 step 20)** ("for example 4 GB", build plan section 11). Compose sets `ENTERLOGUE_HOST_MEMORY_API` to it and the manifest records it. Decide after step 20 states it; until then the Compose default is `3g` and the step is not exit-checked.
 - If the gate chose BGE-M3 (about 2 GB of memory, about 2.3 GB of files, about 105 ms a question on a 16-core CPU; build plan section 11), the API container needs that plus the API's own use. If the number is smaller than that, **the gate must accept the measured smaller model** (e5-small with BM25: top-3 0.87 against 0.92). This plan does not pick between them.
 - The index is derived from the passages and rebuilt by the index-build command that Phase 4 step 17 adds: `docker compose run --rm manage <that command>`. The command is part of the upgrade procedure.
 - **Smoke:** after `up`, ask a help question with the container held at the limit (`docker inspect` shows `OOMKilled: false` and `docker stats` peak under the limit); the answer cites a passage. This needs a Groq key (a few thousand tokens), so it runs by hand in the release rehearsal and not in CI; CI checks the index builds and a retrieval returns a passage with a stub embedder (Phase 4 step 17).
@@ -303,7 +303,7 @@ Streams: A ledger and platform, B language and AI, C web, evaluation and researc
 **Goal.** A process that polls Telegram, never processes an update twice, and talks to the API only over HTTP.
 
 **Files**
-- Create `services/api/qwiklog/channels/__init__.py`, `channels/telegram/__init__.py`, `__main__.py`, `client.py` (the Bot API calls), `store.py` (the bot's local SQLite), `config.py`.
+- Create `services/api/enterlogue/channels/__init__.py`, `channels/telegram/__init__.py`, `__main__.py`, `client.py` (the Bot API calls), `store.py` (the bot's local SQLite), `config.py`.
 - Create `tests/channels/fake_telegram.py` (an in-process fake Bot API on `httpx.MockTransport`), `tests/channels/test_client.py`, `tests/channels/test_store.py`.
 - Create `docs/decisions/<next free ADR number>-telegram-channel.md` (written at the end of 6.9, once the design is built).
 - Edit `.env.example`, `README.md`.
@@ -311,7 +311,7 @@ Streams: A ledger and platform, B language and AI, C web, evaluation and researc
 **First action of the step: read** the current Telegram Bot API documentation and **the Bot Platform terms** (`https://core.telegram.org/bots/api` and Telegram's terms for bot developers; **not read in this plan**), and write the points that matter (what the bot may store, any required notices, limits on messaging) at the top of the ADR. If the terms forbid anything in this phase, stop and ask the owner.
 
 **Contract**
-- Run: `python -m qwiklog.channels.telegram`. Settings: `TELEGRAM_BOT_TOKEN` (required), `QWIKLOG_API_URL` (default `http://127.0.0.1:8000`), `QWIKLOG_PUBLIC_WEB_URL` (optional, for links), `QWIKLOG_BOT_STORE` (default `.local/telegram/bot.sqlite3`, mode 0600; in Compose `/data/bot/bot.sqlite3`). **No database DSN, no Groq key, no migrator access.** If the token is missing the process exits with a clear message.
+- Run: `python -m enterlogue.channels.telegram`. Settings: `TELEGRAM_BOT_TOKEN` (required), `ENTERLOGUE_API_URL` (default `http://127.0.0.1:8000`), `ENTERLOGUE_PUBLIC_WEB_URL` (optional, for links), `ENTERLOGUE_BOT_STORE` (default `.local/telegram/bot.sqlite3`, mode 0600; in Compose `/data/bot/bot.sqlite3`). **No database DSN, no Groq key, no migrator access.** If the token is missing the process exits with a clear message.
 - `client.py`: `TelegramClient(token, http)` with `get_updates(offset, timeout=30, allowed_updates=["message", "callback_query"])`, `send_message(chat_id, text, reply_markup=None)`, `edit_message_text`, `answer_callback_query(id, text=None)`, `get_file(file_id)` and `download(file_path, max_bytes)`. Text is sent **without `parse_mode`** (plain), so a product or customer name cannot inject markup. A message over 4,096 characters is split (unverified limit). A 429 reply waits its `retry_after`. A network error waits and retries with growing pauses up to 60 s; it never exits while the token is valid. `getUpdates` runs only as long polling; at start the bot deletes any webhook (a webhook and long polling exclude each other, unverified).
 - `store.py` (SQLite, `BEGIN IMMEDIATE`): `offset(value)`, `processed_updates(update_id PRIMARY KEY, at)`, `links(telegram_user_id PRIMARY KEY, chat_id, token, shop_name, linked_at)` (6.9), `cards(chat_id, message_id, draft_id, revision, user_id, nonce, state)` (6.11), `modes(chat_id, mode)` (6.11), `continuations(id, chat_id, value, expires)` (6.13), `transcripts(chat_id, transcription_id, text, expires)` (6.12).
 - **Delivery rule (task 4).** An update is handled at most once: its `update_id` is inserted into `processed_updates` first (a unique-key failure means "already done, skip"), then handled, and the offset moves to `update_id + 1` after the handler returns. A crash between the insert and the handler's end loses that update (the user resends); this is chosen over handling it twice. A callback is acknowledged with `answerCallbackQuery` once.
@@ -322,7 +322,7 @@ Streams: A ledger and platform, B language and AI, C web, evaluation and researc
 
 **Tests** (fake Bot API, no network): a duplicate `update_id` is handled once; a restart resumes at the stored offset; a crash after the insert does not reprocess; a 429 waits; plain text is sent with no `parse_mode`; a long message splits; a group message gets no reply; a second process cannot take the lock; missing token exits with the message; no outbound request goes anywhere except the fake (the suite-wide network guard).
 
-**Exit check.** `pytest tests/channels` passes; `python -m qwiklog.channels.telegram` against a real bot prints "polling" and answers an unlinked message with the fixed text (by hand, no Groq).
+**Exit check.** `pytest tests/channels` passes; `python -m enterlogue.channels.telegram` against a real bot prints "polling" and answers an unlinked message with the fixed text (by hand, no Groq).
 
 **Dependencies.** None for the code; BotFather bot (owner).
 
@@ -336,8 +336,8 @@ Streams: A ledger and platform, B language and AI, C web, evaluation and researc
 
 **Files**
 - Create migration **026** `telegram_links` (build plan section 3 numbering; it merges after 025, since applied versions must be a contiguous prefix). Add its tables to the `readiness._database` probe.
-- Create `services/api/qwiklog/channels/links.py` (API side), edit `services/api/qwiklog/main.py` (routes), `services/api/qwiklog/api_models.py`.
-- Create `services/api/qwiklog/channels/telegram/link.py` (bot side).
+- Create `services/api/enterlogue/channels/links.py` (API side), edit `services/api/enterlogue/main.py` (routes), `services/api/enterlogue/api_models.py`.
+- Create `services/api/enterlogue/channels/telegram/link.py` (bot side).
 - Web: create `apps/web/components/TelegramLink.tsx` and a Settings entry (Phase 2 step 9's page; until it exists, a card on the current page that uses the owner token). Read the Next.js docs first.
 - Create `tests/channels/test_linking.py`, `apps/web/e2e/telegram-link.spec.mjs`.
 
@@ -399,12 +399,12 @@ A **viewer** may not link a bot (`entry.draft` is required to create a code): a 
 
 **Files**
 - Create migration **027** `audit_channel` (after 026). Add the new column checks to the `readiness._database` probe where it lists tables.
-- Edit `services/api/qwiklog/platform/db.py` (`session` sets the channel), `ai/audit.py`, `ai/gateway.py` (`audit` and `_event` carry it), `ledger/drafts.py`, `ledger/posting/__init__.py`.
+- Edit `services/api/enterlogue/platform/db.py` (`session` sets the channel), `ai/audit.py`, `ai/gateway.py` (`audit` and `_event` carry it), `ledger/drafts.py`, `ledger/posting/__init__.py`.
 - Create `tests/system/test_channel_audit.py`.
 
 **Contract**
 - `channel text NOT NULL DEFAULT 'web' CHECK (channel IN ('web', 'telegram', 'api'))` on `interpretations`, `questions`, `ledger_drafts` (created via) and `ledger_events` (`approved_via`). Existing rows take `web`.
-- **The channel is derived by the server, never sent by the client:** `session()` sets a context variable from the credential. A token that belongs to an active `telegram_links` row is `telegram`; a browser cookie session (Phase 2 step 3) is `web`; any other bearer token is `api`. (Until Phase 2 step 8 replaces browser tokens, the web page uses a bearer token and would read as `api`; **decide the labelling after step 8 merges**, with `web` for cookie sessions.) A function `qwiklog_channel(token_digest)` does the lookup, as `qwiklog_authenticate` does.
+- **The channel is derived by the server, never sent by the client:** `session()` sets a context variable from the credential. A token that belongs to an active `telegram_links` row is `telegram`; a browser cookie session (Phase 2 step 3) is `web`; any other bearer token is `api`. (Until Phase 2 step 8 replaces browser tokens, the web page uses a bearer token and would read as `api`; **decide the labelling after step 8 merges**, with `web` for cookie sessions.) A function `enterlogue_channel(token_digest)` does the lookup, as `qwiklog_authenticate` does.
 - The gateway's audit events carry `channel` (an allowed field in `gateway.audit`'s safe list).
 - Receipts show it ("Approved in Telegram") through `GET /api/events/{id}` (`approved_via`).
 
@@ -421,7 +421,7 @@ A **viewer** may not link a bot (`entry.draft` is required to create a code): a 
 **Goal.** Text creates drafts through the same API; the card shows with inline buttons; approval is bound to the person, shop, draft and revision; a stale, forwarded or repeated tap is safe.
 
 **Files**
-- Create `services/api/qwiklog/channels/telegram/handlers.py`, `card.py`, `modes.py`.
+- Create `services/api/enterlogue/channels/telegram/handlers.py`, `card.py`, `modes.py`.
 - Create `tests/channels/test_card.py`, `test_messages.py`, `test_approval.py`.
 
 **Contract: how a message becomes an entry or a question.** Code may not read the words to decide, so **the bot has an explicit mode**, kept per chat in the store: `entry` (default) or `ask`. A persistent reply keyboard offers **Record entry** and **Ask a question**; `/ask <question>` asks once without changing the mode. The mode is set by the button text, an exact match of a fixed string the bot itself sent (a button label, not an interpretation).
@@ -429,7 +429,7 @@ A **viewer** may not link a bot (`entry.draft` is required to create a code): a 
 **Entry.** Text in `entry` mode: `POST /api/drafts {text}` as the linked person. The bot shows a "working" chat action while it waits. Errors from the API (422, 429, 503) are shown with the API's own message. The draft is rendered by `card.render(draft, catalog) -> (text, keyboard)`:
 - Plain text: kind, party, one line per item (quantity unit, product, price), invoice total, the payment split, the amount due, the words that were read (`Original transcript` for a voice entry), and the numbered **issues**.
 - Money is formatted by code from integer paisa (`Rs 4,160.00`), quantities as the API gives them. Names come from the catalogue (`GET /api/catalog`, cached for the call).
-- **Buttons** (callback data at most 64 bytes, unverified Telegram limit): `a:<draft hex>:<revision>:<nonce>` Approve (shown only when the draft has no issue and nothing is blank); `i:<draft hex>:<revision>:<n>:<nonce>` "I checked: <issue n>" (one per issue; it makes a new revision through `PUT /api/drafts/{id}` with that issue removed, exactly what the web page does); `o:...` one button per **offered value** ("Use PKR 55"; this includes every money and quantity figure of a draft made from a voice transcript, 6.12) and per **offered record** (`party_choices`, `lines[].choices`), each a `PUT` that fills that field; `x:<draft hex>:<revision>:<nonce>` Discard (Phase 2 step 24's `discarded`; until it exists the card only says "Leave it, or open the web app"); and a **link button to the web app** (`QWIKLOG_PUBLIC_WEB_URL`) for anything that needs typing. If the web URL is unset the line says "open the web app to finish".
+- **Buttons** (callback data at most 64 bytes, unverified Telegram limit): `a:<draft hex>:<revision>:<nonce>` Approve (shown only when the draft has no issue and nothing is blank); `i:<draft hex>:<revision>:<n>:<nonce>` "I checked: <issue n>" (one per issue; it makes a new revision through `PUT /api/drafts/{id}` with that issue removed, exactly what the web page does); `o:...` one button per **offered value** ("Use PKR 55"; this includes every money and quantity figure of a draft made from a voice transcript, 6.12) and per **offered record** (`party_choices`, `lines[].choices`), each a `PUT` that fills that field; `x:<draft hex>:<revision>:<nonce>` Discard (Phase 2 step 24's `discarded`; until it exists the card only says "Leave it, or open the web app"); and a **link button to the web app** (`ENTERLOGUE_PUBLIC_WEB_URL`) for anything that needs typing. If the web URL is unset the line says "open the web app to finish".
 - **Nothing is edited in free text in Telegram.** To change a field, the owner sends the sentence again or opens the web app (question 1).
 - After any change the bot **edits the card message in place** with the new revision and a new nonce.
 
@@ -457,7 +457,7 @@ A **viewer** may not link a bot (`entry.draft` is required to create a code): a 
 **Goal.** A Telegram voice note becomes a transcript the owner sees before a draft or question exists.
 
 **Files**
-- Edit `services/api/qwiklog/channels/telegram/handlers.py`, `client.py`; create `tests/channels/test_voice_notes.py`.
+- Edit `services/api/enterlogue/channels/telegram/handlers.py`, `client.py`; create `tests/channels/test_voice_notes.py`.
 
 **Contract**
 - A voice note (Telegram sends Ogg/Opus; unverified) is fetched with `getFile` and downloaded (the file size is checked against the 10 MiB API limit and against Telegram's own bot download limit, about 20 MB, unverified; a longer note gets "Send a voice note up to two minutes").
@@ -482,14 +482,14 @@ A **viewer** may not link a bot (`entry.draft` is required to create a code): a 
 **Owner decision (4 December 2026):** Ask answers with ledger figures may go through Telegram. Sending shop figures to Telegram is accepted for development, not for production (build plan section 3). Owner only.
 
 **Files**
-- Create `services/api/qwiklog/channels/telegram/ask.py`; edit `handlers.py`.
+- Create `services/api/enterlogue/channels/telegram/ask.py`; edit `handlers.py`.
 - Edit `apps/web/app/page.tsx` (a deep link `/?receipt=<event id>` opens the receipt, if Phase 4 step 19 has not added one; read the Next docs first).
 - Create `tests/channels/test_ask.py`.
 
 **Contract**
 - `POST /api/ask` as the linked owner (`model.use`): a viewer's link gets 403 and the bot says "Questions are for the shop owner."
 - The reply is rendered from the API response (Phase 4 `AskInput`'s answer, section 2.4: `reply`, `reply_error`, `figures`, `status`, `marker`, `options`, `refuse_reason`, `continuation`): **the reply text exactly as the API returns it** (it is in the question's language and script and already has the figures filled by code), then one block per figure card ("what: value, dates"), and, when `reply` is null, the fixed `reply_error` text above the cards (the cards are always shown), and, for `answered_unverified`, **the `marker` text from the API, unchanged and always present**. The bot never writes a figure or edits the marker.
-- Links: each figure card with entries gets a web link when `QWIKLOG_PUBLIC_WEB_URL` is set (the `/?entries=` deep link of Phase 4 step 19, or the receipt deep link), otherwise the line "Open the entries in the web app."
+- Links: each figure card with entries gets a web link when `ENTERLOGUE_PUBLIC_WEB_URL` is set (the `/?entries=` deep link of Phase 4 step 19, or the receipt deep link), otherwise the line "Open the entries in the web app."
 - `status: clarify` shows the question and the `options` as buttons (`k:<id>:<n>`). The continuation token (up to 32 KB) lives in the store's `continuations` table, not in the callback data; the tap sends `POST /api/ask {question, selection, continuation}`. **A typed reply in `ask` mode goes as `question` together with the stored continuation** (the API reads it as the follow-up), not as a separate `reply` field. A continuation expires with the API's 30 minutes.
 - A refusal is shown with the API's text and its `refuse_reason` (`change_request`, `future`, `another_shop`, `cannot_know`, `unsupported`), as the API sends them; the bot adds no wording of its own about why.
 
@@ -523,7 +523,7 @@ A **viewer** may not link a bot (`entry.draft` is required to create a code): a 
 | Name | Purpose | Tables touched | Step |
 | --- | --- | --- | --- |
 | 026 `telegram_links` (after 025; Phase 2's 012 to 023 and Phase 3's 024 are earlier) | Single-use link codes and the Telegram user to person and shop binding; the `SECURITY DEFINER` function that issues a link token from a code hash | creates `telegram_link_codes`, `telegram_links` (and uses Phase 2 step 4's credential rows) | 6.9 |
-| 027 `audit_channel` | Record how each entry, question, draft and approval was reached | adds `channel` to `interpretations`, `questions`, `ledger_drafts`; adds `approved_via` to `ledger_events`; adds `qwiklog_channel()` | 6.10 |
+| 027 `audit_channel` | Record how each entry, question, draft and approval was reached | adds `channel` to `interpretations`, `questions`, `ledger_drafts`; adds `approved_via` to `ledger_events`; adds `enterlogue_channel()` | 6.10 |
 
 Packaging adds none. Phase 5's 025 `voice_transcriptions` is listed in its own plan. The numbering 010 to 028 is in build plan section 3; applied versions must be a contiguous prefix, so migrations merge and apply in number order, and a file never applied anywhere may be renumbered. Apply each to the shared database only after it merges, and copy the data first (`make -C ops backup`, once 6.4 exists).
 
@@ -548,10 +548,10 @@ All together fit one day's allowance of one model. Telegram's Bot API is free (u
 | **Added: none.** | The bot has no substitute for the API or the model: an API or model failure is shown to the user with the API's message, and nothing is posted |
 | **Kept:** a restore stops at `migrate` if a migration digest differs | A clear refusal, not a substitute |
 | **Added (a limit, not a substitute path):** an update that crashed mid-handling is not retried | 6.8: at-most-once delivery, chosen so a draft or approval is never doubled. The user resends. Register it as: *Trigger:* the bot dies after taking an update and before finishing it. *What happens:* that update is lost; no draft or posting results from it. *Why:* a repeat would risk a second action. *Where:* `channels/telegram/store.py` |
-| **Added (setting):** `QWIKLOG_PUBLIC_WEB_URL` unset: the bot gives no web link and says to open the web app | A missing optional setting, shown in the message; listed in the README, not a changed behaviour |
+| **Added (setting):** `ENTERLOGUE_PUBLIC_WEB_URL` unset: the bot gives no web link and says to open the web app | A missing optional setting, shown in the message; listed in the README, not a changed behaviour |
 | **Kept for packaging:** the Compose default `mem_limit` of `3g` until the gate declares a number | Replaced in 6.7 |
 | **Added (temporary):** backup without the manifest copy until 6.5 | *Trigger:* `backup.sh` runs before `ops/manifest.py` exists. *What happens:* the manifest item is skipped and the script prints a note. *Why:* 6.4 comes before 6.5 in the build order. Removed when 6.5 merges |
-| **Added:** readiness refuses Groq mode without `QWIKLOG_THIRD_PARTY_DEV_ACK`, and the bot refuses to start without it | A clear refusal, not a substitute (6.3) |
+| **Added:** readiness refuses Groq mode without `ENTERLOGUE_THIRD_PARTY_DEV_ACK`, and the bot refuses to start without it | A clear refusal, not a substitute (6.3) |
 
 ## 8. Risks, and what is decided after an earlier result
 

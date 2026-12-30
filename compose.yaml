@@ -3,9 +3,9 @@
 #   docker compose up -d --wait       # then open https://localhost:8443
 # Secrets come from .env at run time only; none is in this file or in an image. Every service lists the
 # variables it receives (no env_file), so the database never sees the model key and the dashboard sees no
-# secret. Nothing is published except the proxy, on 127.0.0.1 unless QWIKLOG_BIND_ADDRESS says otherwise.
+# secret. Nothing is published except the proxy, on 127.0.0.1 unless ENTERLOGUE_BIND_ADDRESS says otherwise.
 # The native development setup (ops/compose.yaml, make -C ops ...) is separate and keeps its own database.
-name: qwiklog
+name: enterlogue
 
 x-hardened: &hardened
   cap_drop: [ALL]
@@ -13,7 +13,7 @@ x-hardened: &hardened
   restart: unless-stopped
 
 x-api-image: &api-image
-  image: qwiklog-api:local
+  image: enterlogue-api:local
   build:
     context: .
     dockerfile: ops/Dockerfile.api
@@ -23,14 +23,14 @@ services:
     # Debian, not Alpine: pg_trgm needs a UTF-8 LC_CTYPE for Urdu-script matching (db/README.md).
     image: postgres:16-bookworm@sha256:cd0e9518bda5f2ea667ff84d22795d089720c883f288e215d97ce57437e8ef37
     environment:
-      POSTGRES_DB: qwiklog
+      POSTGRES_DB: enterlogue
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run python3 scripts/configure.py first}
       POSTGRES_INITDB_ARGS: "--locale=en_US.utf8 --encoding=UTF8"
       LANG: en_US.utf8
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD", "pg_isready", "-U", "postgres", "-d", "qwiklog"]
+      test: ["CMD", "pg_isready", "-U", "postgres", "-d", "enterlogue"]
       interval: 2s
       timeout: 3s
       retries: 30
@@ -40,11 +40,11 @@ services:
   # One shot: create the application roles from the two DSNs, then apply the migrations.
   migrate:
     <<: *api-image
-    command: ["sh", "-c", "python -m qwiklog.platform.manage provision && python -m qwiklog.platform.manage migrate"]
+    command: ["sh", "-c", "python -m enterlogue.platform.manage provision && python -m enterlogue.platform.manage migrate"]
     environment:
-      QWIKLOG_MIGRATOR_DSN: postgresql://postgres:${POSTGRES_PASSWORD:?}@db:5432/qwiklog
-      QWIKLOG_WRITER_DSN: postgresql://qwiklog_writer:${QWIKLOG_WRITER_PASSWORD:?Run python3 scripts/configure.py}@db:5432/qwiklog
-      QWIKLOG_READER_DSN: postgresql://qwiklog_reader:${QWIKLOG_READER_PASSWORD:?Run python3 scripts/configure.py}@db:5432/qwiklog
+      ENTERLOGUE_MIGRATOR_DSN: postgresql://postgres:${POSTGRES_PASSWORD:?}@db:5432/enterlogue
+      ENTERLOGUE_WRITER_DSN: postgresql://qwiklog_writer:${ENTERLOGUE_WRITER_PASSWORD:?Run python3 scripts/configure.py}@db:5432/enterlogue
+      ENTERLOGUE_READER_DSN: postgresql://qwiklog_reader:${ENTERLOGUE_READER_PASSWORD:?Run python3 scripts/configure.py}@db:5432/enterlogue
     depends_on:
       db: {condition: service_healthy}
     read_only: true
@@ -55,50 +55,50 @@ services:
   api:
     <<: [*hardened, *api-image]
     environment:
-      QWIKLOG_WRITER_DSN: postgresql://qwiklog_writer:${QWIKLOG_WRITER_PASSWORD:?}@db:5432/qwiklog
-      QWIKLOG_READER_DSN: postgresql://qwiklog_reader:${QWIKLOG_READER_PASSWORD:?}@db:5432/qwiklog
+      ENTERLOGUE_WRITER_DSN: postgresql://qwiklog_writer:${ENTERLOGUE_WRITER_PASSWORD:?}@db:5432/enterlogue
+      ENTERLOGUE_READER_DSN: postgresql://qwiklog_reader:${ENTERLOGUE_READER_PASSWORD:?}@db:5432/enterlogue
       # Behind the proxy only: the cookie is Secure, the origin is the proxy's, the client IP is Caddy's header.
-      QWIKLOG_COOKIE_SECURE: "1"
-      QWIKLOG_TRUST_FORWARDED: "1"
-      QWIKLOG_ALLOWED_ORIGINS: ${QWIKLOG_ALLOWED_ORIGINS:-https://${QWIKLOG_SITE:-localhost}:${QWIKLOG_HTTPS_PORT:-8443}}
+      ENTERLOGUE_COOKIE_SECURE: "1"
+      ENTERLOGUE_TRUST_FORWARDED: "1"
+      ENTERLOGUE_ALLOWED_ORIGINS: ${ENTERLOGUE_ALLOWED_ORIGINS:-https://${ENTERLOGUE_SITE:-localhost}:${ENTERLOGUE_HTTPS_PORT:-8443}}
       # Optional settings: passed only when set in .env (see .env.example); unset ones keep the code's defaults.
       GROQ_API_KEY:
-      QWIKLOG_GROQ_FREE_PLAN_CONFIRMED:
-      QWIKLOG_TRANSCRIPTION_MODE:
-      QWIKLOG_GROQ_MODEL:
-      QWIKLOG_GROQ_MODEL_ENTRY:
-      QWIKLOG_GROQ_MODEL_NUMBERS:
-      QWIKLOG_GROQ_MODEL_REVIEW:
-      QWIKLOG_GROQ_MODEL_QUESTION:
-      QWIKLOG_GROQ_MODEL_CLARIFY:
-      QWIKLOG_GROQ_MODEL_ASK_STEP:
-      QWIKLOG_GROQ_MODEL_ASK_REPLY:
-      QWIKLOG_ASK_SQL:
-      QWIKLOG_ASK_CALENDAR:
-      QWIKLOG_GROQ_RPM:
-      QWIKLOG_GROQ_RPD:
-      QWIKLOG_GROQ_TPM:
-      QWIKLOG_GROQ_TPD:
-      QWIKLOG_GROQ_OTPM:
-      QWIKLOG_SHOP_DAILY_TOKENS:
-      QWIKLOG_ACTOR_RPM:
-      QWIKLOG_RESEARCH_DAILY_TOKENS:
-      QWIKLOG_BUDGET:
-      QWIKLOG_GROQ_AUDIO_RPM:
-      QWIKLOG_GROQ_AUDIO_RPD:
-      QWIKLOG_GROQ_AUDIO_ASH:
-      QWIKLOG_GROQ_AUDIO_ASD:
-      QWIKLOG_SESSION_HOURS:
-      QWIKLOG_LOGIN_MAX_FAILURES:
-      QWIKLOG_LOGIN_WINDOW_MINUTES:
-      QWIKLOG_RESET_HOURS:
-      QWIKLOG_INVITE_DAYS:
+      ENTERLOGUE_GROQ_FREE_PLAN_CONFIRMED:
+      ENTERLOGUE_TRANSCRIPTION_MODE:
+      ENTERLOGUE_GROQ_MODEL:
+      ENTERLOGUE_GROQ_MODEL_ENTRY:
+      ENTERLOGUE_GROQ_MODEL_NUMBERS:
+      ENTERLOGUE_GROQ_MODEL_REVIEW:
+      ENTERLOGUE_GROQ_MODEL_QUESTION:
+      ENTERLOGUE_GROQ_MODEL_CLARIFY:
+      ENTERLOGUE_GROQ_MODEL_ASK_STEP:
+      ENTERLOGUE_GROQ_MODEL_ASK_REPLY:
+      ENTERLOGUE_ASK_SQL:
+      ENTERLOGUE_ASK_CALENDAR:
+      ENTERLOGUE_GROQ_RPM:
+      ENTERLOGUE_GROQ_RPD:
+      ENTERLOGUE_GROQ_TPM:
+      ENTERLOGUE_GROQ_TPD:
+      ENTERLOGUE_GROQ_OTPM:
+      ENTERLOGUE_SHOP_DAILY_TOKENS:
+      ENTERLOGUE_ACTOR_RPM:
+      ENTERLOGUE_RESEARCH_DAILY_TOKENS:
+      ENTERLOGUE_BUDGET:
+      ENTERLOGUE_GROQ_AUDIO_RPM:
+      ENTERLOGUE_GROQ_AUDIO_RPD:
+      ENTERLOGUE_GROQ_AUDIO_ASH:
+      ENTERLOGUE_GROQ_AUDIO_ASD:
+      ENTERLOGUE_SESSION_HOURS:
+      ENTERLOGUE_LOGIN_MAX_FAILURES:
+      ENTERLOGUE_LOGIN_WINDOW_MINUTES:
+      ENTERLOGUE_RESET_HOURS:
+      ENTERLOGUE_INVITE_DAYS:
     volumes:
       - api-data:/data
     read_only: true
     tmpfs: ["/tmp"]
     # The help search's embedding model must fit here (build plan section 13); 3g until the Ask gate declares it.
-    mem_limit: ${QWIKLOG_HOST_MEMORY_API:-3g}
+    mem_limit: ${ENTERLOGUE_HOST_MEMORY_API:-3g}
     depends_on:
       db: {condition: service_healthy}
       migrate: {condition: service_completed_successfully}
@@ -112,12 +112,12 @@ services:
 
   web:
     <<: *hardened
-    image: qwiklog-web:local
+    image: enterlogue-web:local
     build:
       context: .
       dockerfile: ops/Dockerfile.web
       args:
-        QWIKLOG_API_URL: http://api:8000
+        ENTERLOGUE_API_URL: http://api:8000
     read_only: true
     tmpfs: ["/tmp", "/app/.next/cache:uid=1000,gid=1000"]
     healthcheck:
@@ -133,13 +133,13 @@ services:
     # The caddy binary carries the bind capability as a file capability, which must stay in the bounding set.
     cap_add: [NET_BIND_SERVICE]
     environment:
-      QWIKLOG_SITE: ${QWIKLOG_SITE:-localhost}
-      QWIKLOG_TLS: ${QWIKLOG_TLS:-internal}
-      QWIKLOG_HTTP_PORT: ${QWIKLOG_HTTP_PORT:-8080}
-      QWIKLOG_HTTPS_PORT: ${QWIKLOG_HTTPS_PORT:-8443}
+      ENTERLOGUE_SITE: ${ENTERLOGUE_SITE:-localhost}
+      ENTERLOGUE_TLS: ${ENTERLOGUE_TLS:-internal}
+      ENTERLOGUE_HTTP_PORT: ${ENTERLOGUE_HTTP_PORT:-8080}
+      ENTERLOGUE_HTTPS_PORT: ${ENTERLOGUE_HTTPS_PORT:-8443}
     ports:
-      - "${QWIKLOG_BIND_ADDRESS:-127.0.0.1}:${QWIKLOG_HTTP_PORT:-8080}:${QWIKLOG_HTTP_PORT:-8080}"
-      - "${QWIKLOG_BIND_ADDRESS:-127.0.0.1}:${QWIKLOG_HTTPS_PORT:-8443}:${QWIKLOG_HTTPS_PORT:-8443}"
+      - "${ENTERLOGUE_BIND_ADDRESS:-127.0.0.1}:${ENTERLOGUE_HTTP_PORT:-8080}:${ENTERLOGUE_HTTP_PORT:-8080}"
+      - "${ENTERLOGUE_BIND_ADDRESS:-127.0.0.1}:${ENTERLOGUE_HTTPS_PORT:-8443}:${ENTERLOGUE_HTTPS_PORT:-8443}"
     volumes:
       - ./ops/Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy-data:/data
@@ -155,13 +155,13 @@ services:
   manage:
     <<: *api-image
     profiles: [tools]
-    entrypoint: ["python", "-m", "qwiklog.platform.manage"]
+    entrypoint: ["python", "-m", "enterlogue.platform.manage"]
     command: ["--help"]
     environment:
-      QWIKLOG_MIGRATOR_DSN: postgresql://postgres:${POSTGRES_PASSWORD:?}@db:5432/qwiklog
-      QWIKLOG_WRITER_DSN: postgresql://qwiklog_writer:${QWIKLOG_WRITER_PASSWORD:?}@db:5432/qwiklog
-      QWIKLOG_READER_DSN: postgresql://qwiklog_reader:${QWIKLOG_READER_PASSWORD:?}@db:5432/qwiklog
-      QWIKLOG_DEMO_TOKEN:
+      ENTERLOGUE_MIGRATOR_DSN: postgresql://postgres:${POSTGRES_PASSWORD:?}@db:5432/enterlogue
+      ENTERLOGUE_WRITER_DSN: postgresql://qwiklog_writer:${ENTERLOGUE_WRITER_PASSWORD:?}@db:5432/enterlogue
+      ENTERLOGUE_READER_DSN: postgresql://qwiklog_reader:${ENTERLOGUE_READER_PASSWORD:?}@db:5432/enterlogue
+      ENTERLOGUE_DEMO_TOKEN:
     volumes:
       - api-data:/data
     read_only: true

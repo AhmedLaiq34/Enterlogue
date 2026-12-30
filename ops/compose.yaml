@@ -2,16 +2,16 @@ services:
   db:
     image: postgres:16-alpine
     environment:
-      POSTGRES_DB: qwiklog
+      POSTGRES_DB: enterlogue
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run python3 scripts/configure.py}
     ports:
-      - "127.0.0.1:${QWIKLOG_DB_PORT:-55432}:5432"
+      - "127.0.0.1:${ENTERLOGUE_DB_PORT:-55432}:5432"
     volumes:
-      - qwiklog-data:/var/lib/postgresql/data
+      - enterlogue-data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD", "pg_isready", "-U", "postgres", "-d", "qwiklog"]
+      test: ["CMD", "pg_isready", "-U", "postgres", "-d", "enterlogue"]
       interval: 2s
       timeout: 3s
       retries: 20
 volumes:
-  qwiklog-data:
+  enterlogue-data:

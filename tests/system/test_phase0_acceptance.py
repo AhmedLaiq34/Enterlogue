@@ -11,7 +11,7 @@ from uuid import uuid4
 import psycopg
 import pytest
 
-from qwiklog.platform import manage
+from enterlogue.platform import manage
 from tests.groq_stub import stub_groq
 from tests.ask.scripted import aslam_balance, script
 
@@ -105,7 +105,7 @@ async def test_viewer_cannot_spend_model_quota(client, groq):
     calls = groq({"operation": "stock", "entity": "doodh", "period": None, "unit": None, "whole_shop": False})
     token, viewer = uuid4().hex, uuid4()
     party = await named(client, "parties", "Aslam")
-    with psycopg.connect(os.environ["QWIKLOG_MIGRATOR_DSN"]) as conn:
+    with psycopg.connect(os.environ["ENTERLOGUE_MIGRATOR_DSN"]) as conn:
         shop = conn.execute("SELECT shop_id FROM parties WHERE id = %s", (party,)).fetchone()[0]
         conn.execute("INSERT INTO shop_actors VALUES (%s, %s, 'viewer')", (shop, viewer))
         conn.execute("INSERT INTO shop_credentials (token_hash, shop_id, actor_id) VALUES (%s, %s, %s)",
@@ -126,10 +126,10 @@ async def test_ready_reports_ready(client):
 
 
 @pytest.mark.parametrize(("name", "value", "failure"), [
-    ("QWIKLOG_WRITER_DSN", "postgresql://qwiklog_writer:x@127.0.0.1:1/none", "database"),
-    ("QWIKLOG_READER_DSN", "postgresql://qwiklog_reader:x@127.0.0.1:1/none", "database"),
-    ("QWIKLOG_GATEWAY_DB", "/proc/none/gateway.sqlite3", "model budget store"),
-    ("QWIKLOG_CONTINUATION_KEY_FILE", "/proc/none/continuation.key", "question follow-up key"),
+    ("ENTERLOGUE_WRITER_DSN", "postgresql://qwiklog_writer:x@127.0.0.1:1/none", "database"),
+    ("ENTERLOGUE_READER_DSN", "postgresql://qwiklog_reader:x@127.0.0.1:1/none", "database"),
+    ("ENTERLOGUE_GATEWAY_DB", "/proc/none/gateway.sqlite3", "model budget store"),
+    ("ENTERLOGUE_CONTINUATION_KEY_FILE", "/proc/none/continuation.key", "question follow-up key"),
 ])
 async def test_ready_names_what_is_broken_while_health_stays_up(client, monkeypatch, name, value, failure):
     monkeypatch.setenv(name, value)
@@ -139,7 +139,7 @@ async def test_ready_names_what_is_broken_while_health_stays_up(client, monkeypa
 
 
 async def test_a_shop_over_its_allowance_gets_a_clear_refusal(client, groq, monkeypatch):
-    monkeypatch.setenv("QWIKLOG_SHOP_DAILY_TOKENS", "3000")  # room for one entry's two calls
+    monkeypatch.setenv("ENTERLOGUE_SHOP_DAILY_TOKENS", "3000")  # room for one entry's two calls
     groq(CASH_SALE)
     await draft(client, CASH_WORDS)
     response = await client.post("/api/drafts", json={"text": CASH_WORDS})
@@ -163,8 +163,8 @@ async def test_chosen_model_is_the_default(client, groq):
 
 async def test_three_entries_fit_in_one_minute(client, groq, monkeypatch):
     # Phase 0 required eight. The entry graph makes two or three calls an entry, and its plan accepts
-    # two to three entries a minute (QWIKLOG_BUILD_PLAN.md section 10).
-    monkeypatch.setenv("QWIKLOG_GROQ_MODEL", "qwen/qwen3.8-27b")
+    # two to three entries a minute (ENTERLOGUE_BUILD_PLAN.md section 10).
+    monkeypatch.setenv("ENTERLOGUE_GROQ_MODEL", "qwen/qwen3.8-27b")
     groq(CASH_SALE)
     for _ in range(3):
         await draft(client, CASH_WORDS)
@@ -185,14 +185,14 @@ async def test_create_shop_starts_empty(client, monkeypatch, capsys):
     headers = {"Authorization": f"Bearer {token}"}
     assert (await client.get("/api/catalog", headers=headers)).json() == {"products": [], "parties": []}
     assert (await client.get("/api/summary", headers=headers)).json()["cash_paisa"] == 0
-    with psycopg.connect(os.environ["QWIKLOG_MIGRATOR_DSN"]) as conn:  # the token itself is never stored
+    with psycopg.connect(os.environ["ENTERLOGUE_MIGRATOR_DSN"]) as conn:  # the token itself is never stored
         stored = conn.execute("SELECT count(*) FROM shop_credentials WHERE token_hash = %s", (token,)).fetchone()
     assert stored == (0,)
 
 
 async def test_seeding_without_a_token_is_refused(disposable_database, monkeypatch):
-    monkeypatch.delenv("QWIKLOG_DEMO_TOKEN", raising=False)
-    with psycopg.connect(os.environ["QWIKLOG_MIGRATOR_DSN"]) as conn:
+    monkeypatch.delenv("ENTERLOGUE_DEMO_TOKEN", raising=False)
+    with psycopg.connect(os.environ["ENTERLOGUE_MIGRATOR_DSN"]) as conn:
         try:
             with pytest.raises(ValueError):
                 manage.seed(conn, manage.DEMO_SHOP_ID, manage.DEMO_ACTOR_ID, "Demo")
@@ -201,10 +201,10 @@ async def test_seeding_without_a_token_is_refused(disposable_database, monkeypat
 
 async def test_seeding_the_demo_twice_adds_nothing(disposable_database, monkeypatch):
     token, shop, actor = uuid4().hex, uuid4(), uuid4()
-    monkeypatch.setenv("QWIKLOG_DEMO_TOKEN", token)
+    monkeypatch.setenv("ENTERLOGUE_DEMO_TOKEN", token)
     counts = []
     for _ in range(2):
-        with psycopg.connect(os.environ["QWIKLOG_MIGRATOR_DSN"]) as conn:
+        with psycopg.connect(os.environ["ENTERLOGUE_MIGRATOR_DSN"]) as conn:
             manage.seed(conn, shop, actor, "Demo")
             counts.append(conn.execute(
                 "SELECT (SELECT count(*) FROM products WHERE shop_id = %(s)s),"

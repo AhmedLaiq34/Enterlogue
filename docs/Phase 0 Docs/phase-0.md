@@ -1,8 +1,8 @@
-> **Partly stale, marked 2 December 2026.** Written 1 December 2026; newer changes have since made parts of it out of date. It is the Phase 0 log as closed. Its results stand, but its pointers to the entry pipeline and the next steps predate the entry graph (merged 2 December 2026). For the current state, see [the build plan, section 19](../../QWIKLOG_BUILD_PLAN.md).
+> **Partly stale, marked 2 December 2026.** Written 1 December 2026; newer changes have since made parts of it out of date. It is the Phase 0 log as closed. Its results stand, but its pointers to the entry pipeline and the next steps predate the entry graph (merged 2 December 2026). For the current state, see [the build plan, section 19](../../ENTERLOGUE_BUILD_PLAN.md).
 
 # Phase 0: Foundations and safety net
 
-Working plan and log for Phase 0 of `QWIKLOG_BUILD_PLAN.md` (section 7). Status: **complete, 1 December 2026.** All ten tasks are merged to `main` through pull requests 1 to 11 with green CI, and every exit check in section 6 was run. What is left for people to do is in section 10. Choices made without the owner are in [phase-0-decisions.md](phase-0-decisions.md).
+Working plan and log for Phase 0 of `ENTERLOGUE_BUILD_PLAN.md` (section 7). Status: **complete, 1 December 2026.** All ten tasks are merged to `main` through pull requests 1 to 11 with green CI, and every exit check in section 6 was run. What is left for people to do is in section 10. Choices made without the owner are in [phase-0-decisions.md](phase-0-decisions.md).
 
 **After close:** one further change was merged, for amounts said in words (pull request 15). See [Phase_0_Pipeline_Issues.md](Phase_0_Pipeline_Issues.md). To pick up the work, start with [Phase_0_Handoff.md](Phase_0_Handoff.md).
 
@@ -30,7 +30,7 @@ The pilot uses an in-memory SQLite fixture and needs no PostgreSQL, so CI can ru
 - **"abhi" causes a period question.** In `research/product.py` (`_model_spec`), the model returns no period, but the code reads "abhi" from the original words, sees the two disagree and asks "Please confirm the period".
 - **Viewers can spend quota and run the experiment.** `/api/ask` (`main.py:199`) opens a read-only session, which any viewer has, and accepts `arm`.
 - **The code default model is `openai/gpt-oss-20b`** (`gateway.py:102`).
-- **The guessable seed token** `qwiklog-demo-token` is the default in `platform/manage.py:117`.
+- **The guessable seed token** `enterlogue-demo-token` is the default in `platform/manage.py:117`.
 - **Payments already recover from a lost confirmation** (`PaymentReview.tsx` keeps a `sessionStorage` checkpoint). Merchandise drafts do not (`Capture.tsx`).
 - **Failed entries are lost.** `main.py:159` calls the model before any draft row exists, so a failed extraction leaves no record of the words.
 
@@ -55,7 +55,7 @@ The pilot uses an in-memory SQLite fixture and needs no PostgreSQL, so CI can ru
 
 | Fallback | Where | Proposed decision |
 | --- | --- | --- |
-| `QWIKLOG_QUERY_MODE=model` silently means `groq` | `main.py:206`, `research/__init__.py:153` | Remove (0.5 and 0.10) |
+| `ENTERLOGUE_QUERY_MODE=model` silently means `groq` | `main.py:206`, `research/__init__.py:153` | Remove (0.5 and 0.10) |
 | Offline-only rule that answers "X se abhi kitne paise lene hain" without a model | `research/product.py`, `_offline_balance` | Remove (0.10) |
 | The offline parser fills the catalogue price with no marker | `capture/offline.py:189` | Remove (0.10). Replaced by the marked catalogue price in 0.9 |
 | A model call made outside a request runs under an anonymous trace with no shop | `gateway.py:197-199` | Change (0.6): an entry or question call without a shop is refused, so no call escapes the shop allowance |
@@ -127,7 +127,7 @@ Each task lists what changes, how it is tested and its exit check. "Recorded rep
 
 ### 0.5 Separate product Ask from the experiment (C, wave 1)
 
-- Move product code to `qwiklog/reporting/` (metric registry, SQL builder and validator, answer renderer, period parser) and `qwiklog/ask/` (product questions). `research/` keeps the experiment arms and a frozen copy of what they use.
+- Move product code to `enterlogue/reporting/` (metric registry, SQL builder and validator, answer renderer, period parser) and `enterlogue/ask/` (product questions). `research/` keeps the experiment arms and a frozen copy of what they use.
 - `/api/ask` stops accepting `arm`. The experiment runs only from `python -m research.pilot`. No route for it unless the owner asks.
 - Move the product question tests with the code. No behaviour change.
 - **Exit:** pilot output has the SHA-256 in section 1, and all tests pass.
@@ -239,10 +239,10 @@ CI blocks on any `pip-audit` finding and on `npm audit` findings of high severit
 | 30 Nov 2026 | Planning | Owner | Decisions recorded (section 8). Order changed to one sequence | none |
 | 30 Nov 2026 | 0.1 and test suite | Owner | Added `.env.example`, CI workflow, guards, ruff (error rules only), `pip-audit`, Playwright 1.65.1, suite safety rules, acceptance and browser tests. The two hand-run smoke scripts became Playwright specs with the same assertions. No product code changed | 268 backend passed, 17 expected failures. 10 browser tests (7 pass, 3 expected failures), twice. Web tests, build, types, lint, pilot, `pip-audit`, `npm audit`: clean. Every CI step rehearsed on a clean copy and a new PostgreSQL cluster. Guards shown to block edited, deleted and renamed migrations and a co-author line |
 | 1 Dec 2026 | 0.1 | Owner | Pull request 1: CI green on GitHub (under 3 minutes) and merged. `actions/checkout`, `setup-node`, `upload-artifact` v7 and `setup-uv` v10.4.0 | 0.1 exit met |
-| 1 Dec 2026 | 0.5 | Owner | Product questions moved to `qwiklog/ask/` and `qwiklog/reporting/`, with their own copies of the registry, SQL builder, language helpers and renderer. `/api/ask` no longer accepts `arm`. A test fails if `research/` imports product code. Until 0.10 the product's offline mode still calls `research.intent.analyze` | 270 passed, 16 expected failures, pilot output byte-identical |
+| 1 Dec 2026 | 0.5 | Owner | Product questions moved to `enterlogue/ask/` and `enterlogue/reporting/`, with their own copies of the registry, SQL builder, language helpers and renderer. `/api/ask` no longer accepts `arm`. A test fails if `research/` imports product code. Until 0.10 the product's offline mode still calls `research.intent.analyze` | 270 passed, 16 expected failures, pilot output byte-identical |
 | 1 Dec 2026 | 0.8 | Owner | `create-shop` and `seed-demo`. No default token anywhere. README, database guide and Makefile updated | See exit checks |
 | 1 Dec 2026 | 0.2 | Owner | A failed phrase or number blanks its field and names it. Phrases are compared after normalising. No unit means the base unit | Partial-entry exit sentences pass in backend and browser tests |
-| 1 Dec 2026 | 0.4 | Owner | Migration 006, `qwiklog/ai/audit.py`, `purge-audit`. Entry and question routes record words first, then the outcome. Gateways moved to `qwiklog/ai/` | `tests/system/test_audit.py`: reconstruction, failures, chains, isolation, write-once, no words in the SQLite log, retention |
+| 1 Dec 2026 | 0.4 | Owner | Migration 006, `enterlogue/ai/audit.py`, `purge-audit`. Entry and question routes record words first, then the outcome. Gateways moved to `enterlogue/ai/` | `tests/system/test_audit.py`: reconstruction, failures, chains, isolation, write-once, no words in the SQLite log, retention |
 | 1 Dec 2026 | 0.7 | Owner | **Found: every live call was being refused** (1,000 output tokens a minute on Qwen against a 1,024 cap). Gateway recalibrated, Qwen made the default, evaluation runner and 52 cases added, replies recorded, ADR 001 completed. Console checks for input-limit breakdown and Data Controls are the owner's | Live: 30 of 30 entries and 4,000-character entries accepted. Suite 306 passed. Eight-a-minute is checked live after 0.9 |
 | 1 Dec 2026 | 0.9 | Owner | Entry and question prompts and code checks (`capture/words.py`), markers on the draft card, recorded-reply regression tests | Live: entries 26/30 exact with 0 wrong values (before: 11, 4), questions 22/22. Udhaar sale records zero cash, "chai liye" is a sale, "abhi" question answers. Eight live entries in 5.5 s all accepted (0.7 exit) |
 | 1 Dec 2026 | 0.6 | Owner | Per-shop daily allowance, per-person rate, research budget, shop required on entry and question calls, owner-only model use, `GET /api/ready` | Tests: over-allowance shop refused while another works, research budget does not block entries, viewer refused (backend and browser), readiness names each broken part |
@@ -262,8 +262,8 @@ CI blocks on any `pip-audit` finding and on `npm audit` findings of high severit
 | Read Groq's terms of use before real shop data | Not reviewed. The input limit (7,000 a minute) was confirmed and data retention set aside by the owner on 1 December |
 | A second person reviews `evals/*/dev.jsonl`; write validation and test splits (Track E targets 60/40/40) | One unreviewed author wrote the 52 development cases |
 | Re-test the model choice on a validation set (task 0.7) | There is no validation set yet |
-| Regenerate `QWIKLOG_BUILD_PLAN.pdf` and `docs/guides/groq-workflows.pdf` | They predate Phase 0. The guide still describes offline behaviour |
-| Teammates remove `QWIKLOG_CAPTURE_MODE` and `QWIKLOG_QUERY_MODE` from their `.env` | No longer read. Done in the owner's |
+| Regenerate `ENTERLOGUE_BUILD_PLAN.pdf` and `docs/guides/groq-workflows.pdf` | They predate Phase 0. The guide still describes offline behaviour |
+| Teammates remove `ENTERLOGUE_CAPTURE_MODE` and `ENTERLOGUE_QUERY_MODE` from their `.env` | No longer read. Done in the owner's |
 | Assign streams A, B and C | Owner's decision, after Phase 0 |
 | Examine decisions 1 to 53 | Taken without the owner |
 | Test the number reader on other sentence shapes (two items, payments, other word orders) | Only one shape was tried live |

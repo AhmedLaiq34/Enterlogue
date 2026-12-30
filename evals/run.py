@@ -85,9 +85,9 @@ def evaluation_shop(snapshot):
     """A new shop holding the snapshot's catalogue, so nothing touches a real shop's books."""
     import psycopg
 
-    from qwiklog.platform import manage
+    from enterlogue.platform import manage
 
-    with psycopg.connect(os.environ["QWIKLOG_MIGRATOR_DSN"]) as conn:
+    with psycopg.connect(os.environ["ENTERLOGUE_MIGRATOR_DSN"]) as conn:
         shop, token = manage.create_shop(conn, f"Evaluation {snapshot['id']}")
         for row in snapshot["products"]:
             conn.execute("INSERT INTO products (shop_id, name, unit, sale_price_paisa, aliases)"
@@ -106,7 +106,7 @@ def last_call(shop):
     """The gateway's own metadata for this shop's newest entry or question reading."""
     wanted = " OR ".join(f"""fields LIKE '%"role":"{role}"%'""" for role in READING)
     query = f"SELECT fields FROM events WHERE event=? AND shop_id=? AND ({wanted}) ORDER BY sequence DESC LIMIT 1"
-    with sqlite3.connect(os.getenv("QWIKLOG_GATEWAY_DB", ".local/groq-gateway.sqlite3")) as db:
+    with sqlite3.connect(os.getenv("ENTERLOGUE_GATEWAY_DB", ".local/groq-gateway.sqlite3")) as db:
         row = db.execute(query, ("model.result", str(shop))).fetchone()
         asked = db.execute(query, ("model.request", str(shop))).fetchone()
     fields = json.loads(row[0]) if row else {}
@@ -119,10 +119,10 @@ def record(suite, cases, path):
     from fastapi.testclient import TestClient
     from psycopg.rows import dict_row
 
-    from qwiklog.main import app
+    from enterlogue.main import app
 
     # The same quota store as the product, so the account's limits are counted once.
-    os.environ["QWIKLOG_BUDGET"] = "research"
+    os.environ["ENTERLOGUE_BUDGET"] = "research"
     done = {item["id"] for item in load(path)} if path.exists() else set()
     shops, refusals = {}, 0
     path.parent.mkdir(exist_ok=True)
@@ -146,7 +146,7 @@ def record(suite, cases, path):
                 # At least a minute: a refusal part-way through a draft (the review step) is retried from the
                 # read step, so a short wait spends the read again and is refused again at the same step.
                 time.sleep(max(wait, 60) + 1)
-            with psycopg.connect(os.environ["QWIKLOG_MIGRATOR_DSN"], row_factory=dict_row) as conn:
+            with psycopg.connect(os.environ["ENTERLOGUE_MIGRATOR_DSN"], row_factory=dict_row) as conn:
                 row = conn.execute("SELECT model, prompt_hash, schema_hash, raw_output, status, error, created_at"
                                    " FROM interpretations WHERE shop_id = %s ORDER BY created_at DESC LIMIT 1",
                                    (shop,)).fetchone()
@@ -173,7 +173,7 @@ CALL_FIELDS = ("role", "model", "http_status", "status", "finish_reason", "token
 
 
 def _gateway_store():
-    from qwiklog.ai import gateway
+    from enterlogue.ai import gateway
 
     return gateway._store()  # makes its tables when the store is new
 
@@ -202,9 +202,9 @@ def record_graph(cases, snapshot, path):
     from fastapi.testclient import TestClient
     from psycopg.rows import dict_row
 
-    from qwiklog.main import app
+    from enterlogue.main import app
 
-    os.environ["QWIKLOG_BUDGET"] = "research"
+    os.environ["ENTERLOGUE_BUDGET"] = "research"
     done = {item["id"] for item in load(path)} if path.exists() else set()
     shops = {}
     path.parent.mkdir(exist_ok=True)
@@ -229,7 +229,7 @@ def record_graph(cases, snapshot, path):
                 print(case["id"], "quota refused, waiting", flush=True)
                 # The retried entry reads again from the start, so the whole minute is left to clear.
                 time.sleep(max(wait, 60) + 1)
-            with psycopg.connect(os.environ["QWIKLOG_MIGRATOR_DSN"], row_factory=dict_row) as conn:
+            with psycopg.connect(os.environ["ENTERLOGUE_MIGRATOR_DSN"], row_factory=dict_row) as conn:
                 row = conn.execute("SELECT id, error FROM interpretations WHERE shop_id = %s"
                                    " ORDER BY created_at DESC LIMIT 1", (shop,)).fetchone()
                 steps = conn.execute(
@@ -263,7 +263,7 @@ def record_graph(cases, snapshot, path):
 def exact_search(snapshot):
     """Stands in for the database lookup when replaying: only records whose name or alias is one of
     the search words, all marked exact."""
-    from qwiklog.capture.vocab import candidates
+    from enterlogue.capture.vocab import candidates
 
     def search(requests):
         results = []
@@ -299,7 +299,7 @@ def with_graph_fields(reply):
     """An entry reply saved before the graph lacks the fields it added. They are filled in without a
     model: no search words (the quoted phrase is still searched), and a number marked "words" only
     when its quote has no digits, which was the rule then. Anything already present is kept."""
-    from qwiklog.capture.vocab import normalize
+    from enterlogue.capture.vocab import normalize
 
     if not isinstance(reply.get("lines"), list):
         return reply
@@ -327,9 +327,9 @@ def replay(raw, function):
       replays say nothing about how spelled quantities are read;
     - the review raises no objection (`agree`).
     """
-    from qwiklog.ai import gateway
-    from qwiklog.capture import numbers
-    from qwiklog.capture.words import quantity_from
+    from enterlogue.ai import gateway
+    from enterlogue.capture import numbers
+    from enterlogue.capture.words import quantity_from
 
     readings = number_readings()
     try:
@@ -351,7 +351,7 @@ def replay(raw, function):
 
     def saved(*_args, **_kwargs):
         if not isinstance(reply, dict):
-            from qwiklog.errors import Problem
+            from enterlogue.errors import Problem
             raise Problem(502, "The saved reply is not a JSON object.")
         return reply
 
@@ -379,7 +379,7 @@ def suggested(value, spoken):
 def entry_fields(case, item):
     """(field, expected, actual) triples, and whether the draft carried a specific warning.
     A suggested amount counts as warned, because the card asks the owner to confirm it."""
-    from qwiklog import capture
+    from enterlogue import capture
 
     snapshot = catalog(case["catalog"])
     draft = replay(item["raw"], lambda: capture.extract(case["text"], snapshot, search=exact_search(snapshot)))
@@ -420,8 +420,8 @@ def window(period, flow, as_of):
 
 
 def ask_fields(case, item):
-    from qwiklog.ask import questions
-    from qwiklog.reporting.registry import METRICS
+    from enterlogue.ask import questions
+    from enterlogue.reporting.registry import METRICS
 
     as_of = date.fromisoformat(item["as_of"])
     prepared = replay(item["raw"], lambda: questions.prepare_product(
@@ -438,7 +438,7 @@ def ask_fields(case, item):
 
 
 def score(suite, cases, replies):
-    from qwiklog.errors import Problem
+    from enterlogue.errors import Problem
 
     scorer = entry_fields if suite == "entry" else ask_fields
     by_id = {item["id"]: item for item in replies}
@@ -519,7 +519,7 @@ def _decimal(value, scale=1):
 
 def _step_values(reply, *, review=False):
     """A step reply's values by field, in the units of the expected drafts."""
-    from qwiklog.capture.words import quantity_from
+    from enterlogue.capture.words import quantity_from
 
     def value(fact):
         return fact.get("value") if isinstance(fact, dict) else fact

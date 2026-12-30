@@ -8,17 +8,17 @@ from uuid import uuid4
 import httpx
 import pytest
 
-from qwiklog.ai import gateway
-from qwiklog.errors import Problem
+from enterlogue.ai import gateway
+from enterlogue.errors import Problem
 
 
 @pytest.fixture
 def store(monkeypatch, tmp_path):
     db = tmp_path / "gateway.sqlite"
     monkeypatch.setenv("GROQ_API_KEY", "fixture-secret")
-    monkeypatch.setenv("QWIKLOG_GROQ_FREE_PLAN_CONFIRMED", "1")
-    monkeypatch.setenv("QWIKLOG_GATEWAY_DB", str(db))
-    monkeypatch.setenv("QWIKLOG_GROQ_MODEL", "openai/gpt-oss-20b")
+    monkeypatch.setenv("ENTERLOGUE_GROQ_FREE_PLAN_CONFIRMED", "1")
+    monkeypatch.setenv("ENTERLOGUE_GATEWAY_DB", str(db))
+    monkeypatch.setenv("ENTERLOGUE_GROQ_MODEL", "openai/gpt-oss-20b")
     return db
 
 
@@ -48,7 +48,7 @@ def successful(url, *, headers, json, timeout):
 
 
 def test_atomic_workers_share_minute_budget(store, monkeypatch):
-    monkeypatch.setenv("QWIKLOG_GROQ_RPM", "1")
+    monkeypatch.setenv("ENTERLOGUE_GROQ_RPM", "1")
     monkeypatch.setattr(gateway.httpx, "post", successful)
 
     def worker(_):
@@ -102,8 +102,8 @@ def test_audit_correlates_without_text_or_credentials(store, monkeypatch):
 
 
 @pytest.mark.parametrize(("name", "value"), [
-    ("GROQ_API_KEY", ""), ("QWIKLOG_GROQ_FREE_PLAN_CONFIRMED", "0"),
-    ("QWIKLOG_GROQ_MODEL", "unverified"), ("QWIKLOG_GROQ_TPD", "999999"),
+    ("GROQ_API_KEY", ""), ("ENTERLOGUE_GROQ_FREE_PLAN_CONFIRMED", "0"),
+    ("ENTERLOGUE_GROQ_MODEL", "unverified"), ("ENTERLOGUE_GROQ_TPD", "999999"),
 ])
 def test_unusable_or_paid_configuration_stops_before_transport(store, monkeypatch, name, value):
     monkeypatch.setenv(name, value)
@@ -114,7 +114,7 @@ def test_unusable_or_paid_configuration_stops_before_transport(store, monkeypatc
 
 
 def test_oversized_input_and_daily_tokens_are_checked_before_transport(store, monkeypatch):
-    monkeypatch.setenv("QWIKLOG_GROQ_TPD", "2000")
+    monkeypatch.setenv("ENTERLOGUE_GROQ_TPD", "2000")
     monkeypatch.setattr(gateway.httpx, "post", successful)
     with pytest.raises(Problem, match="per-call") as oversized:
         send("entry", "a"*6000)
@@ -152,8 +152,8 @@ def reply(status=200, *, finish="stop", usage=None, message=None):
 
 
 def test_output_limit_counts_what_was_written_plus_the_next_cap(store, monkeypatch):
-    monkeypatch.setenv("QWIKLOG_GROQ_MODEL", "qwen/qwen3.8-27b")
-    monkeypatch.setenv("QWIKLOG_GROQ_OTPM", "550")
+    monkeypatch.setenv("ENTERLOGUE_GROQ_MODEL", "qwen/qwen3.8-27b")
+    monkeypatch.setenv("ENTERLOGUE_GROQ_OTPM", "550")
     monkeypatch.setattr(gateway.httpx, "post", reply())
     for _ in range(3):  # each caps at 268 and writes 140: 0, 140 and 280 written leave room
         interpret()
@@ -165,8 +165,8 @@ def test_output_limit_counts_what_was_written_plus_the_next_cap(store, monkeypat
 
 
 def test_output_cap_never_exceeds_the_model_limit(store, monkeypatch):
-    monkeypatch.setenv("QWIKLOG_GROQ_MODEL", "qwen/qwen3.8-27b")
-    monkeypatch.setenv("QWIKLOG_GROQ_OTPM", "100")
+    monkeypatch.setenv("ENTERLOGUE_GROQ_MODEL", "qwen/qwen3.8-27b")
+    monkeypatch.setenv("ENTERLOGUE_GROQ_OTPM", "100")
     sent = []
 
     def post(url, **kwargs):
@@ -181,7 +181,7 @@ def test_output_cap_never_exceeds_the_model_limit(store, monkeypatch):
 @pytest.mark.parametrize("status", [500, 503])
 def test_a_retry_works_after_the_provider_fails(store, monkeypatch, status):
     monkeypatch.setattr(gateway.httpx, "post", reply(status, message="upstream failed"))
-    monkeypatch.setenv("QWIKLOG_GROQ_TPM", "1000")
+    monkeypatch.setenv("ENTERLOGUE_GROQ_TPM", "1000")
     for _ in range(3):  # each holds nothing, so the next is not refused as "quota busy"
         with pytest.raises(Problem) as err:
             interpret()
@@ -256,7 +256,7 @@ def test_each_model_gets_its_own_reply_limit(model, role, words, cap):
     ("openai/gpt-oss-20b", "review", 540),
 ])
 def test_the_limit_sent_to_groq_suits_the_model(store, monkeypatch, model, role, sent_cap):
-    monkeypatch.setenv("QWIKLOG_GROQ_MODEL", model)
+    monkeypatch.setenv("ENTERLOGUE_GROQ_MODEL", model)
     sent = []
 
     def post(url, **kwargs):
@@ -287,7 +287,7 @@ OTHER_SHOP, OTHER_ACTOR = "33333333-3333-4333-8333-333333333333", "44444444-4444
 
 
 def test_a_shop_over_its_allowance_is_refused_while_another_still_works(store, monkeypatch):
-    monkeypatch.setenv("QWIKLOG_SHOP_DAILY_TOKENS", "900")
+    monkeypatch.setenv("ENTERLOGUE_SHOP_DAILY_TOKENS", "900")
     monkeypatch.setattr(gateway.httpx, "post", reply())  # each call uses 700 tokens
     interpret()
     with pytest.raises(Problem, match="This shop has used today's model allowance") as err:
@@ -297,7 +297,7 @@ def test_a_shop_over_its_allowance_is_refused_while_another_still_works(store, m
 
 
 def test_one_person_cannot_send_faster_than_their_rate(store, monkeypatch):
-    monkeypatch.setenv("QWIKLOG_ACTOR_RPM", "2")
+    monkeypatch.setenv("ENTERLOGUE_ACTOR_RPM", "2")
     monkeypatch.setattr(gateway.httpx, "post", successful)
     interpret()
     interpret()
@@ -309,18 +309,18 @@ def test_one_person_cannot_send_faster_than_their_rate(store, monkeypatch):
 
 @pytest.mark.parametrize("how", ["research role", "evaluation setting"])
 def test_research_has_its_own_budget_and_cannot_use_up_the_shops(store, monkeypatch, how):
-    monkeypatch.setenv("QWIKLOG_RESEARCH_DAILY_TOKENS", "800")
-    monkeypatch.setenv("QWIKLOG_SHOP_DAILY_TOKENS", "2000")
+    monkeypatch.setenv("ENTERLOGUE_RESEARCH_DAILY_TOKENS", "800")
+    monkeypatch.setenv("ENTERLOGUE_SHOP_DAILY_TOKENS", "2000")
     monkeypatch.setattr(gateway.httpx, "post", reply())
 
     def research():
         if how == "research role":
             return gateway.completion("research", "System", "words", {"type": "json_object"}, 100)
-        monkeypatch.setenv("QWIKLOG_BUDGET", "research")
+        monkeypatch.setenv("ENTERLOGUE_BUDGET", "research")
         try:
             return interpret(actor=OTHER_ACTOR)
         finally:
-            monkeypatch.delenv("QWIKLOG_BUDGET")
+            monkeypatch.delenv("ENTERLOGUE_BUDGET")
 
     research()
     with pytest.raises(Problem, match="research and evaluation allowance"):
@@ -341,8 +341,8 @@ def test_a_shop_call_without_a_shop_is_refused(store, monkeypatch, role, shop):
 
 
 @pytest.mark.parametrize(("name", "value"), [
-    ("QWIKLOG_SHOP_DAILY_TOKENS", "0"), ("QWIKLOG_ACTOR_RPM", "many"),
-    ("QWIKLOG_RESEARCH_DAILY_TOKENS", "-5"), ("QWIKLOG_BUDGET", "free"),
+    ("ENTERLOGUE_SHOP_DAILY_TOKENS", "0"), ("ENTERLOGUE_ACTOR_RPM", "many"),
+    ("ENTERLOGUE_RESEARCH_DAILY_TOKENS", "-5"), ("ENTERLOGUE_BUDGET", "free"),
 ])
 def test_a_bad_allowance_setting_stops_before_transport(store, monkeypatch, name, value):
     monkeypatch.setenv(name, value)

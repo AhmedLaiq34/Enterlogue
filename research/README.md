@@ -4,15 +4,15 @@ From the repository root, run the pilot with the project virtual environment.
 
 ```bash
 PYTHONPATH=services/api .venv/bin/python -m research.pilot
-PYTHONPATH=services/api .venv/bin/python -m research.pilot --output /tmp/qwiklog-dev-run.jsonl
+PYTHONPATH=services/api .venv/bin/python -m research.pilot --output /tmp/enterlogue-dev-run.jsonl
 ```
 
 The default is a deterministic regression check of the harness: no model is called. It uses the experiment's own copy of the rule interpreter, which is not part of the product. The second command creates a new JSONL file with one record per attempted generation. Each record contains the arm input, generation and validation trace, bound query, displayed answers, fixture-specific expectations and differences. The command prints denominators and agreement counts by family, arm, form and answerability. It exits with a nonzero status after completing a run with discrepancies or failed attempts.
 
-For live calls, configure a Groq Free Plan key with `GROQ_API_KEY` and set `QWIKLOG_GROQ_FREE_PLAN_CONFIRMED=1` in the pilot's environment. `QWIKLOG_GROQ_MODEL` defaults to `qwen/qwen3.8-27b`. Live calls count against the research allowance, `QWIKLOG_RESEARCH_DAILY_TOKENS` (50,000 a day unless raised), so they cannot use up a shop's quota. The three arms use the same model and local quota gateway. Run the app and pilot from the repository root or configure the same absolute `QWIKLOG_GATEWAY_DB` in both processes. Configure the local request and token ceilings for your actual organization. A full run attempts 144 generations. Quota denials count as failed attempts; inspect them before interpreting the scores. Provider token usage is included when available. [Groq limits](https://console.groq.com/docs/rate-limits)
+For live calls, configure a Groq Free Plan key with `GROQ_API_KEY` and set `ENTERLOGUE_GROQ_FREE_PLAN_CONFIRMED=1` in the pilot's environment. `ENTERLOGUE_GROQ_MODEL` defaults to `qwen/qwen3.8-27b`. Live calls count against the research allowance, `ENTERLOGUE_RESEARCH_DAILY_TOKENS` (50,000 a day unless raised), so they cannot use up a shop's quota. The three arms use the same model and local quota gateway. Run the app and pilot from the repository root or configure the same absolute `ENTERLOGUE_GATEWAY_DB` in both processes. Configure the local request and token ceilings for your actual organization. A full run attempts 144 generations. Quota denials count as failed attempts; inspect them before interpreting the scores. Provider token usage is included when available. [Groq limits](https://console.groq.com/docs/rate-limits)
 
 ```bash
-PYTHONPATH=services/api .venv/bin/python -m research.pilot --mode model --output /tmp/qwiklog-dev-model.jsonl
+PYTHONPATH=services/api .venv/bin/python -m research.pilot --mode model --output /tmp/enterlogue-dev-model.jsonl
 ```
 
 ## What the score counts

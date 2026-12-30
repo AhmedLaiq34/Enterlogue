@@ -105,7 +105,7 @@ For "ek doodh painsath mein", the entry call returned the unit as "painsath" and
 
 ## What was built
 
-- `services/api/qwiklog/capture/numbers.py`: the number reader.
+- `services/api/enterlogue/capture/numbers.py`: the number reader.
 - `capture/provider.py`: sends amounts without digits to it.
 - `ledger/review.py`: accepts the suggestion fields, which are shown and never posted.
 - The draft card: "You said '...'. Use PKR ...", or "Type the amount."

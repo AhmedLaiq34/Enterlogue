@@ -4,9 +4,9 @@ from datetime import datetime, timezone
 import httpx
 import pytest
 
-from qwiklog.research import ask, prepare, run_prepared
-from qwiklog.research import generation
-from qwiklog.research.sql import Rejected, build_query, validate
+from enterlogue.research import ask, prepare, run_prepared
+from enterlogue.research import generation
+from enterlogue.research.sql import Rejected, build_query, validate
 from research.fixtures import CATALOG, PARTIES, Fixture, Receipt
 from research.manifest import SHOP_ID
 
@@ -98,8 +98,8 @@ def test_three_arms_share_base_and_exact_candidate_evidence():
 def test_mocked_generator_plain_can_bind_a_name(monkeypatch, tmp_path):
     spec = balance_spec()
     candidate = query(spec, "term")
-    monkeypatch.setenv("QWIKLOG_GATEWAY_DB", str(tmp_path / "budget.db"))
-    monkeypatch.setenv("QWIKLOG_GROQ_FREE_PLAN_CONFIRMED", "1")
+    monkeypatch.setenv("ENTERLOGUE_GATEWAY_DB", str(tmp_path / "budget.db"))
+    monkeypatch.setenv("ENTERLOGUE_GROQ_FREE_PLAN_CONFIRMED", "1")
     monkeypatch.setenv("GROQ_API_KEY", "unit-test-key")
     calls = []
 

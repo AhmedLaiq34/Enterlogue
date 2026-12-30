@@ -21,7 +21,7 @@ import uvicorn
 from tests.ask.scripted import _default_reply, _json_reply, _message, _tool_call
 from tests.groq_stub import URL, agree, chat_response, recorded_replies, role_of
 
-DSN_NAMES = ("QWIKLOG_MIGRATOR_DSN", "QWIKLOG_WRITER_DSN", "QWIKLOG_READER_DSN")
+DSN_NAMES = ("ENTERLOGUE_MIGRATOR_DSN", "ENTERLOGUE_WRITER_DSN", "ENTERLOGUE_READER_DSN")
 REPLIES = recorded_replies()
 
 
@@ -53,22 +53,22 @@ def recorded(url, **kwargs):
 
 
 def main():
-    from qwiklog.ai import gateway
-    from qwiklog.main import app
-    from qwiklog.platform import manage
+    from enterlogue.ai import gateway
+    from enterlogue.main import app
+    from enterlogue.platform import manage
 
-    admin_dsn = os.environ["QWIKLOG_MIGRATOR_DSN"]
-    database = "qwiklog_e2e_" + uuid4().hex
+    admin_dsn = os.environ["ENTERLOGUE_MIGRATOR_DSN"]
+    database = "enterlogue_e2e_" + uuid4().hex
     storage = tempfile.TemporaryDirectory()
     for name in list(os.environ):
-        if name.startswith("QWIKLOG_GROQ_"):
+        if name.startswith("ENTERLOGUE_GROQ_"):
             del os.environ[name]
     os.environ.update({
         "GROQ_API_KEY": "recorded-replies-only",  # replaces any real key loaded from .env
-        "QWIKLOG_GROQ_FREE_PLAN_CONFIRMED": "1",
-        "QWIKLOG_TRANSCRIPTION_MODE": "disabled",
-        "QWIKLOG_GATEWAY_DB": str(Path(storage.name) / "gateway.sqlite3"),
-        "QWIKLOG_CONTINUATION_KEY_FILE": str(Path(storage.name) / "continuation.key"),
+        "ENTERLOGUE_GROQ_FREE_PLAN_CONFIRMED": "1",
+        "ENTERLOGUE_TRANSCRIPTION_MODE": "disabled",
+        "ENTERLOGUE_GATEWAY_DB": str(Path(storage.name) / "gateway.sqlite3"),
+        "ENTERLOGUE_CONTINUATION_KEY_FILE": str(Path(storage.name) / "continuation.key"),
     })
     gateway.httpx.post = recorded
 
@@ -76,10 +76,10 @@ def main():
     async def new_shop():
         """A fresh seeded shop for one test, with an owner token and a viewer token."""
         owner, viewer, shop, viewer_id = uuid4().hex, uuid4().hex, uuid4(), uuid4()
-        os.environ["QWIKLOG_DEMO_TOKEN"] = owner
+        os.environ["ENTERLOGUE_DEMO_TOKEN"] = owner
         # A fresh quota store too: a failed call holds its whole reservation for a minute.
-        os.environ["QWIKLOG_GATEWAY_DB"] = str(Path(storage.name) / f"gateway-{shop}.sqlite3")
-        with psycopg.connect(os.environ["QWIKLOG_MIGRATOR_DSN"]) as conn:
+        os.environ["ENTERLOGUE_GATEWAY_DB"] = str(Path(storage.name) / f"gateway-{shop}.sqlite3")
+        with psycopg.connect(os.environ["ENTERLOGUE_MIGRATOR_DSN"]) as conn:
             manage.seed(conn, shop, uuid4(), "Browser test shop")
             conn.execute("INSERT INTO shop_actors VALUES (%s, %s, 'viewer')", (shop, viewer_id))
             conn.execute("INSERT INTO shop_credentials (token_hash, shop_id, actor_id) VALUES (%s, %s, %s)",

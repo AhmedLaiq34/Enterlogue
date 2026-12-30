@@ -7,13 +7,13 @@ from decimal import Decimal
 import psycopg
 import pytest
 
-from qwiklog.ask import format as fmt
-from qwiklog.ask.labels import Session, without_labels
-from qwiklog.ask.reader import AskReader
-from qwiklog.ask.tools import MAX_TEXT, Tools, ToolError, _cut
-from qwiklog.platform.catalog import add_product
-from qwiklog.platform.db import Credential
-from qwiklog.text import normalize
+from enterlogue.ask import format as fmt
+from enterlogue.ask.labels import Session, without_labels
+from enterlogue.ask.reader import AskReader
+from enterlogue.ask.tools import MAX_TEXT, Tools, ToolError, _cut
+from enterlogue.platform.catalog import add_product
+from enterlogue.platform.db import Credential
+from enterlogue.text import normalize
 from helpers import shop_today
 from test_posting import invoice, line, post
 
@@ -160,6 +160,6 @@ def test_a_description_with_a_digit_outside_a_label_is_refused():
 
 
 def test_tool_errors_are_tool_errors():
-    from qwiklog.ask.periods import PeriodError
+    from enterlogue.ask.periods import PeriodError
     assert issubclass(PeriodError, ToolError)
     assert Session(date(2026, 12, 3)).labels() == []

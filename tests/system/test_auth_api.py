@@ -12,8 +12,8 @@ import pytest
 from fastapi.testclient import TestClient
 from psycopg.rows import dict_row
 
-from qwiklog.main import app
-from qwiklog.platform import accounts
+from enterlogue.main import app
+from enterlogue.platform import accounts
 
 PASSWORD = "a long enough password"
 PAGE = "http://127.0.0.1:3000"
@@ -22,9 +22,9 @@ _ips = count(1)
 
 @pytest.fixture(autouse=True)
 def settings(monkeypatch, disposable_database):
-    monkeypatch.setenv("QWIKLOG_TRUST_FORWARDED", "1")
-    monkeypatch.setenv("QWIKLOG_COOKIE_SECURE", "0")
-    monkeypatch.delenv("QWIKLOG_ALLOWED_ORIGINS", raising=False)
+    monkeypatch.setenv("ENTERLOGUE_TRUST_FORWARDED", "1")
+    monkeypatch.setenv("ENTERLOGUE_COOKIE_SECURE", "0")
+    monkeypatch.delenv("ENTERLOGUE_ALLOWED_ORIGINS", raising=False)
 
 
 def client():
@@ -34,7 +34,7 @@ def client():
 
 
 def migrator():
-    return psycopg.connect(os.environ["QWIKLOG_MIGRATOR_DSN"], row_factory=dict_row)
+    return psycopg.connect(os.environ["ENTERLOGUE_MIGRATOR_DSN"], row_factory=dict_row)
 
 
 def new_identifier():
@@ -66,7 +66,7 @@ def member(identifier, role="owner", name="Aslam General Store"):
 
 def choose(browser, shop):
     """Point the browser's session at a shop (step 5 adds the endpoint; here the row is set directly)."""
-    digest = sha256(browser.cookies["qwiklog_session"].encode()).hexdigest()
+    digest = sha256(browser.cookies["enterlogue_session"].encode()).hexdigest()
     with migrator() as conn:
         conn.execute("UPDATE user_sessions SET shop_id = %s WHERE token_hash = %s", (shop, digest))
 
@@ -88,7 +88,7 @@ def test_register_twice_gives_the_same_answer_and_one_account():
 def test_sign_in_sets_the_cookie_and_the_session_answers():
     browser = client()
     identifier, body = signed_in(browser)
-    cookie = browser.cookies.get("qwiklog_session")
+    cookie = browser.cookies.get("enterlogue_session")
     assert cookie and body["user"]["identifier"] == identifier and body["shop"] is None and body["shops"] == []
     assert body["capabilities"] == [] and body["csrf_token"]
     header = next(value for key, value in browser.post("/api/auth/login", json={
@@ -102,7 +102,7 @@ def test_sign_in_sets_the_cookie_and_the_session_answers():
 
 
 def test_the_cookie_is_secure_unless_the_setting_is_zero(monkeypatch):
-    monkeypatch.setenv("QWIKLOG_COOKIE_SECURE", "1")
+    monkeypatch.setenv("ENTERLOGUE_COOKIE_SECURE", "1")
     browser = client()
     identifier = registered(browser)
     reply = browser.post("/api/auth/login", json={"identifier": identifier, "password": PASSWORD})

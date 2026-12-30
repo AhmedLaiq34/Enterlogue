@@ -19,7 +19,7 @@ Related documents in this folder:
 | [Phase_1_Issues.md](Phase_1_Issues.md) | Every defect and open issue found during the phase, and what happened to it |
 | [Phase_1_Handoff.md](Phase_1_Handoff.md) | Where to start: current state, what needs a decision, what comes next |
 
-The agenda for the whole project remains `QWIKLOG_BUILD_PLAN.md` at the repository root. The accounting rules are `refinement/bookkeeping.md`; where it and these documents disagree on accounting, the specification wins and the owner is asked. Where this report and the code differ, check the code, then correct whichever is wrong.
+The agenda for the whole project remains `ENTERLOGUE_BUILD_PLAN.md` at the repository root. The accounting rules are `refinement/bookkeeping.md`; where it and these documents disagree on accounting, the specification wins and the owner is asked. Where this report and the code differ, check the code, then correct whichever is wrong.
 
 ---
 
@@ -206,7 +206,7 @@ The code review of the whole diff (`/code-review medium`) found no bug it could 
 
 **Documents and cleanup.** The wrong statement "GitHub started no CI run" was corrected; worktrees, merged local branches and test databases were removed; these documents were written and the Phase 1 files gathered here.
 
-**Shared database upgraded**, at the owner's instruction. Every public table was exported first to `.local/backups/qwiklog-before-009-20261203-180111/`. Migrations 007, 008 and 009 were applied. The demo shop's PKR 1,000 became its opening entry (journal: cash +100,000, opening equity −100,000 paisa) and the API reports ready with the same cash. The other six shops had no opening cash. Because that shop had no entries, the registered fallback dated its opening entry 3 December. Counts of shops, parties, products, interpretations and questions are unchanged; drafts and revisions rose by the one opening draft.
+**Shared database upgraded**, at the owner's instruction. Every public table was exported first to `.local/backups/enterlogue-before-009-20261203-180111/`. Migrations 007, 008 and 009 were applied. The demo shop's PKR 1,000 became its opening entry (journal: cash +100,000, opening equity −100,000 paisa) and the API reports ready with the same cash. The other six shops had no opening cash. Because that shop had no entries, the registered fallback dated its opening entry 3 December. Counts of shops, parties, products, interpretations and questions are unchanged; drafts and revisions rose by the one opening draft.
 
 **Two changes, at the owner's instruction**, each with a test that failed first:
 
@@ -223,7 +223,7 @@ Checks after them: 951 backend, 12 web unit and 43 browser tests, ruff, types, p
 
 ### 8.1 Package map
 
-Parts Phase 1 added or changed, under `services/api/qwiklog/`:
+Parts Phase 1 added or changed, under `services/api/enterlogue/`:
 
 | Module | Holds |
 | --- | --- |

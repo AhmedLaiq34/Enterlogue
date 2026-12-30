@@ -10,10 +10,10 @@ from datetime import timedelta
 import pytest
 
 from helpers import shop_today
-from qwiklog.ask.reader import AskReader
-from qwiklog.ask.tools import CATEGORIES, PROFIT_LINES, Tools
-from qwiklog.ledger import reports
-from qwiklog.platform.db import session
+from enterlogue.ask.reader import AskReader
+from enterlogue.ask.tools import CATEGORIES, PROFIT_LINES, Tools
+from enterlogue.ledger import reports
+from enterlogue.platform.db import session
 from test_invariants import SEEDS, Run
 from test_posting import invoice, line, post
 import test_reports

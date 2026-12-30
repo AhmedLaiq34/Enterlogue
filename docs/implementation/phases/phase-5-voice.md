@@ -39,7 +39,7 @@ The owner of a kiryana shop is behind the counter with a customer in front of he
 | 2 | **`original_transcript` is supplied by the browser.** `POST /api/drafts` takes `original_transcript` from the request body and stores it (`DraftInput`, `ledger/drafts.py`). Nothing proves it came from Whisper. A direct API call can claim any "original" | Steps 5.4 and 5.5 replace it with a server-held `transcription_id` (question 3) |
 | 3 | **No PostgreSQL record of a transcription.** The only trace is two events in the gateway's SQLite log (`model.request`, `model.result`: model, seconds, latency, no text). Phase 0 left this to Phase 5 | Step 5.4 |
 | 4 | **Neither a `language` nor a `prompt` is sent to Whisper.** The request has `model`, `response_format=json`, `temperature=0` only (`audio_gateway.py`, the `httpx.post`) | Steps 5.2 and 5.9 |
-| 5 | **`QWIKLOG_TRANSCRIPTION_MODE` defaults to `disabled`,** so a fresh checkout answers 503 "Voice transcription is disabled" | Kept (a clear error, not a fallback). The packaged stack sets it (Phase 6) |
+| 5 | **`ENTERLOGUE_TRANSCRIPTION_MODE` defaults to `disabled`,** so a fresh checkout answers 503 "Voice transcription is disabled" | Kept (a clear error, not a fallback). The packaged stack sets it (Phase 6) |
 | 6 | **The WAV shortcut exists** (`_normalize` skips FFmpeg for 16 kHz mono PCM WAV) and the FFmpeg error says to upload one. This is the register row "Remove (Phase 5)" | Step 5.1 |
 | 7 | The existing audio tests (`tests/platform/test_audio_gateway.py`) feed a fabricated WAV, so none of them touches FFmpeg. Removing the shortcut means CI needs FFmpeg | Step 5.1 installs it in CI |
 | 8 | **The review screen already exists in part** (`Capture.tsx`: the transcript in an editable box beside an "Original transcript" box; "Create draft" is a separate click). It does not highlight anything, and "Record audio" starts a new clip without clearing the old transcript | Step 5.6 |
@@ -103,26 +103,26 @@ Streams: A ledger and platform, B language and AI, C web, evaluation and researc
 **Goal.** Every recording is decoded by FFmpeg; the WAV shortcut and the advice to upload a WAV are gone; CI has FFmpeg.
 
 **Files**
-- Edit `services/api/qwiklog/ai/audio_gateway.py`: delete the `wave` fast path in `_normalize`; keep the `-f` demuxer table, `-protocol_whitelist pipe`, `-t 121`, the 10-second timeout.
-- Edit `services/api/qwiklog/readiness.py`: when `QWIKLOG_TRANSCRIPTION_MODE=groq`, `/api/ready` also runs `ffmpeg -version` (3 s) and names "audio decoder" when it fails. When the mode is `disabled`, nothing is checked.
-- Edit `.github/workflows/ci.yml`: `sudo apt-get install -y ffmpeg` before the tests; set `QWIKLOG_REQUIRE_FFMPEG=1`.
+- Edit `services/api/enterlogue/ai/audio_gateway.py`: delete the `wave` fast path in `_normalize`; keep the `-f` demuxer table, `-protocol_whitelist pipe`, `-t 121`, the 10-second timeout.
+- Edit `services/api/enterlogue/readiness.py`: when `ENTERLOGUE_TRANSCRIPTION_MODE=groq`, `/api/ready` also runs `ffmpeg -version` (3 s) and names "audio decoder" when it fails. When the mode is `disabled`, nothing is checked.
+- Edit `.github/workflows/ci.yml`: `sudo apt-get install -y ffmpeg` before the tests; set `ENTERLOGUE_REQUIRE_FFMPEG=1`.
 - Edit `tests/platform/test_audio_gateway.py` (the fabricated WAV now passes through FFmpeg, and the PCM-only assertions use a stub for `_normalize` where they test quota).
 - Create `tests/platform/test_audio_decode.py` (includes the upload byte cap test below).
 - Edit `README.md` (speech paragraph), `.env.example`.
-- Edit `QWIKLOG_BUILD_PLAN.md` section 3: remove the register row "A 16 kHz mono WAV works without FFmpeg" (done when the step merges, by the lead).
+- Edit `ENTERLOGUE_BUILD_PLAN.md` section 3: remove the register row "A 16 kHz mono WAV works without FFmpeg" (done when the step merges, by the lead).
 
 **Contract**
 - `_normalize(data: bytes, mime: str) -> tuple[bytes, int]` is unchanged in signature: a canonical 16 kHz mono 16-bit WAV and the billed seconds (`max(10, ceil(frames / 16000))`).
 - FFmpeg not found or not executable: `Problem(503, "This server needs FFmpeg to read recordings.")`. The message does not suggest a WAV.
-- No new setting. `QWIKLOG_FFMPEG` (path) stays.
+- No new setting. `ENTERLOGUE_FFMPEG` (path) stays.
 
-**Tests** (`test_audio_decode.py`; marked `requires_ffmpeg`, which skips locally when FFmpeg is absent and **fails** in CI where `QWIKLOG_REQUIRE_FFMPEG=1`). A session fixture makes clips with FFmpeg's `lavfi` sine source, no recordings needed:
+**Tests** (`test_audio_decode.py`; marked `requires_ffmpeg`, which skips locally when FFmpeg is absent and **fails** in CI where `ENTERLOGUE_REQUIRE_FFMPEG=1`). A session fixture makes clips with FFmpeg's `lavfi` sine source, no recordings needed:
 - WebM (Opus), Ogg (Opus), MP4 (AAC), MP3, FLAC and WAV each decode to a 1.5 s clip at 16 kHz mono, billed 10 s.
 - A stereo 44.1 kHz WAV is returned mono 16 kHz.
 - An upload over `MAX_AUDIO` (10 MiB, `main.py`) gives 413 and `subprocess.run` is never called (a monkeypatch that fails the test if FFmpeg is started); the cap already exists, this test pins that it stays before the decoder.
 - A 125 s clip gives 413; garbage bytes with `audio/webm` give 422; an MP4 with only a video stream gives 422; a decode that exceeds the timeout (monkeypatched `subprocess.run` raising `TimeoutExpired`) gives 422.
-- `QWIKLOG_FFMPEG=/nonexistent` gives 503 whose text mentions FFmpeg and not "WAV".
-- `/api/ready` names "audio decoder" with the mode `groq` and a bad `QWIKLOG_FFMPEG`, and is ready with the mode `disabled`.
+- `ENTERLOGUE_FFMPEG=/nonexistent` gives 503 whose text mentions FFmpeg and not "WAV".
+- `/api/ready` names "audio decoder" with the mode `groq` and a bad `ENTERLOGUE_FFMPEG`, and is ready with the mode `disabled`.
 
 **Exit check.** `make -C ops test` passes with FFmpeg installed, and the six formats test passes; with FFmpeg uninstalled the decode tests are skipped locally and CI would fail them.
 
@@ -135,7 +135,7 @@ Streams: A ledger and platform, B language and AI, C web, evaluation and researc
 **Goal.** Speech counts against a shop and a person as text does, can name a model and a language, and can carry a prompt, all off by default.
 
 **Files**
-- Edit `services/api/qwiklog/ai/audio_gateway.py`.
+- Edit `services/api/enterlogue/ai/audio_gateway.py`.
 - Edit `tests/platform/test_audio_gateway.py`.
 - Edit `README.md` (the audio settings table), `.env.example`.
 
@@ -161,11 +161,11 @@ def transcribe(data: bytes, mime: str, *, hint: str | None = None) -> Transcript
 
 | Setting | Default | Meaning |
 | --- | --- | --- |
-| `QWIKLOG_GROQ_AUDIO_MODEL` | `whisper-large-v3-turbo` | Must be in `MODELS`, else 503 before any network call. The quota counts each model separately (the code already filters by model) |
-| `QWIKLOG_TRANSCRIPTION_LANGUAGE` | unset | Unset: no `language` field is sent. Set: two lowercase letters (for example `ur`), sent as `language`. Anything else: 503 |
-| `QWIKLOG_SHOP_DAILY_AUDIO_SECONDS` | 3,600 | Billed seconds one shop may use in 24 hours (the shop allowance for text is 100,000 tokens) |
-| `QWIKLOG_RESEARCH_DAILY_AUDIO_SECONDS` | 3,600 | The same for calls made with `QWIKLOG_BUDGET=research` (evaluation runs), so they cannot use up a shop's allowance |
-| `QWIKLOG_ACTOR_RPM` | 10 (existing) | Now also limits one person's transcription requests a minute |
+| `ENTERLOGUE_GROQ_AUDIO_MODEL` | `whisper-large-v3-turbo` | Must be in `MODELS`, else 503 before any network call. The quota counts each model separately (the code already filters by model) |
+| `ENTERLOGUE_TRANSCRIPTION_LANGUAGE` | unset | Unset: no `language` field is sent. Set: two lowercase letters (for example `ur`), sent as `language`. Anything else: 503 |
+| `ENTERLOGUE_SHOP_DAILY_AUDIO_SECONDS` | 3,600 | Billed seconds one shop may use in 24 hours (the shop allowance for text is 100,000 tokens) |
+| `ENTERLOGUE_RESEARCH_DAILY_AUDIO_SECONDS` | 3,600 | The same for calls made with `ENTERLOGUE_BUDGET=research` (evaluation runs), so they cannot use up a shop's allowance |
+| `ENTERLOGUE_ACTOR_RPM` | 10 (existing) | Now also limits one person's transcription requests a minute |
 
 - `audio_calls` gains `shop TEXT`, `actor TEXT`, `charge TEXT NOT NULL DEFAULT 'product'`, added with the same "`ALTER TABLE` if the column is missing" pattern as `gateway._store`, so an existing `.local/groq-gateway.sqlite3` keeps working.
 - `_reserve(seconds)` adds three checks to the four account ceilings (`RPM`, `RPD`, `ASH`, `ASD`): the shop's 24-hour seconds (charge `product`), or the research seconds (charge `research`), and the person's requests in 60 seconds. Refusals are 429 with `Retry-After` and the same wording style as the text gateway ("This shop has used today's audio allowance. Try again later.").
@@ -186,7 +186,7 @@ def transcribe(data: bytes, mime: str, *, hint: str | None = None) -> Transcript
 **Goal.** Find out, from a few real Roman Urdu recordings, which script Whisper returns, whether a language setting is needed, and which of the two Whisper models to use. **This is the first time speech has run against Groq.**
 
 **Files**
-- Create `evals/voice/probe.py`: `python -m evals.voice.probe .local/voice/probe/*.webm --arms none,ur,none:v3,ur:v3 [--graph]`. For each file and arm it calls `audio_gateway.transcribe` under a research trace (the second account's key as `GROQ_API_KEY`, its own `QWIKLOG_GATEWAY_DB`, `QWIKLOG_BUDGET=research`, no database needed), prints the transcript, its seconds, its latency and the script mix, and saves them to `.local/voice/probe/results.jsonl`.
+- Create `evals/voice/probe.py`: `python -m evals.voice.probe .local/voice/probe/*.webm --arms none,ur,none:v3,ur:v3 [--graph]`. For each file and arm it calls `audio_gateway.transcribe` under a research trace (the second account's key as `GROQ_API_KEY`, its own `ENTERLOGUE_GATEWAY_DB`, `ENTERLOGUE_BUDGET=research`, no database needed), prints the transcript, its seconds, its latency and the script mix, and saves them to `.local/voice/probe/results.jsonl`.
 - Create `tests/evals/test_voice_probe.py` (mocked transport).
 - Write the result into `docs/decisions/` as the next free ADR number ("Speech: script, language and model"), a half page, after the run.
 
@@ -201,7 +201,7 @@ def transcribe(data: bytes, mime: str, *, hint: str | None = None) -> Transcript
 3. Whether `ur` improves the transcript, makes Roman Urdu speech come out in Urdu script, or breaks English words said in a mixed sentence.
 4. Turbo against v3 on the same clips: quality by eye, seconds, latency.
 5. Whether Devanagari ever appears. **If it does, the number reader (which chooses its word list by Roman or Urdu characters, 3.1 step 2) has no list for it, so the language setting or a prompt must stop it.** That is decided here, not guessed now.
-6. The chosen defaults for `QWIKLOG_GROQ_AUDIO_MODEL` and `QWIKLOG_TRANSCRIPTION_LANGUAGE`.
+6. The chosen defaults for `ENTERLOGUE_GROQ_AUDIO_MODEL` and `ENTERLOGUE_TRANSCRIPTION_LANGUAGE`.
 
 **Tests.** The probe with a mocked endpoint writes one row per file and arm, counts scripts correctly on a Roman, an Urdu-script, a Devanagari and a mixed string, and refuses a file under `evals/voice/` held-out speaker folders (the `S3` rule of 5.0).
 
@@ -219,8 +219,8 @@ def transcribe(data: bytes, mime: str, *, hint: str | None = None) -> Transcript
 
 **Files**
 - Create migration **025** `voice_transcriptions` (build plan section 3 numbering: 024 is Phase 3's `interpretations_clarify`; `manage.migrate` needs a contiguous prefix, so 025 merges after 024). Never edit an applied migration, and renumber only a file that was never applied anywhere. Add the new table to the `readiness._database` probe.
-- Edit `services/api/qwiklog/ai/audit.py`: add `transcription(token, purpose)` (a context manager like `interpretation`).
-- Edit `services/api/qwiklog/main.py` (`/api/transcribe`), `services/api/qwiklog/capture/__init__.py`.
+- Edit `services/api/enterlogue/ai/audit.py`: add `transcription(token, purpose)` (a context manager like `interpretation`).
+- Edit `services/api/enterlogue/main.py` (`/api/transcribe`), `services/api/enterlogue/capture/__init__.py`.
 - Edit `apps/web/lib/api.ts` (the response type) and `apps/web/components/AudioCapture.tsx` (reads `transcription_id`; `onTranscript(text, id)`).
 - Create `tests/system/test_transcription_audit.py`.
 - Edit `README.md` (the tracing table).
@@ -280,7 +280,7 @@ POST /api/transcribe        multipart: audio (file), purpose ("entry" | "questio
 **Goal.** `original_transcript` can no longer be invented: a voice draft carries a `transcription_id`, and the server fills the original from its own record. A draft made from a transcript never fills a money or quantity value by itself: every such figure is offered for a tap.
 
 **Files**
-- Edit `services/api/qwiklog/api_models.py` (`DraftInput`), `services/api/qwiklog/main.py` (`create_draft`), `services/api/qwiklog/ledger/drafts.py` (`insert_draft`, `create_draft`), `services/api/qwiklog/capture/guard.py` (`draft`: the no-fill rule below).
+- Edit `services/api/enterlogue/api_models.py` (`DraftInput`), `services/api/enterlogue/main.py` (`create_draft`), `services/api/enterlogue/ledger/drafts.py` (`insert_draft`, `create_draft`), `services/api/enterlogue/capture/guard.py` (`draft`: the no-fill rule below).
 - Edit `apps/web/components/Capture.tsx` (sends the ID), `apps/web/lib/api.ts`.
 - Edit `tests/system/test_shop.py` (the voice case at lines 28 to 40), `apps/web/e2e/entries.spec.mjs` where it sends `original_transcript`.
 - Create `tests/system/test_voice_draft.py`.
@@ -369,7 +369,7 @@ POST /api/drafts   {"text": "<the words the owner approved to read>", "transcrip
   - **Attribution per field class** (quantity, amount, name or record, payment direction) and per clip: `ok` (right from both), `transcription_error` (right from the reference, wrong from the recognised), `interpretation_error` (wrong from the reference), `lucky` (wrong from the reference, right from the recognised). Each error also says whether it reached the card **unflagged** (no warning on that field).
   - Latency: transcription ms per clip and per audio second; graph latency as today; tokens and calls from the graph's steps.
   - The language.md targets: complete inputs exact before editing (14 of 16 as a rate on the held-out complete clips) and ambiguous inputs held (all), **stated as rates and reported even if missed**.
-- Live mode needs `QWIKLOG_BUDGET=research` and raises the research seconds and tokens allowance for the run (`QWIKLOG_RESEARCH_DAILY_TOKENS`, `QWIKLOG_RESEARCH_DAILY_AUDIO_SECONDS`).
+- Live mode needs `ENTERLOGUE_BUDGET=research` and raises the research seconds and tokens allowance for the run (`ENTERLOGUE_RESEARCH_DAILY_TOKENS`, `ENTERLOGUE_RESEARCH_DAILY_AUDIO_SECONDS`).
 - **A held-out split is refused unless `frozen.json` exists and `--final` is given** (the protocol rule of 5.0); the report prints the `frozen.json` hash.
 
 **Tests** (`test_voice_suite.py`, saved replies, no network): attribution on four hand-made clips (one of each class); a field wrong from both transcripts is `interpretation_error`; error rates on a known pair; the held-out split is refused without `frozen.json`; two reports from the same saved replies are identical.
@@ -387,7 +387,7 @@ POST /api/drafts   {"text": "<the words the owner approved to read>", "transcrip
 **Goal.** Test whether sending the shop's names to Whisper as its `prompt` gives fewer name errors, and adopt it only if it does.
 
 **Files**
-- Create `services/api/qwiklog/capture/hints.py`; edit `services/api/qwiklog/main.py` (`/api/transcribe` reads the catalogue and builds the hint when the mode is not `off`) and `ai/audit.py`.
+- Create `services/api/enterlogue/capture/hints.py`; edit `services/api/enterlogue/main.py` (`/api/transcribe` reads the catalogue and builds the hint when the mode is not `off`) and `ai/audit.py`.
 - Create `tests/capture/test_hints.py`.
 - Create `evals/voice/frozen.json` at the end of the step.
 - Update the 5.3 ADR (or write the next) with the decision.
@@ -398,7 +398,7 @@ POST /api/drafts   {"text": "<the words the owner approved to read>", "transcrip
 # capture/hints.py
 def vocabulary_hint(catalog: dict, mode: str, *, limit_chars: int = 400) -> str | None
 ```
-- `mode` is `QWIKLOG_TRANSCRIPTION_HINTS`: `off` (default) | `names` | `style`.
+- `mode` is `ENTERLOGUE_TRANSCRIPTION_HINTS`: `off` (default) | `names` | `style`.
 - `names`: the shop's product names, then party names, then each one's aliases, each once, in the catalogue's order, joined with ", ", cut at a whole name at `limit_chars`. Both scripts are included as the shop stored them. A name that contains a digit character is left out (see the no-digit rule below). `None` when the catalogue has none.
 - `style`: the `names` text preceded by one fixed example sentence in Roman Urdu with the shop's first product and party (for example "Aslam ko do doodh ek sau pachaas ka diya.", number words only), to see whether a sentence in the wanted script and style steers the script. **The fixed sentence is code-written text, not an interpretation of the owner's words.**
 - **No digits in any hint** (council, 5 December): the prompt and the style sentence use number words only, and a name with a digit character is dropped, because a prompt with digits would steer Whisper to write numbers as digits, and a transcript digit is what the no-fill rule of 5.5 distrusts. A character check, not a reading of words.
@@ -423,7 +423,7 @@ Arms: `off`, `names`, `style`, each with the 5.3 language setting. Pass the 12 c
 **Goal.** A spoken question goes through the same transcription and the same transcript review, and is asked only after the owner has seen the words.
 
 **Files**
-- Edit `services/api/qwiklog/api_models.py` (`AskInput` gains `transcription_id: RecordID | None`; `AskInput` is Phase 4 step 13's model, and `QuestionInput` is deleted in Phase 4 step 22, so do not edit it), `services/api/qwiklog/main.py` (`/api/ask`), `services/api/qwiklog/ai/audit.py` (`question(...)` stores it).
+- Edit `services/api/enterlogue/api_models.py` (`AskInput` gains `transcription_id: RecordID | None`; `AskInput` is Phase 4 step 13's model, and `QuestionInput` is deleted in Phase 4 step 22, so do not edit it), `services/api/enterlogue/main.py` (`/api/ask`), `services/api/enterlogue/ai/audit.py` (`question(...)` stores it).
 - Edit the Ask panel (Phase 4 step 19: `apps/web/components/Questions.tsx` or its successor): add `AudioCapture` with `purpose="question"` and `TranscriptReview`, whose "Use this text" button reads "Ask this question".
 - Edit `apps/web/components/AudioCapture.tsx` (a `purpose` prop).
 - Create `tests/system/test_voice_question.py`, `apps/web/e2e/voice-ask.spec.mjs`.
@@ -486,7 +486,7 @@ Speech allowance is the smaller constraint (under 2% of a day for any step); the
 | --- | --- |
 | **Removed:** "A 16 kHz mono WAV works without FFmpeg, and the error suggests uploading one" | Step 5.1 |
 | **Kept:** "A wrong transcript can be re-recorded, edited or typed instead" | Typing is a normal input and still uses the model. Step 5.6 builds it fully |
-| **Added:** none | Hint mode `off`, an unset language, and `QWIKLOG_TRANSCRIPTION_MODE=disabled` are settings with defaults, and a disabled or failed speech step ends in a clear error with no substitute transcription |
+| **Added:** none | Hint mode `off`, an unset language, and `ENTERLOGUE_TRANSCRIPTION_MODE=disabled` are settings with defaults, and a disabled or failed speech step ends in a clear error with no substitute transcription |
 
 ## 8. Risks, and what is decided after an earlier result
 

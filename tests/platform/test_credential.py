@@ -5,9 +5,9 @@ from hashlib import sha256
 import pytest
 from fastapi.testclient import TestClient
 
-from qwiklog.errors import Problem
-from qwiklog.main import app
-from qwiklog.platform.db import Credential, as_credential, session
+from enterlogue.errors import Problem
+from enterlogue.main import app
+from enterlogue.platform.db import Credential, as_credential, session
 
 
 def settings(conn):
@@ -57,7 +57,7 @@ def test_a_bearer_secret_is_not_a_session(disposable_database):
     import psycopg
 
     token, shop = uuid4().hex, uuid4()
-    with psycopg.connect(os.environ["QWIKLOG_MIGRATOR_DSN"]) as conn:
+    with psycopg.connect(os.environ["ENTERLOGUE_MIGRATOR_DSN"]) as conn:
         conn.execute("INSERT INTO shops (id, name) VALUES (%s, 'Credential')", (shop,))
         conn.execute("INSERT INTO shop_credentials (token_hash, shop_id, actor_id) VALUES (%s, %s, %s)",
                      (sha256(token.encode()).hexdigest(), shop, uuid4()))

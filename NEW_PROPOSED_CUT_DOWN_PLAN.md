@@ -4,7 +4,7 @@ Written 6 December 2026. Governs the project until submission. Read it before an
 
 ## 1. What this plan is
 
-This plan **supersedes the phase plans until submission**. The build plan (`QWIKLOG_BUILD_PLAN.md`) and each phase plan carry a banner that points here. The other plans are kept, not deleted: they come back after submission.
+This plan **supersedes the phase plans until submission**. The build plan (`ENTERLOGUE_BUILD_PLAN.md`) and each phase plan carry a banner that points here. The other plans are kept, not deleted: they come back after submission.
 
 The project is research and development. The paper must be well done and the product must be credible and presentable. Long testing and anything that waits on a time blocker are dropped, except what the paper needs.
 
@@ -48,7 +48,7 @@ State of `main` now (differs from the status page and build plan section 19, whi
 
 ## 3. The study ("RU-ShopSQL, submission run")
 
-Question: does a graph of paths beat matching names alone for a text-to-SQL model on shop questions, and does Roman Urdu cost accuracy against English? Arms: **plain, value, graph** (no oracle arm). All code is new, in `research/study/` and `research/db/` at the repository root, reading the frozen `qwiklog/research/` and never editing it. The contracts come from `research-r0-r3.md`, shrunk. Import rule (R0 section 1): `research/study/` may import `qwiklog.ai.gateway`, `qwiklog.errors` and, read-only, the frozen `qwiklog.research` modules.
+Question: does a graph of paths beat matching names alone for a text-to-SQL model on shop questions, and does Roman Urdu cost accuracy against English? Arms: **plain, value, graph** (no oracle arm). All code is new, in `research/study/` and `research/db/` at the repository root, reading the frozen `enterlogue/research/` and never editing it. The contracts come from `research-r0-r3.md`, shrunk. Import rule (R0 section 1): `research/study/` may import `enterlogue.ai.gateway`, `enterlogue.errors` and, read-only, the frozen `enterlogue.research` modules.
 
 | Step | Goal |
 | --- | --- |
@@ -62,12 +62,12 @@ Question: does a graph of paths beat matching names alone for a text-to-SQL mode
 | S8 | Freeze |
 
 **S1 guard.** Files: `research/study/guard.py`, `tests/research/test_study_guard.py`.
-- Contract: copy (do not import) `services/api/qwiklog/ask/sqlguard.py` and widen it per R0.1: `check(sql, *, relations, dialect="postgres") -> str` returns the SQL with `LIMIT 201` or raises `Rejected(reason)`. One SELECT or set operation; joins, CTEs and window functions allowed; writes, `INTO`, `COPY`, `SET`, locks, `EXPLAIN` and relations outside the list rejected; AND and OR are connectors, not functions. No shop predicate is looked for; the database binds the shop (S2). The frozen-package rule and the CI step "Research pilot is unchanged" stay untouched.
+- Contract: copy (do not import) `services/api/enterlogue/ask/sqlguard.py` and widen it per R0.1: `check(sql, *, relations, dialect="postgres") -> str` returns the SQL with `LIMIT 201` or raises `Rejected(reason)`. One SELECT or set operation; joins, CTEs and window functions allowed; writes, `INTO`, `COPY`, `SET`, locks, `EXPLAIN` and relations outside the list rejected; AND and OR are connectors, not functions. No shop predicate is looked for; the database binds the shop (S2). The frozen-package rule and the CI step "Research pilot is unchanged" stay untouched.
 - Offline test: accepts plain reads with AND, OR, CTEs, windows and joins; rejects the lab's attack statements.
 - Exit check: `.venv/bin/python -m pytest tests/research/test_study_guard.py`.
 
 **S2 research database.** Files: `research/db/create.py`, `tests/research/test_research_db.py`.
-- Contract (R0.5): `python -m research.db.create --name qwiklog_research` makes a new database, applies the migrations (schema only), makes `qwiklog_research_reader` (NOLOGIN, SELECT on the fact tables and `report_*` views, in that database only) and loads the Ask fixture shop built by `evals/ask/fixture/seed.py` (two shops). It refuses the name `qwiklog`. Queries run as `SET LOCAL ROLE qwiklog_research_reader`, READ ONLY, `statement_timeout = '3s'`, `app.shop_id` set by the runner. Row-level security binds the tenant, never a predicate the model writes.
+- Contract (R0.5): `python -m research.db.create --name enterlogue_research` makes a new database, applies the migrations (schema only), makes `enterlogue_research_reader` (NOLOGIN, SELECT on the fact tables and `report_*` views, in that database only) and loads the Ask fixture shop built by `evals/ask/fixture/seed.py` (two shops). It refuses the name `enterlogue`. Queries run as `SET LOCAL ROLE enterlogue_research_reader`, READ ONLY, `statement_timeout = '3s'`, `app.shop_id` set by the runner. Row-level security binds the tenant, never a predicate the model writes.
 - Offline test (needs the local PostgreSQL, no model): the reader sees no other shop's row, including for `WHERE ... OR 1=1`, a `UNION` over another shop and a subquery; the role cannot write or read outside its list.
 - Exit check: `.venv/bin/python -m pytest tests/research/test_research_db.py`.
 
@@ -76,7 +76,7 @@ Question: does a graph of paths beat matching names alone for a text-to-SQL mode
 - Exit check: `.venv/bin/python -m pytest tests/research/test_submission_manifest.py`.
 
 **S4 arms.** Files: `research/study/arms.py`, `research/study/registry.py`, `tests/research/test_study_arms.py`.
-- Contract (R0.3): `build(question, as_of, arm, catalog) -> {"instructions", "prompt", "arm_inputs"}`. **Plain:** question, compact schema, keys, all metric definitions, the shop's calendar. **Value:** plain plus ranked entity candidates (the frozen `qwiklog.research.intent._rank`: a registered exception, section 8). **Graph:** value plus a path menu computed from the candidates and a study registry over the fixture schema alone, listing every measure's path per candidate (steps, keys, cardinality, role, grain). `intent.analyze` is never called. Temperature 0, no solved examples, one attempt.
+- Contract (R0.3): `build(question, as_of, arm, catalog) -> {"instructions", "prompt", "arm_inputs"}`. **Plain:** question, compact schema, keys, all metric definitions, the shop's calendar. **Value:** plain plus ranked entity candidates (the frozen `enterlogue.research.intent._rank`: a registered exception, section 8). **Graph:** value plus a path menu computed from the candidates and a study registry over the fixture schema alone, listing every measure's path per candidate (steps, keys, cardinality, role, grain). `intent.analyze` is never called. Temperature 0, no solved examples, one attempt.
 - Offline test: value and graph carry byte-identical candidates; plain has none; no prompt names the measure unless the question's words do; `intent.analyze` is not imported.
 - Exit check: `.venv/bin/python -m pytest tests/research/test_study_arms.py tests/research/test_frozen.py`.
 
@@ -164,9 +164,9 @@ No new fallback is added by this plan. In the register (build plan section 3):
 | Item | Status |
 | --- | --- |
 | The study shrinks to 24 families | **Now the plan, not a fallback** (owner, 6 Dec 2026). The register row says so |
-| Value-arm code retrieval (`qwiklog/research/intent.py`) | Stays a registered exception: it is the treatment studied, frozen and product-isolated |
+| Value-arm code retrieval (`enterlogue/research/intent.py`) | Stays a registered exception: it is the treatment studied, frozen and product-isolated |
 | Word lists `capture/words.py` and `capture/vocab.py` | Stay past submission, because 3B and Phase 2 are cut. Kept rule-1 exceptions; **named in the paper's limitations** |
-| `qwiklog/units.py` | Does not exist on `main` (Phase 3 B2 is not built); nothing to name |
+| `enterlogue/units.py` | Does not exist on `main` (Phase 3 B2 is not built); nothing to name |
 | `ask/questions.py` and `reporting/language.py` word lists | Removed by step 22. If step 22 is skipped they stay and are named in the limitations |
 | Register rows for cut steps (Phase 2 steps 20 to 28, 3A, 3B, Phase 6) | Not in force until those steps are built |
 | A refused call (quota) | Not a fallback: it waits and is recorded `not_attempted` |

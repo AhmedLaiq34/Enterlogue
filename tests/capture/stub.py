@@ -2,8 +2,8 @@
 import json
 
 from evals.run import agree, exact_search
-from qwiklog import capture
-from qwiklog.ai import gateway
+from enterlogue import capture
+from enterlogue.ai import gateway
 from tests.groq_stub import role_of
 
 
