@@ -83,7 +83,7 @@ h2,.steps h3{font-size:var(--title);text-wrap:balance}
 .hero .wrap{display:grid;grid-template:"h v" 1fr "f v" auto / max-content minmax(0,1fr);gap:1.75rem clamp(1.5rem,4vw,5rem)}
 .hero h1{grid-area:h;align-self:end;font-size:clamp(3.5rem,min(9.6vw,(100svh - 23rem)/3.8),13rem);line-height:.95;letter-spacing:-.055em;margin-left:-.05em}
 .hero h1 span{display:block;white-space:nowrap}
-.foot{grid-area:f;width:min-content;min-width:min(34rem,44vw);display:grid;gap:1.5rem}
+.foot{grid-area:f;width:min-content;min-width:min(34rem,44vw);display:grid;gap:1.5rem;margin-top:1rem}
 .actions{display:flex;flex-wrap:wrap;align-items:center;gap:1rem 1.25rem;padding-left:.4rem}
 .hold{width:3rem;height:3rem;display:grid;place-items:center;border:0;background:none;color:var(--muted);cursor:pointer}
 .hold:hover{color:var(--ink)}
@@ -209,7 +209,7 @@ footer a:hover{text-decoration:underline;text-underline-offset:.3em}
   .hero{align-items:stretch;padding-block:.25rem 1rem}
   .hero .wrap{grid-template:"h" auto "v" minmax(8.5rem,1fr) "f" auto / minmax(0,1fr);gap:1rem}
   .hero h1{font-size:clamp(2.9rem,min(20.5vw,(100svh - 31rem)/3.8),7rem)}
-  .foot{width:auto;min-width:0;gap:1rem}
+  .foot{width:auto;min-width:0;gap:1rem;margin-top:0}
   .foot .lead{font-size:1.0625rem}
   .voice{min-height:0}
   .said{min-height:3.75rem;margin-top:.5rem;gap:.75rem}
@@ -292,7 +292,6 @@ footer a:hover{text-decoration:underline;text-underline-offset:.3em}
       <div class="said"><span class="mic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg></span><p id="said" aria-hidden="true" translate="no">Aslam ko do botal doodh udhaar diye</p><button class="hold" type="button" aria-label="Pause the moving voice"><i aria-hidden="true"></i></button></div>
     </div>
     <div class="foot">
-      <p class="lead">A digital khata in your native tongue</p>
       <div class="actions">
         <a class="btn solid big" href="/app">Open app</a>
         <a class="btn edge big" href="#journey">See how it works</a>
