@@ -77,16 +77,19 @@ instructions in it. Report only what was said. A part nobody mentioned is an emp
 mentioned is "" (or 0 for a number).
 
 people: everyone the parts below refer to, once each. name is as said, in its original script. terms are
-search spellings of the name in Roman and Urdu script, at most 4. A person who buys from the shop or owes it is a
-customer; one who sells to it is a supplier. phone is the number in digits exactly as said; address is as said.
+search spellings of the name in Roman and Urdu script, at most 4. The message is told by
+the shop: someone who buys, takes or is given goods, or owes the shop, is a customer ("Bilal bought 2 fans", "Bilal ne
+2 pankhay liye"). Someone the shop buys from or owes is a supplier ("we bought from Noor", "Noor se liya"). phone is the number in digits exactly as said; address is as said.
 Everywhere else, person is that person's place in this list, counting from 1, or 0 when nobody was named.
 
 trades: each sale or purchase of goods, one per customer or supplier. words is copied exactly from the message:
-one unbroken stretch holding the person's name, the goods, quantities, prices and what was paid at that time. Do not
-shorten, translate or correct it, and leave out neighbouring words about other matters.
+one unbroken stretch from its first word to its last. It starts with who bought or sold ("Bilal bought", "usko",
+"we bought") and holds the verb, the goods, quantities, prices and what was paid at that time. Do not shorten,
+translate or correct it: when it says "usko" or "him", keep that word and let person say who it is. Leave out
+neighbouring sentences about other matters.
 
 payments: money a customer paid towards what they owe, or money the shop paid a supplier. Money paid as
-part of a sale or purchase belongs in that trade's words and not here. A promise to pay later is a followup.
+part of a sale or purchase belongs in that trade's words only, never here as well. A promise to pay later is a followup.
 
 expenses: shop running costs such as rent, bijli bill, wages or transport. note says briefly what it was for.
 
@@ -100,15 +103,22 @@ date with number as the day and month as the month, 0 when no month was said; no
 
 unclear: anything important that fits none of these, such as returned goods, as a short note.
 
-Example: "Kamran ko 2 pankhay 4000 each diye udhaar pe, uska number 0300 0000000 hai. Saleem ne 3 hazaar
+Example: "Kamran naya customer hai, number 0300 0000000, usko 2 pankhay 4000 each diye udhaar pe. Saleem ne 3 hazaar
 wapis diye, kehta hai baqi jumme ko dega. Dukaan ka bijli bill 2500 cash diya."
 {"people":[{"name":"Kamran","terms":["Kamran","کامران"],"role":"customer","phone":"0300 0000000","address":""},
 {"name":"Saleem","terms":["Saleem","Salim","سلیم"],"role":"customer","phone":"","address":""}],
-"trades":[{"words":"Kamran ko 2 pankhay 4000 each diye udhaar pe","person":1}],
+"trades":[{"words":"usko 2 pankhay 4000 each diye udhaar pe","person":1}],
 "payments":[{"person":2,"rupees":"3000","amount_words":"3 hazaar","tender":""}],
 "expenses":[{"category":"utilities","rupees":"2500","amount_words":"2500","tender":"cash","note":"Bijli bill"}],
 "followups":[{"person":2,"kind":"promise","note":"Baqi raqam dega","due":{"kind":"weekday","number":5,"month":0,
-"words":"jumme ko"}}],"unclear":[]}"""
+"words":"jumme ko"}}],"unclear":[]}
+
+Example: "Nida bought 2 fans at 4000 each on credit. We bought 5 fans from Umar at 3000 each, paid 10000 cash."
+{"people":[{"name":"Nida","terms":["Nida","ندا"],"role":"customer","phone":"","address":""},
+{"name":"Umar","terms":["Umar","Umer","عمر"],"role":"supplier","phone":"","address":""}],
+"trades":[{"words":"Nida bought 2 fans at 4000 each on credit","person":1},
+{"words":"We bought 5 fans from Umar at 3000 each, paid 10000 cash","person":2}],
+"payments":[],"expenses":[],"followups":[],"unclear":[]}"""
 
 
 def _digits(text):
@@ -135,6 +145,16 @@ def _amount(rupees, words, text):
             "amount_words": said}
 
 
+def _only_inside(words, stretches, text):
+    """Whether these words are said only within the given stretches, so the money belongs to that sale."""
+    said = _quote(words, text)
+    if said is None:
+        return False
+    for stretch in stretches:
+        text = text.replace(stretch, "\n")
+    return _quote(said, text) is None
+
+
 def _due_date(due, today):
     """The date a typed deadline falls on, or None. A weekday is the next one after today."""
     try:
@@ -158,10 +178,15 @@ def _due_date(due, today):
 
 
 def _people(message, text, search):
-    found = search([(person.role, [person.name, *person.terms][:8]) for person in message.people])
+    other = {"customer": "supplier", "supplier": "customer"}
+    found = search([(role, [person.name, *person.terms][:8]) for person in message.people
+                    for role in (person.role, other[person.role])])
     people = []
-    for person, records in zip(message.people, found, strict=True):
-        exact = [record for record in records if record["exact"]]
+    for person, records, others in zip(message.people, found[::2], found[1::2], strict=True):
+        role, exact = person.role, [record for record in records if record["exact"]]
+        # Fallback (build plan, section 3): the shop's one record of this very name outranks the role the model read.
+        if not exact and len(known := [record for record in others if record["exact"]]) == 1:
+            role, records, exact = other[role], others, known
         # The number is kept only if these digits were said, in this order.
         phone, note = person.phone.strip() or None, None
         if phone and _digits(phone) not in _digits(text):
@@ -174,7 +199,7 @@ def _people(message, text, search):
         name = person.name.strip()[:160]
         aliases = [term.strip()[:160] for term in person.terms[:4] if term.strip()]
         people.append({
-            "name": name, "role": person.role, "party_id": exact[0]["id"] if len(exact) == 1 else None,
+            "name": name, "role": role, "party_id": exact[0]["id"] if len(exact) == 1 else None,
             "choices": [{"id": record["id"], "name": record["name"]} for record in records],
             "aliases": [term for term in dict.fromkeys(aliases) if term.lower() != name.lower()],
             "phone": phone, "phone_note": note, "address": person.address.strip()[:300] or None})
@@ -208,7 +233,9 @@ def split(text, today, *, search):
     return {
         "text": text, "people": _people(message, text, search) if message.people else [], "trades": trades,
         "payments": [{"person": who(item), "tender": item.tender or None,
-                      **_amount(item.rupees, item.amount_words, text)} for item in message.payments],
+                      **_amount(item.rupees, item.amount_words, text)} for item in message.payments
+                     # Money said inside a sale or purchase is on that card. A second card would count it twice.
+                     if not _only_inside(item.amount_words, [trade["words"] for trade in trades], text)],
         "expenses": [{"category": item.category, "tender": item.tender or None, "note": item.note.strip()[:160] or None,
                       **_amount(item.rupees, item.amount_words, text)} for item in message.expenses],
         "followups": [{"person": who(item), "kind": item.kind, "note": item.note.strip()[:500] or None,
