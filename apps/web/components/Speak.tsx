@@ -1140,7 +1140,7 @@ export default function Speak({
               active={active}
               token={token}
               disabled={busy}
-              automatic
+              working={busy ? "Working out what happened…" : undefined}
               onBusy={setAudioBusy}
               onTranscript={(text) => {
                 setWords(text);
