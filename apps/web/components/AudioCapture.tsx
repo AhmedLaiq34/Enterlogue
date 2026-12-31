@@ -1,14 +1,15 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { FileAudio, Mic, Square, Upload } from "lucide-react";
+import { ArrowUp, Mic, Upload, X } from "lucide-react";
 import { api } from "../lib/api";
+import { Clip, LiveBars } from "./Waveform";
 
 interface Props {
   token: string;
   active: boolean;
   disabled: boolean;
-  automatic?: boolean; // transcribe a recording as soon as it stops
+  working?: string; // what the page is doing with the words, shown on the voice note
   onTranscript: (text: string) => void;
   onBusy: (busy: boolean) => void;
 }
@@ -17,7 +18,7 @@ export default function AudioCapture({
   token,
   active,
   disabled,
-  automatic,
+  working,
   onTranscript,
   onBusy,
 }: Props) {
@@ -26,6 +27,9 @@ export default function AudioCapture({
   >("idle");
   const [file, setFile] = useState<File | null>(null);
   const [error, setError] = useState("");
+  const [mic, setMic] = useState<MediaStream | null>(null);
+  const [sent, setSent] = useState(false); // the clip on screen has been turned into words
+  const discarded = useRef(false);
   const recorder = useRef<MediaRecorder | null>(null);
   const stream = useRef<MediaStream | null>(null);
   const mounted = useRef(true);
@@ -102,7 +106,10 @@ export default function AudioCapture({
         throw new Error(
           "The recording produced an empty transcript. Try another clip.",
         );
-      if (mounted.current) onTranscript(result.text);
+      if (mounted.current) {
+        setSent(true);
+        onTranscript(result.text);
+      }
     } catch (cause) {
       if (mounted.current)
         setError(
@@ -131,6 +138,8 @@ export default function AudioCapture({
     onBusy(true);
     setStage("permission");
     setError("");
+    setFile(null);
+    discarded.current = false;
     const session = recordingSession.current;
     try {
       const mic = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -159,16 +168,23 @@ export default function AudioCapture({
         recorder.current = null;
         stream.current = null;
         if (!mounted.current) return;
+        setMic(null);
+        if (discarded.current) {
+          finish();
+          return;
+        }
         const mime = device.mimeType.split(";")[0];
         const ext =
           mime === "audio/mp4" ? "m4a" : mime === "audio/ogg" ? "ogg" : "webm";
         const recorded = chunks.length ? new File(chunks, `shop-entry.${ext}`, { type: mime }) : null;
-        if (recorded) setFile(recorded);
-        else
+        if (recorded) {
+          setFile(recorded);
+          setSent(false);
+        } else
           setError("The recording was empty. Record again or upload a clip.");
         finish();
         // Leaving the page also stops a recording; then it is only kept.
-        if (recorded && automatic && recordingSession.current === session) void transcribe(recorded);
+        if (recorded && recordingSession.current === session) void transcribe(recorded);
       };
       device.onerror = () => {
         if (mounted.current)
@@ -178,6 +194,7 @@ export default function AudioCapture({
         if (device.state !== "inactive") device.stop();
       };
       device.start();
+      setMic(mic);
       setStage("recording");
     } catch (cause) {
       stream.current?.getTracks().forEach((track) => track.stop());
@@ -193,75 +210,92 @@ export default function AudioCapture({
     }
   }
 
+  function stop(keep: boolean) {
+    discarded.current = !keep;
+    if (recorder.current?.state === "recording") recorder.current.stop();
+  }
+
+  const reading = stage === "transcribing" ? "Writing down what you said…" : working;
   return (
     <div className="audio-controls stack">
-      <div className="toolbar">
-        {stage === "recording" ? (
-          <button
-            type="button"
-            className="btn secondary"
-            onClick={() => {
-              if (recorder.current?.state === "recording")
-                recorder.current.stop();
-            }}
-          >
-            <Square size={15} aria-hidden /> Stop recording
+      {stage === "recording" && mic ? (
+        <div className="voice-note" role="group" aria-label="Voice note">
+          <button type="button" className="voice-round quiet" aria-label="Discard recording" onClick={() => stop(false)}>
+            <X size={19} aria-hidden />
           </button>
-        ) : (
-          <button
-            type="button"
-            className="btn secondary"
-            onClick={record}
-            disabled={disabled || stage !== "idle"}
-          >
-            <Mic size={16} aria-hidden />{" "}
-            {stage === "permission" ? "Opening microphone…" : "Record audio"}
+          <LiveBars stream={mic} />
+          <button type="button" className="voice-round primary" aria-label="Stop and use recording" onClick={() => stop(true)}>
+            <ArrowUp size={20} aria-hidden />
           </button>
-        )}
-        <button
-          type="button"
-          className="btn secondary"
-          disabled={disabled || stage !== "idle"}
-          onClick={() => input.current?.click()}
-        >
-          <Upload size={16} aria-hidden /> Upload audio
-        </button>
-        <input
-          type="file"
-          ref={input}
-          aria-label="Audio file"
-          accept="audio/*,.m4a,.webm,.ogg,.mp3,.wav,.mp4,.flac"
-          hidden
-          onChange={(e) => {
-            const selected = e.currentTarget.files?.[0];
-            if (selected) {
-              setFile(selected);
-              setError("");
-            }
-            e.currentTarget.value = "";
-          }}
-        />
-      </div>
-      {stage === "recording" && (
-        <p role="status" className="notice">
-          Recording from your microphone…
-        </p>
-      )}
-      {file && (
-        <div className="toolbar">
-          <span className="audio-name">
-            <FileAudio size={16} aria-hidden /> {file.name}
-          </span>
+        </div>
+      ) : file ? (
+        <div className="voice-note" role="group" aria-label="Voice note">
+          <Clip file={file} working={!!reading} />
+          {!reading && !sent && (
+            <button
+              type="button"
+              className="voice-round primary"
+              aria-label="Use this recording"
+              disabled={disabled}
+              onClick={() => void transcribe(file)}
+            >
+              <ArrowUp size={20} aria-hidden />
+            </button>
+          )}
+          {!reading && (
+            <button
+              type="button"
+              className="voice-round quiet"
+              aria-label="Remove this recording"
+              disabled={disabled}
+              onClick={() => {
+                setFile(null);
+                setError("");
+              }}
+            >
+              <X size={19} aria-hidden />
+            </button>
+          )}
+          {reading && (
+            <p className="voice-hint" role="status">
+              {reading}
+            </p>
+          )}
+        </div>
+      ) : (
+        <div className="voice-start">
+          <button type="button" className="voice-mic" onClick={record} disabled={disabled || stage !== "idle"}>
+            <span aria-hidden>
+              <Mic size={26} />
+            </span>
+            {stage === "permission" ? "Allow the microphone…" : "Tap to speak"}
+          </button>
           <button
             type="button"
-            className="btn secondary"
-            onClick={() => transcribe(file)}
+            className="btn quiet"
             disabled={disabled || stage !== "idle"}
+            onClick={() => input.current?.click()}
           >
-            {stage === "transcribing" ? "Transcribing…" : "Transcribe audio"}
+            <Upload size={16} aria-hidden /> Upload audio
           </button>
         </div>
       )}
+      <input
+        type="file"
+        ref={input}
+        aria-label="Audio file"
+        accept="audio/*,.m4a,.webm,.ogg,.mp3,.wav,.mp4,.flac"
+        hidden
+        onChange={(e) => {
+          const selected = e.currentTarget.files?.[0];
+          if (selected) {
+            setFile(selected);
+            setSent(false);
+            setError("");
+          }
+          e.currentTarget.value = "";
+        }}
+      />
       {error && (
         <p role="alert" className="error">
           {error}
