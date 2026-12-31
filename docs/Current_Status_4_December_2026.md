@@ -95,7 +95,7 @@ Read the first row once, then only your row.
 ### The five facts that matter most
 
 1. **Enterlogue is a digital khata for kiryana shops.** The owner types or says "Aslam ko do doodh udhaar diye". A language model reads it. A card appears. The owner checks it and approves. Only then does it become a record in the books. PostgreSQL does all the arithmetic.
-2. **Built and merged on `main` (6 December 2026):** Phases 0 and 1, the entry graph, Task G (G1, G1.5, G2, G3, G4a, G4b with migration 011), Phase 4 steps 1 to 15 and 17 to 19 (Ask's views, tools, SQL search, agent loop, service, reply, scorer, help hook, dashboard measures and the panel, not yet mounted) and Phase 2 steps 1 to 6 (accounts, sessions, sign-in endpoints, shops, members, invitations, API tokens; migrations 012 and 013). G1's entry check ran on 27 of 30 cases. **Not built:** Phase 4 steps 16, 20, 21 and 22, 3A, 3B, Phase 2 steps 7 onwards, Phases 5 and 6 and the research study. Under the submission plan only the study, Phase 4 steps 20 (reduced), 21 and 22, and the paper go ahead.
+2. **Built and merged on `main` (6 December 2026):** Phases 0 and 1, the entry graph, Task G (G1, G1.5, G2, G3, G4a, G4b with migration 011), Phase 4 steps 1 to 15 and 17 to 19 (Ask's views, tools, SQL search, agent loop, service, reply, scorer, help hook, dashboard measures and the panel, not yet mounted) and Phase 2 steps 1 to 6 (accounts, sessions, sign-in endpoints, shops, members, invitations, API tokens; migrations 012 and 013). G1's entry check ran on 27 of 30 cases. **Not built:** Phase 4 steps 16, 20, 21 and 22, 3A, 3B, Phase 2 steps 7 onwards, Phases 5 and 6 and the research study. Under the submission plan only the study, Phase 4 steps 20 (reduced), 21 and 22, and the paper go ahead. **Added 31 December 2026 on `develop`:** customer records (`crm.py`, migration 014, the Customers page) and Speak once (`assist.py`, `POST /api/assist`), which splits one spoken message into entry, payment, expense, customer and follow-up cards.
 3. **Nobody except the owner has reviewed any of it.** You are the first other readers. If something looks wrong, say so.
 4. **No code may interpret the user's language, and nothing may spend money.** Section 2 explains both. They shape almost every design choice.
 5. **Every live call to the language models needs the owner's go-ahead.** Tests never call them.
@@ -279,7 +279,7 @@ Earlier migrations (001 to 005) built the platform, tenants, the ledger, receipt
 | 008 | `vocabulary_search` | `pg_trgm` and the similar-name lookup |
 | 009 | `ledger_completion` | Every Phase 1 kind, tenders, checks. **Drops `shops.opening_cash_paisa`** |
 
-Next free numbers are fixed in [section 7](#migration-numbering-010-to-028).
+Next free numbers are fixed in [section 7](#migration-numbering-010-to-029).
 
 ---
 
@@ -448,7 +448,7 @@ Phase 0 -- entry graph -- Phase 1                  (all done)
    Phase 6 (Telegram, release) needs 3B, Phase 4 and Phase 2 (steps 1 to 9); 5 for voice notes
 ```
 
-### Migration numbering (010 to 028)
+### Migration numbering (010 to 029)
 
 Fixed by the 5 December review. **Every phase plan uses these numbers.** `manage.migrate` needs the applied versions to be a contiguous prefix, so migrations **merge and apply in number order**.
 
@@ -458,23 +458,26 @@ Fixed by the 5 December review. **Every phase plan uses these numbers.** `manage
 | 011 | `ask_steps` | Task G, G4b |
 | 012 | `accounts_and_sessions` | Phase 2 M1 (step 2) |
 | 013 | `shops_and_members` | Phase 2 M2 |
-| 014 | `reader_grants` | Phase 2 M3 |
-| 015 | `catalogue_maintenance` | Phase 2 M4 |
-| 016 | `expense_categories` | Phase 2 M5 |
-| 017 | `ask_views_catalogue` | Phase 2 M6 (after 010) |
-| 018 | `aliases` | Phase 2 M7 |
-| 019 | `number_phrases` | Phase 2 M8 |
-| 020 | `ask_view_aliases` | Phase 2 M9 (after 010) |
-| 021 | `packs` | Phase 2 M10 |
-| 022 | `ask_views_packs` | Phase 2 M11 (after 010) |
-| 023 | `draft_discard` | Phase 2 M12 |
-| 024 | `interpretations_clarify` | Phase 3 A11 |
-| 025 | `voice_transcriptions` | Phase 5 step 5.4 |
-| 026 | `telegram_links` | Phase 6 step 6.9 |
-| 027 | `audit_channel` | Phase 6 step 6.10 |
-| 028 | `entry_documents_grants` | Phase 3 B6, only if needed |
+| 014 | `customer_records` | Customer records (built 31 December 2026) |
+| 015 | `reader_grants` | Phase 2 M3 |
+| 016 | `catalogue_maintenance` | Phase 2 M4 |
+| 017 | `expense_categories` | Phase 2 M5 |
+| 018 | `ask_views_catalogue` | Phase 2 M6 (after 010) |
+| 019 | `aliases` | Phase 2 M7 |
+| 020 | `number_phrases` | Phase 2 M8 |
+| 021 | `ask_view_aliases` | Phase 2 M9 (after 010) |
+| 022 | `packs` | Phase 2 M10 |
+| 023 | `ask_views_packs` | Phase 2 M11 (after 010) |
+| 024 | `draft_discard` | Phase 2 M12 |
+| 025 | `interpretations_clarify` | Phase 3 A11 |
+| 026 | `voice_transcriptions` | Phase 5 step 5.4 |
+| 027 | `telegram_links` | Phase 6 step 6.9 |
+| 028 | `audit_channel` | Phase 6 step 6.10 |
+| 029 | `entry_documents_grants` | Phase 3 B6, only if needed |
 
-Rules that go with it: 010 merges before 011; whichever of 011 and 024 merges second lists every node name of `interpretation_steps`; `provision` (and a restore) creates the NOLOGIN roles `qwiklog_ask_owner` and `qwiklog_ask_reader` that 010 needs; each migration step adds its newest table to the `readiness._database` probe. **A plan that says "next free number" is out of date: use this table.**
+`customer_records` took 014 on 31 December 2026, so every later number moved up by one. **A phase plan written before that date still shows the old number for 014 to 028: add one.**
+
+Rules that go with it: 010 merges before 011; whichever of 011 and 025 merges second lists every node name of `interpretation_steps`; `provision` (and a restore) creates the NOLOGIN roles `qwiklog_ask_owner` and `qwiklog_ask_reader` that 010 needs; each migration step adds its newest table to the `readiness._database` probe. **A plan that says "next free number" is out of date: use this table.**
 
 ### 7.4 The three streams
 
@@ -595,6 +598,7 @@ make -C ops init-db        # runs provision, migrate and seed-demo, in that orde
 | `provision` | Creates and configures the writer and reader logins |
 | `migrate` | Applies `db/migrations/*.sql` in number order. Records each file's SHA-256. Stops if an applied file has changed, gone missing or been renamed |
 | `seed-demo` | A fictional shop with PKR 1,000 cash, zero stock, one milk product (Full Cream Milk 1 L, PKR 150), customer Aslam and supplier Noor, opened with the token in `ENTERLOGUE_DEMO_TOKEN` |
+| `seed-pitch` | Three months of fictional dealer records for the shop of `ENTERLOGUE_DEMO_TOKEN`: overdue balances of every age, contact details and follow-ups. Adds them once. Needs a migrator that bypasses row-level security |
 
 All three can be run again safely. Other commands (`python -m enterlogue.platform.manage ...`): `create-shop` (an empty shop; prints its owner token **once**; only the digest is stored, so a lost token cannot be shown again) and `purge-audit` (clears raw model replies and step inputs older than 180 days; nothing runs it automatically yet).
 

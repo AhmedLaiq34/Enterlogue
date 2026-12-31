@@ -201,25 +201,28 @@ Written 5 December 2026 for this plan, each detailing one part of it and changin
 | 011 | `ask_steps` | Task G, G4b |
 | 012 | `accounts_and_sessions` | Phase 2 M1 |
 | 013 | `shops_and_members` | Phase 2 M2 |
-| 014 | `reader_grants` | Phase 2 M3 |
-| 015 | `catalogue_maintenance` | Phase 2 M4 |
-| 016 | `expense_categories` | Phase 2 M5 |
-| 017 | `ask_views_catalogue` | Phase 2 M6 |
-| 018 | `aliases` | Phase 2 M7 |
-| 019 | `number_phrases` | Phase 2 M8 |
-| 020 | `ask_view_aliases` | Phase 2 M9 |
-| 021 | `packs` | Phase 2 M10 |
-| 022 | `ask_views_packs` | Phase 2 M11 |
-| 023 | `draft_discard` | Phase 2 M12 |
-| 024 | `interpretations_clarify` | Phase 3 A11 |
-| 025 | `voice_transcriptions` | Phase 5 step 5.4 |
-| 026 | `telegram_links` | Phase 6 step 6.9 |
-| 027 | `audit_channel` | Phase 6 step 6.10 |
-| 028 | `entry_documents_grants` | Phase 3 B6, only if needed |
+| 014 | `customer_records` | Customer records (built 31 December 2026) |
+| 015 | `reader_grants` | Phase 2 M3 |
+| 016 | `catalogue_maintenance` | Phase 2 M4 |
+| 017 | `expense_categories` | Phase 2 M5 |
+| 018 | `ask_views_catalogue` | Phase 2 M6 |
+| 019 | `aliases` | Phase 2 M7 |
+| 020 | `number_phrases` | Phase 2 M8 |
+| 021 | `ask_view_aliases` | Phase 2 M9 |
+| 022 | `packs` | Phase 2 M10 |
+| 023 | `ask_views_packs` | Phase 2 M11 |
+| 024 | `draft_discard` | Phase 2 M12 |
+| 025 | `interpretations_clarify` | Phase 3 A11 |
+| 026 | `voice_transcriptions` | Phase 5 step 5.4 |
+| 027 | `telegram_links` | Phase 6 step 6.9 |
+| 028 | `audit_channel` | Phase 6 step 6.10 |
+| 029 | `entry_documents_grants` | Phase 3 B6, only if needed |
+
+`customer_records` took 014 on 31 December 2026, so every later number moved up by one. **A phase plan written before that date still shows the old number for 014 to 028: add one.**
 
 Rules:
 
-- `manage.migrate` (`manage.py:97`) needs the applied versions to be a contiguous prefix, so migrations merge and apply in number order. 010 merges before 011; 017, 020 and 022 wait for 010.
+- `manage.migrate` (`manage.py:97`) needs the applied versions to be a contiguous prefix, so migrations merge and apply in number order. 010 merges before 011; 018, 021 and 023 wait for 010.
 - Whichever of 011 and 024 merges second lists every node name of `interpretation_steps` (the second `node` check replaces the first, so it must hold both sets).
 - Renumber only a file that was never applied anywhere.
 - Each migration step adds its newest table to the `readiness._database` probe.
@@ -274,6 +277,8 @@ Removed in Phase 0: the offline rule parser and question interpreter and their u
 | **SQL search when no tool fits (Ask).** Trigger: the agent calls `query`. What happens: guarded read-only SQL over `ask.*`; its figures are shown only as unchecked figures (u labels), with a marker. Why: owner, 4 Dec 2026: help the agent without being authoritative. Switch: `ENTERLOGUE_ASK_SQL`, default on (added by this plan) | `ask/tools.py` (4.4) | Add in 4.4. Replaces the 3 Dec "off by default" design |
 | **Reply re-asked once (Ask).** Trigger: the reply breaks the guard (a digit outside a label, an unknown label, a missing label). What happens: one re-ask with the problems listed; a second failure is a clear error, and the figure cards (made by code from tool results) are still shown. Why: a computed figure must not be hidden by a sentence that failed a character check | `ask/graph.py` (4.7) | Add in 4.7 |
 | **Ask uses the single exact `find_records` match and lists similar names as alternatives.** Trigger: one exact match. What happens: that record is used, and similar names are shown as alternatives on the figure card. Why: a needless question in the pilot (Q01) | `ask/tools.py`, agent prompt (4.3) | Add in 4.3a |
+| **Days to pay when none are set.** Trigger: a customer or supplier has no payment days of its own. What happens: a bill counts as late 15 days after its date, and the Customers page says so under the table. Why: a new customer must appear in "who owes me" without a form being filled in first | `crm.py` (`DEFAULT_PAYMENT_DAYS`) | Added 31 Dec 2026, keep. Each party can have its own |
+| **Cash selected when the way of paying was not said (Speak once).** Trigger: the owner's words give a payment with no cash, bank or wallet. What happens: the payment card shows cash selected with the notice that it was not said, and nothing is previewed until the owner presses Preview. Why: the payment form has always opened on cash | `PaymentReview.tsx` | Added 31 Dec 2026, keep |
 | **Ask step waits.** Trigger: the gateway answers 429 with `Retry-After` of 60 seconds or less during a question. What happens: the loop waits and repeats the step, up to 120 seconds in all, and the wait is not counted as a call. Why: a question is about 10,000 tokens and a minute allows 8,000 on `gpt-oss-20b` | `ask/graph.py` (Phase 4 step 12) | Add in step 12 |
 | **Ask SQL limit.** Trigger: a `query` with no `LIMIT`, or one above 51. What happens: the guard rewrites it to `LIMIT 51` and at most 20 rows are shown to the agent. Why: it bounds a search | `ask/sqlguard.py` (Phase 4 step 11) | Add in step 11 |
 | **Follow-up re-run.** Trigger: a follow-up names a carried figure. What happens: code re-runs that figure's tool with today's date and shows the fresh value and its as-of time; the thread token carries no values. Why: a figure from earlier may be stale | `ask/service.py` (Phase 4 step 13) | Add in step 13 |

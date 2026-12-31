@@ -8,6 +8,7 @@ interface Props {
   token: string;
   active: boolean;
   disabled: boolean;
+  automatic?: boolean; // transcribe a recording as soon as it stops
   onTranscript: (text: string) => void;
   onBusy: (busy: boolean) => void;
 }
@@ -16,6 +17,7 @@ export default function AudioCapture({
   token,
   active,
   disabled,
+  automatic,
   onTranscript,
   onBusy,
 }: Props) {
@@ -160,11 +162,13 @@ export default function AudioCapture({
         const mime = device.mimeType.split(";")[0];
         const ext =
           mime === "audio/mp4" ? "m4a" : mime === "audio/ogg" ? "ogg" : "webm";
-        if (chunks.length)
-          setFile(new File(chunks, `shop-entry.${ext}`, { type: mime }));
+        const recorded = chunks.length ? new File(chunks, `shop-entry.${ext}`, { type: mime }) : null;
+        if (recorded) setFile(recorded);
         else
           setError("The recording was empty. Record again or upload a clip.");
         finish();
+        // Leaving the page also stops a recording; then it is only kept.
+        if (recorded && automatic && recordingSession.current === session) void transcribe(recorded);
       };
       device.onerror = () => {
         if (mounted.current)

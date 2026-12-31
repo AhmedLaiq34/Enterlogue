@@ -532,6 +532,34 @@ tbody tr:last-child > * {
   color: var(--muted);
   font-size: 0.9rem;
 }
+.followups {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.followups li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  padding: 11px 0;
+  border-bottom: 1px solid #e1e4dc;
+}
+.followups li:last-child {
+  border-bottom: 0;
+}
+.followups small {
+  color: var(--muted);
+}
+.late-amount {
+  color: #915a35;
+  font-weight: 600;
+}
+.badge.late {
+  margin-left: 8px;
+  color: #915a35;
+  background: #f8e5d5;
+}
 .tool-grid {
   display: grid;
   grid-template-columns: minmax(240px, 0.9fr) minmax(280px, 1.3fr);

@@ -15,7 +15,7 @@ def _database():
     # The writer reads the newest table, calls 012's session function and names 013's shop function (their
     # tables are unreadable by design), so a database that was not migrated is not ready.
     # The reader also switches to the Ask role and reads its newest view (migration 010).
-    for name, queries in (("ENTERLOGUE_WRITER_DSN", ("SELECT 1 FROM public.interpretation_steps LIMIT 0",
+    for name, queries in (("ENTERLOGUE_WRITER_DSN", ("SELECT 1 FROM public.party_followups LIMIT 0",
                                                   "SELECT public.qwiklog_authenticate_session('')",
                                                   "SELECT 'public.qwiklog_create_shop(text, text)'::regprocedure")),
                           ("ENTERLOGUE_READER_DSN", ("SET LOCAL ROLE qwiklog_ask_reader",

@@ -269,6 +269,8 @@ def main() -> int:
     demo.add_argument("--shop-id", type=UUID, default=DEMO_SHOP_ID)
     demo.add_argument("--actor-id", type=UUID, default=DEMO_ACTOR_ID)
     demo.add_argument("--shop-name", default="Enterlogue Demo")
+    commands.add_parser("seed-pitch", help="Add three months of fictional dealer records to the shop of "
+                                           "ENTERLOGUE_DEMO_TOKEN, once")
     purge = commands.add_parser("purge-audit", help="Clear raw model replies and step inputs older than the retention period")
     purge.add_argument("--days", type=int, default=180)
     adopt = commands.add_parser("adopt-shop", help="Make a registered person an owner of an existing shop")
@@ -294,6 +296,9 @@ def main() -> int:
                 code, hours = reset_password(conn, args.identifier)
                 message = (f"Reset code for {args.identifier}, shown once, valid {hours} hours. "
                            f"Hand it over privately:\n{code}")
+            elif args.command == "seed-pitch":
+                from enterlogue.platform import pitch
+                message = pitch.seed(conn, required_env("ENTERLOGUE_DEMO_TOKEN"))
             elif args.command == "create-shop":
                 shop_id, token = create_shop(conn, args.shop_name)
                 message = f"Created shop {shop_id}. Owner token, shown once, keep it private:\n{token}"
