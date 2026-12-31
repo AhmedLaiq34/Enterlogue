@@ -4,6 +4,10 @@ Enterlogue is a kiryana shop ledger with a Next.js dashboard, a FastAPI service 
 
 The ledger covers cash, bank, wallet and credit purchases and sales (a payment can be split across tenders), multi-line review, invoice discounts and moving-average inventory valuation. Customer receipts and supplier payments settle credit documents. The owner can also open the books with stock, tender balances and old debts, record expenses, return goods to or from a supplier, count stock, and correct any entry by reversing it, with a replacement if wanted. Reports show profit, each tender's book, stock value, a trial balance and every entry, and each figure opens the entries behind it. Party statements show every receipt, payment, return and the remaining amount on each credit document.
 
+**Customer records.** The Customers page shows who owes money and how late it is (not due, 1 to 30, 31 to 60 and over 60 days late), with contact details, credit limits, a follow-up list and a payment reminder that opens in the owner's own WhatsApp. Balances always come from the ledger. Saved phone numbers, addresses and notes are never sent to the model.
+
+**Speak once.** One spoken or typed message can hold sales, payments, expenses, new customers and promises to pay. A model step splits it into cards; each is approved on its own, and nothing is recorded before that.
+
 **A language model is required.** Groq reads the words of an entry or a question. There is no offline mode and nothing substitutes for it: without a usable key, entry and questions fail with a clear error. The books, statements, payments and the draft editor work without one. Python validates what the model read, PostgreSQL computes every amount, and a person approves every posting.
 
 **Working on the project?** Start with [the current status page](docs/Current_Status_4_December_2026.md), for people and their AI agents.

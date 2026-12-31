@@ -213,6 +213,20 @@ svg {
   padding: 27px 16px 17px;
   background: #f1f3eb;
   border-right: 1px solid var(--line);
+  overflow-y: auto;
+}
+.sidebar > * {
+  flex-shrink: 0;
+}
+/* Every page and Disconnect fit on a short laptop screen; anything shorter scrolls. */
+@media (min-width: 741px) and (max-height: 820px) {
+  .sidebar .side-shop {
+    margin: 18px 2px 16px;
+  }
+  .sidebar .nav-link {
+    padding-top: 8px;
+    padding-bottom: 8px;
+  }
 }
 .sidebar .brand {
   width: 146px;
@@ -531,6 +545,34 @@ tbody tr:last-child > * {
   padding: 14px 0;
   color: var(--muted);
   font-size: 0.9rem;
+}
+.followups {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.followups li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  padding: 11px 0;
+  border-bottom: 1px solid #e1e4dc;
+}
+.followups li:last-child {
+  border-bottom: 0;
+}
+.followups small {
+  color: var(--muted);
+}
+.late-amount {
+  color: #915a35;
+  font-weight: 600;
+}
+.badge.late {
+  margin-left: 8px;
+  color: #915a35;
+  background: #f8e5d5;
 }
 .tool-grid {
   display: grid;

@@ -37,13 +37,15 @@ OUTPUT_CEILINGS = {DEFAULT_MODEL: 1000}
 BYTES_PER_TOKEN = 3.5
 # gpt-oss writes its reasoning within the reply limit, so each of its replies gets this much more.
 REASONING_ROOM = {"entry": 350, "numbers": 350, "review": 350, "question": 280, "clarify": 280, "ask_step": 350,
-                  "ask_reply": 280}
-ROLES = {"entry", "numbers", "question", "research", "review", "clarify", "ask_step", "ask_reply"}
+                  "ask_reply": 280, "assist": 500}
+ROLES = {"entry", "numbers", "question", "research", "review", "clarify", "ask_step", "ask_reply", "assist"}
 # Each role may run on its own model (Task G, G2). Unset, a role uses its own default, else ENTERLOGUE_GROQ_MODEL.
 ROLE_MODEL_ENV = {role: "ENTERLOGUE_GROQ_MODEL_" + role.upper() for role in ROLES}
 # The Ask roles default to gpt-oss-20b (the owner, 4 December 2026; provisional until the Phase 4 gate), so the
 # global setting cannot move the agent onto Qwen, which may write only 1,000 output tokens a minute.
-ROLE_DEFAULT: dict[str, str] = {"ask_step": "openai/gpt-oss-20b", "ask_reply": "openai/gpt-oss-20b"}
+# Splitting a spoken message has its own model, so its allowance is apart from the entry reading that follows it.
+ROLE_DEFAULT: dict[str, str] = {"ask_step": "openai/gpt-oss-20b", "ask_reply": "openai/gpt-oss-20b",
+                                "assist": "openai/gpt-oss-120b"}
 _context = ContextVar("enterlogue_model_trace", default=None)
 _exchange = ContextVar("enterlogue_model_exchange", default=None)
 
@@ -574,6 +576,8 @@ def output_cap(role: str, text: str, model: str, lines: int = 1) -> int:
         # Labels and numbers per item, whatever the words' length (measured: 94 for one item, 145 for
         # two). It shares a minute's output limit with the reading before it.
         return min(1000, 120 + 70 * max(1, lines) + room)
+    if role == "assist":  # it copies the words into parts, with the names' spellings beside them
+        return min(2500, 600 + 2 * len(text) + room)
     items = len(re.findall(r"\baur\b|\band\b|اور|[,،]", text, re.IGNORECASE))
     # The entry reply lists search words for each name, so it and each of its items need more.
     return min(1000, 250 + room + len(text) + 80 * items)

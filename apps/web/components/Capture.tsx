@@ -259,12 +259,14 @@ export function Review({
   onNew,
   recovered,
   bundle,
+  closeLabel = "Start new entry",
 }: Props & {
   initial: Draft;
   transcript: string;
   onNew: () => void;
   recovered: boolean;
   bundle?: Bundle; // the draft replaces an entry: approving it posts that entry's reversal too
+  closeLabel?: string;
 }) {
   const [draft, setDraft] = useState(initial);
   const [fields, setFields] = useState(() => toFields(initial.payload));
@@ -518,7 +520,7 @@ export function Review({
         )}
         <div className="toolbar">
           <button className="btn primary" disabled={!!busy} onClick={onNew}>
-            <Plus size={16} aria-hidden /> Start new entry
+            <Plus size={16} aria-hidden /> {closeLabel}
           </button>
           <button className="btn secondary" disabled={!!busy} onClick={post}>
             <RotateCcw size={15} aria-hidden />
@@ -830,6 +832,11 @@ export function Review({
               <dd>{money(draft.due_paisa)}</dd>
             </div>
           </dl>
+          {draft.warnings?.map((warning) => (
+            <p className="notice" key={warning}>
+              {warning}
+            </p>
+          ))}
           <StockChange stock={draft.effects?.stock ?? []} />
         </>
       )}

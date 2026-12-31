@@ -19,8 +19,12 @@ import {
   Store,
   Wallet,
   BookOpenText,
+  Sparkles,
+  Users,
 } from "lucide-react";
 import Adjust, { pendingTask } from "../../components/Adjust";
+import Customers from "../../components/Customers";
+import Speak from "../../components/Speak";
 import Capture from "../../components/Capture";
 import OtherEntries from "../../components/OtherEntries";
 import Overview from "../../components/Overview";
@@ -39,6 +43,8 @@ const pages = [
     heading: "Shop overview",
     icon: LayoutDashboard,
   },
+  { id: "speak", name: "Speak once", heading: "Speak once", icon: Sparkles },
+  { id: "customers", name: "Customers", heading: "Customers and dues", icon: Users },
   { id: "capture", name: "New entry", heading: "New entry", icon: ReceiptText },
   {
     id: "entries",
@@ -274,6 +280,7 @@ function Workspace({
 }) {
   const [data, setData] = useState(initial);
   const [view, setView] = useState<View>("overview");
+  const [spoken, setSpoken] = useState(false); // opened once, so its cards are kept while other pages are open
   const [returnToDraft, setReturnToDraft] = useState(false);
   // What was asked of a posted entry (return items, correct it). The key makes each request a new card.
   const [task, setTask] = useState<(Task & { key: number }) | null>(() => {
@@ -281,6 +288,7 @@ function Workspace({
     return pending && { ...pending, key: 0 };
   });
   const [catalogueKind, setCatalogueKind] = useState<"product" | "party">("product");
+  const [statementParty, setStatementParty] = useState({ id: "", key: 0 });
   const [refreshError, setRefreshError] = useState("");
   const [refreshing, setRefreshing] = useState(false);
   const refreshId = useRef(0);
@@ -308,6 +316,7 @@ function Workspace({
   const mainHeading = useRef<HTMLHeadingElement>(null);
   function navigate(target: View) {
     if (target !== "catalogue") setReturnToDraft(false);
+    if (target === "speak") setSpoken(true);
     setView(target);
     window.scrollTo({ top: 0 });
     requestAnimationFrame(() =>
@@ -390,6 +399,20 @@ function Workspace({
             <div hidden={view !== "overview"}>
               <Overview summary={data.summary} navigate={navigate} />
             </div>
+            {spoken && (
+              <div hidden={view !== "speak"}>
+                <Speak active={view === "speak"} token={data.token} catalog={data.catalog} onChanged={refresh} />
+              </div>
+            )}
+            {view === "customers" && (
+              <Customers
+                token={data.token}
+                onStatement={(partyId) => {
+                  setStatementParty((was) => ({ id: partyId, key: was.key + 1 }));
+                  navigate("statements");
+                }}
+              />
+            )}
             <div hidden={view !== "capture"}>
               <Capture
                 active={view === "capture"}
@@ -429,6 +452,8 @@ function Workspace({
             </div>
             <div hidden={view !== "statements"}>
               <Statements
+                key={statementParty.key}
+                initialParty={statementParty.id}
                 active={view === "statements"}
                 token={data.token}
                 parties={data.catalog.parties}

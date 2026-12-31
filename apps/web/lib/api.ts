@@ -83,6 +83,7 @@ export interface Draft {
   issues: string[];
   status: string;
   effects?: { stock: StockEffect[] };
+  warnings?: string[]; // told to the owner; they do not stop the approval
 }
 export interface Receipt {
   event_id: string;

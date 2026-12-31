@@ -5,6 +5,7 @@ from uuid import uuid4
 from psycopg.types.json import Jsonb
 
 from enterlogue.errors import Problem
+from .credit import credit_warnings
 from .posting import merchandise, preview_after_reversal, replaced_by
 from .posting.base import stock_effects
 from .review import inspect_payload, valid_id
@@ -69,10 +70,11 @@ def _save_merchandise(conn, shop_id, actor_id, draft_id, text, version, payload)
         issues, posting = merchandise.prepare(conn, shop_id, payload)
         _, _, total, due, _ = inspect_payload(conn, shop_id, payload)  # the card shows the figures its issues block
         stock = stock_effects(conn, shop_id, posting)
+        warnings = credit_warnings(conn, shop_id, payload.get("party_id"), due) if payload.get("kind") == "sale" else []
     save_revision(conn, shop_id, actor_id, draft_id, version, payload)
     return {"id": draft_id, "version": version, "text": text, "payload": payload,
             "total_paisa": total, "due_paisa": due,
-            "issues": issues, "status": "draft", "effects": {"stock": stock}}
+            "issues": issues, "status": "draft", "effects": {"stock": stock}, "warnings": warnings}
 
 
 def create_draft(conn, shop_id, actor_id, text, payload, *, original_transcript=None, replaces_event_id=None):

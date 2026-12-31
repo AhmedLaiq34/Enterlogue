@@ -221,13 +221,16 @@ export default function Statements({
   parties,
   onChanged,
   active,
+  initialParty,
 }: {
   token: string;
   parties: Party[];
   onChanged: () => Promise<void>;
   active: boolean;
+  initialParty?: string; // opened from another page
 }) {
   const [partyId, setPartyId] = useState(() => {
+    if (initialParty) return initialParty;
     try {
       const saved = sessionStorage.getItem(selectionKey);
       return parties.find((party) => party.id === saved)?.id ?? "";

@@ -13,7 +13,7 @@ ENTERLOGUE_DEMO_TOKEN="$(python3 -c 'import secrets; print(secrets.token_hex(24)
 python -m enterlogue.platform.manage create-shop --shop-name 'Ali General Store'
 ```
 
-**Use the example passwords only for local development.** `seed-demo` needs `ENTERLOGUE_DEMO_TOKEN` and has no default token. `create-shop` makes an empty shop and prints its owner token once. The browser uses these bearer tokens. The API needs only the writer and reader DSNs.
+**Use the example passwords only for local development.** `seed-demo` needs `ENTERLOGUE_DEMO_TOKEN` and has no default token. `seed-pitch` adds three months of fictional dealer records to that shop, once, for showing the product. `create-shop` makes an empty shop and prints its owner token once. The browser uses these bearer tokens. The API needs only the writer and reader DSNs.
 
 ## Roles and migration history
 

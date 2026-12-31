@@ -45,6 +45,27 @@ class PartyInput(Body):
     aliases: list[ShortText] = Field(default_factory=list, max_length=32)
 
 
+class ProfileInput(Body):
+    """The whole profile as the form shows it; a field left out is cleared. Version 0 means there was none."""
+    version: int = Field(ge=0)
+    phone: Annotated[str, StringConstraints(max_length=40)] | None = None
+    address: Annotated[str, StringConstraints(max_length=300)] | None = None
+    notes: Annotated[str, StringConstraints(max_length=2000)] | None = None
+    payment_days: int | None = Field(default=None, ge=0, le=365)
+    credit_limit_paisa: int | None = Field(default=None, ge=0, le=2**53 - 1)
+
+
+class FollowupInput(Body):
+    party_id: Annotated[UUID, Field(strict=False)]
+    kind: Literal["call", "visit", "promise", "reminder", "note"]
+    note: Annotated[str, StringConstraints(max_length=500)] | None = None
+    due_date: Annotated[date, Field(strict=False)] | None = None
+
+
+class AssistInput(Body):
+    text: Annotated[str, StringConstraints(min_length=1, max_length=2000)]
+
+
 class DraftInput(Body):
     text: str = Field(min_length=1, max_length=4000)
     original_transcript: str | None = Field(default=None, min_length=1, max_length=4000)

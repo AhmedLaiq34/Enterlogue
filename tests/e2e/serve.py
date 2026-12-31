@@ -29,6 +29,17 @@ ASLAM = [("find_records", {"kind": "party", "search_words": ["Aslam"]}), ("balan
          ("finish", {"status": "answered", "figures": ["f1"]})]
 
 
+SPOKEN = {  # written, not recorded: the parts of the message in apps/web/e2e/customers.spec.mjs
+    "people": [{"name": "Aslam", "terms": ["Aslam"], "role": "customer", "phone": "", "address": ""},
+               {"name": "Danish", "terms": ["Danish"], "role": "customer", "phone": "0300 1234567", "address": ""}],
+    "trades": [{"words": "Aslam ko 2 bottle doodh becha 150 rupay each, sab udhaar", "person": 1}],
+    "payments": [],
+    "expenses": [{"category": "rent", "rupees": "200", "amount_words": "200", "tender": "cash", "note": "Kiraya"}],
+    "followups": [{"person": 2, "kind": "call", "note": "Call karna",
+                   "due": {"kind": "days", "number": 1, "month": 0, "words": "kal"}}],
+    "unclear": []}
+
+
 def scripted_ask(request):
     """The Ask agent, scripted: a question naming Aslam finds him, reads his balance and finishes; any other
     question is refused as unsupported. The reply sentence places every label it is given."""
@@ -47,6 +58,8 @@ def recorded(url, **kwargs):
     words = kwargs["json"]["messages"][-1]["content"]
     if url == URL and role_of(kwargs["json"]) == "review":
         return chat_response(agree(words))
+    if url == URL and role_of(kwargs["json"]) == "assist":
+        return chat_response(SPOKEN)
     if url != URL or words not in REPLIES:
         return httpx.Response(500)
     return chat_response(REPLIES[words])

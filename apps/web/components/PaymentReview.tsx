@@ -15,6 +15,7 @@ import {
   type Receipt,
   type Tender,
 } from "../lib/api";
+import type { SaidPayment } from "../lib/crm";
 import { confirmRequest, ownReceipt } from "../lib/correction";
 import { ReceiptButton } from "./Receipt";
 
@@ -25,6 +26,7 @@ type Props = {
   onLocked: (locked: boolean) => void;
   // A payment that replaces a corrected one: approving it posts the reversal too, and it cannot be discarded.
   replacement?: { preview: SettlementPreview; bundle: Bundle; onDone: () => void };
+  proposed?: SaidPayment; // read from the owner's words; previewed by itself when they gave everything
 };
 type Pending = { preview: SettlementPreview; key: string; bundle?: Bundle };
 function describe(error: unknown) {
@@ -36,6 +38,7 @@ export default function PaymentReview({
   onPosted,
   onLocked,
   replacement,
+  proposed,
 }: Props) {
   const checkpoint = "enterlogue.pending-payment." + statement.party_id;
   const [pending, setPending] = useState<Pending | null>(() => {
@@ -53,15 +56,16 @@ export default function PaymentReview({
   const first = pending?.preview ?? replacement?.preview ?? null;
   const bundle = pending?.bundle ?? replacement?.bundle;
   const [preview, setPreview] = useState<SettlementPreview | null>(first);
-  const [amount, setAmount] = useState(toPkr(first?.amount_paisa ?? null));
+  const [amount, setAmount] = useState(toPkr(first?.amount_paisa ?? proposed?.amount_paisa ?? null));
   const [invoice, setInvoice] = useState(first?.invoice_id ?? "");
   // A preview saved before tenders existed has none, and was cash.
-  const [tender, setTender] = useState<Tender>(first?.tender ?? "cash");
+  const [tender, setTender] = useState<Tender>(first?.tender ?? proposed?.tender ?? "cash");
   const [receipt, setReceipt] = useState<Receipt | null>(null);
   const [stale, setStale] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const lock = useRef(false);
+  const started = useRef(false);
   const customer = statement.role === "customer";
   const changed =
     preview &&
@@ -88,8 +92,15 @@ export default function PaymentReview({
     lock.current = false;
     setBusy(false);
   }
-  async function review(e: FormEvent) {
-    e.preventDefault();
+  useEffect(() => {
+    if (started.current || pending || !proposed?.amount_paisa || !proposed.tender) return;
+    started.current = true;
+    void review();
+    // Previewed by itself once, when the words gave the amount and how it was paid.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  async function review(e?: FormEvent) {
+    e?.preventDefault();
     if (pending || receipt || !begin()) return;
     try {
       const parsed = fromPkr(amount);
@@ -228,6 +239,22 @@ export default function PaymentReview({
       <h2 className="section-title">
         {customer ? "Receive a customer payment" : "Pay a supplier"}
       </h2>
+      {proposed && !preview && (
+        <p className="notice">
+          {proposed.amount_words && `You said “${proposed.amount_words}”. `}
+          {proposed.offered_paisa !== null && (
+            <button
+              type="button"
+              className="btn secondary"
+              disabled={busy}
+              onClick={() => setAmount(toPkr(proposed.offered_paisa))}
+            >
+              Use PKR {toPkr(proposed.offered_paisa)}
+            </button>
+          )}
+          {!proposed.tender && " You did not say how it was paid. Check that below, then preview."}
+        </p>
+      )}
       <form className="stack" onSubmit={review}>
         <div className="fields">
           <label className="field">

@@ -1,7 +1,7 @@
 """HTTP entry points for a shop's catalogue, draft review, posting and reporting."""
 from contextlib import contextmanager
 from datetime import date, datetime
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID
 from zoneinfo import ZoneInfo
 
@@ -10,13 +10,13 @@ from fastapi import Depends, FastAPI, File, Header, HTTPException, Query, Reques
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
-from . import capture, ledger, readiness
+from . import assist, capture, crm, ledger, readiness
 from .ai import audit, gateway
 from .ask import measures
 from .ask import service as ask_service
 from .api_models import (
     ConfirmInput, CorrectionInput, CorrectionPreview, DraftInput, EditInput, EntryEdit, EntryInput, EntryPreview, PartyInput, PartyStatement,
-    AskInput, ProductInput, SettlementEdit, SettlementInput, SettlementPreview, Tender,
+    AskInput, AssistInput, FollowupInput, ProductInput, ProfileInput, SettlementEdit, SettlementInput, SettlementPreview, Tender,
     AcceptInput, ChooseShopInput, LabelInput, LoginInput, LogoutInput, PasswordInput, RegisterInput, ResetInput,
     ShopInput,
 )
@@ -30,6 +30,10 @@ from .vocabulary import lookup
 app = FastAPI(title="Enterlogue", version="0.1.0")
 MAX_AUDIO = 10 * 1024 * 1024
 SHOP_ZONE = ZoneInfo("Asia/Karachi")
+
+
+def _today():
+    return datetime.now(SHOP_ZONE).date()
 
 
 class RequestBounds:
@@ -268,6 +272,59 @@ def party_statement(party_id: UUID, cred: Cred, through: date | None = None, bef
                     limit: int = Query(50, ge=1, le=100)):
     with session(cred, capability="shop.read") as (conn, shop, _):
         return ledger.party_statement(conn, shop, str(party_id), through=through, before=before, limit=limit)
+
+
+@app.get("/api/crm/parties")
+def list_party_records(cred: Cred, role: Literal["customer", "supplier"] = "customer"):
+    with session(cred, capability="shop.read") as (conn, shop, _):
+        return crm.overview(conn, shop, role, _today())
+
+
+@app.get("/api/crm/parties/{party_id}")
+def party_record(party_id: UUID, cred: Cred):
+    with session(cred, capability="shop.read") as (conn, shop, _):
+        return crm.detail(conn, shop, str(party_id), _today())
+
+
+@app.put("/api/crm/parties/{party_id}/profile")
+def save_party_profile(party_id: UUID, body: ProfileInput, cred: Cred):
+    with session(cred, capability="catalogue.write") as (conn, shop, actor):
+        crm.save_profile(conn, shop, actor, str(party_id), body.version, body.model_dump(exclude={"version"}))
+        return crm.detail(conn, shop, str(party_id), _today())
+
+
+@app.get("/api/crm/parties/{party_id}/reminder")
+def party_reminder(party_id: UUID, cred: Cred, language: Literal["roman_urdu", "urdu", "english"] = "roman_urdu"):
+    # Only an owner sends reminders, so only an owner is given one.
+    with session(cred, capability="entry.draft") as (conn, shop, _):
+        return crm.reminder(conn, shop, str(party_id), language, _today())
+
+
+@app.post("/api/crm/followups", status_code=201)
+def add_followup(body: FollowupInput, cred: Cred):
+    with session(cred, capability="catalogue.write") as (conn, shop, actor):
+        return crm.add_followup(conn, shop, actor, str(body.party_id), body.kind, body.note, body.due_date)
+
+
+@app.post("/api/crm/followups/{followup_id}/done")
+def finish_followup(followup_id: UUID, cred: Cred):
+    with session(cred, capability="catalogue.write") as (conn, shop, actor):
+        return crm.finish_followup(conn, shop, actor, str(followup_id))
+
+
+@app.post("/api/assist")
+def assist_message(body: AssistInput, cred: Cred):
+    """Split one spoken message into the entries and customer records it holds. Nothing is saved but the reading."""
+    with session(cred, readonly=True, capability="entry.draft") as (_, shop, actor):
+        pass
+    with operation("assist", shop, actor):
+        with audit.interpretation(cred, "assist", body.text) as outcome:
+            def search(requests):
+                with session(cred, readonly=True, capability="entry.draft") as (conn, shop, _):
+                    return lookup.find(conn, shop, requests)
+
+            outcome["parsed"] = parts = assist.split(body.text, _today(), search=search)
+            return parts
 
 
 @app.post("/api/settlements", status_code=201, response_model=SettlementPreview)
