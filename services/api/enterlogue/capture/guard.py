@@ -110,6 +110,12 @@ def _spoken(words: str, paisa: int | None, heard: int | None, reason: str = "") 
     return found
 
 
+def about_the_party(issue: str) -> bool:
+    """Whether an issue `_resolve` wrote only asks which customer or supplier is meant."""
+    return issue.startswith(tuple(start for role in ROLES.values() for start in (
+        f"Choose the {role} for “", f"{role.title()}: several records could be “")))
+
+
 def _resolve(mention, shortlist, label, rows, role, where, noun, issues):
     """The record for a mention, or (None, the records to offer). A label not offered is an error."""
     offered = dict(shortlist)

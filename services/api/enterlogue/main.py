@@ -10,7 +10,7 @@ from fastapi import Depends, FastAPI, File, Header, HTTPException, Query, Reques
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
-from . import assist, capture, crm, ledger, readiness
+from . import assist, bundle, capture, crm, ledger, readiness
 from .ai import audit, gateway
 from .ask import measures
 from .ask import service as ask_service
@@ -18,7 +18,7 @@ from .api_models import (
     ConfirmInput, CorrectionInput, CorrectionPreview, DraftInput, EditInput, EntryEdit, EntryInput, EntryPreview, PartyInput, PartyStatement,
     AskInput, AssistInput, FollowupInput, ProductInput, ProfileInput, SettlementEdit, SettlementInput, SettlementPreview, Tender,
     AcceptInput, ChooseShopInput, LabelInput, LoginInput, LogoutInput, PasswordInput, RegisterInput, ResetInput,
-    ShopInput,
+    ShopInput, SpokenApproval, SpokenBundle,
 )
 from .errors import Problem
 from .ledger import reports
@@ -325,6 +325,24 @@ def assist_message(body: AssistInput, cred: Cred):
 
             outcome["parsed"] = parts = assist.split(body.text, _today(), search=search)
             return parts
+
+
+@app.post("/api/assist/preview")
+def preview_message(body: SpokenBundle, cred: Cred):
+    """What approving the whole message would change. Everything written here is taken back."""
+    with session(cred, capability="ledger.post") as (conn, shop, actor):
+        return bundle.preview(conn, shop, actor, body.model_dump())
+
+
+@app.post("/api/assist/approve")
+def approve_message(body: SpokenApproval, cred: Cred):
+    """Record the sales, payments, expenses, people and follow-ups of one message in one transaction."""
+    with session(cred, capability="ledger.post") as (conn, shop, actor):
+        with operation("approval", shop, actor):
+            done = bundle.approve(conn, shop, actor, body.bundle.model_dump(), body.digest)
+            for entry in done["entries"]:
+                gateway.audit("approval.validated", event_id=entry["event_id"])
+            return done
 
 
 @app.post("/api/settlements", status_code=201, response_model=SettlementPreview)

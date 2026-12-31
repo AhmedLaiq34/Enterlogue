@@ -259,14 +259,14 @@ export function Review({
   onNew,
   recovered,
   bundle,
-  closeLabel = "Start new entry",
+  part,
 }: Props & {
   initial: Draft;
   transcript: string;
   onNew: () => void;
   recovered: boolean;
   bundle?: Bundle; // the draft replaces an entry: approving it posts that entry's reversal too
-  closeLabel?: string;
+  part?: { onSaved: (draft: Draft) => void }; // of a spoken message, which is approved as a whole and not here
 }) {
   const [draft, setDraft] = useState(initial);
   const [fields, setFields] = useState(() => toFields(initial.payload));
@@ -280,9 +280,10 @@ export function Review({
   const [reloaded, setReloaded] = useState(recovered);
   const lock = useRef(false);
   const frozen = !!busy || unresolved;
-  const issues = Array.from(
-    new Set([...draft.payload.issues, ...draft.issues]),
-  );
+  // In a spoken message the summary shows what the service works out, such as too little stock.
+  const issues = part
+    ? draft.payload.issues
+    : Array.from(new Set([...draft.payload.issues, ...draft.issues]));
   const changed =
     JSON.stringify(fields) !== JSON.stringify(toFields(draft.payload));
   const dirty = changed || resolved.length > 0;
@@ -398,6 +399,7 @@ export function Review({
       setFields(toFields(next.payload));
       setResolved([]);
       setInfo(`Revision ${next.version} saved.`);
+      part?.onSaved(next);
     } catch (cause) {
       setError(errorText(cause));
     } finally {
@@ -520,7 +522,7 @@ export function Review({
         )}
         <div className="toolbar">
           <button className="btn primary" disabled={!!busy} onClick={onNew}>
-            <Plus size={16} aria-hidden /> {closeLabel}
+            <Plus size={16} aria-hidden /> Start new entry
           </button>
           <button className="btn secondary" disabled={!!busy} onClick={post}>
             <RotateCcw size={15} aria-hidden />
@@ -859,7 +861,7 @@ export function Review({
           <Save size={16} aria-hidden />
           {busy === "save" ? "Saving…" : "Save revision"}
         </button>
-        <button
+        {!part && <button
           className={`btn ${dirty ? "secondary" : "primary"}`}
           disabled={
             !!busy ||
@@ -878,9 +880,9 @@ export function Review({
               : reloaded
                 ? "Check this approval"
                 : "Retry confirmation"}
-        </button>
+        </button>}
         <button className="btn quiet" onClick={onNew} disabled={frozen}>
-          Leave draft
+          {part ? "Close" : "Leave draft"}
         </button>
       </div>
     </section>

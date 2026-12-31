@@ -51,6 +51,22 @@ def _party(conn, shop_id, party_id):
     return row
 
 
+def profile(conn, shop_id, party_id):
+    """A party with its contact details and credit terms. Version 0 means none were saved."""
+    return _party(conn, shop_id, party_id)
+
+
+def balances(conn, shop_id):
+    """Every customer's and supplier's name, role and balance, by id."""
+    owed, _ = _open_documents(conn, shop_id)
+    return {row["id"]: {"name": row["name"], "role": row["role"], "balance": owed.get(row["id"], 0)}
+            for row in conn.execute(_PARTY, (shop_id,)).fetchall()}
+
+
+def followups(conn, shop_id, ids):
+    return conn.execute(_FOLLOWUP + " AND f.id = ANY(%s::uuid[]) ORDER BY f.due_date, p.name", (shop_id, ids)).fetchall()
+
+
 def _aged(documents, payment_days, today):
     """Each open bill (its date and what is left of it) placed by how many days it is past due."""
     days = DEFAULT_PAYMENT_DAYS if payment_days is None else payment_days
@@ -145,15 +161,15 @@ def save_profile(conn, shop_id, actor_id, party_id, version, fields):
         raise Problem(409, "These details were changed elsewhere. Reload them and try again.")
 
 
-def add_followup(conn, shop_id, actor_id, party_id, kind, note, due_date):
+def add_followup(conn, shop_id, actor_id, party_id, kind, note, due_date, followup_id=None):
     party = _party(conn, shop_id, party_id)
     note = (note or "").strip() or None
     if note is None and due_date is None:
         raise Problem(422, "Write a note or choose a date for the follow-up.")
     made = conn.execute(
-        """INSERT INTO public.party_followups (shop_id, party_id, kind, note, due_date, created_by)
-           VALUES (%s, %s, %s, %s, %s, %s) RETURNING id""",
-        (shop_id, party["id"], kind, note, due_date, actor_id)).fetchone()["id"]
+        """INSERT INTO public.party_followups (id, shop_id, party_id, kind, note, due_date, created_by)
+           VALUES (coalesce(%s::uuid, gen_random_uuid()), %s, %s, %s, %s, %s, %s) RETURNING id""",
+        (followup_id, shop_id, party["id"], kind, note, due_date, actor_id)).fetchone()["id"]
     return conn.execute(_FOLLOWUP + " AND f.id = %s", (shop_id, made)).fetchone()
 
 

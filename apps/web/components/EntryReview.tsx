@@ -154,7 +154,6 @@ export default function EntryReview({
   onPosted,
   onStatus,
   onNew,
-  closeLabel = "New entry",
 }: {
   token: string;
   preview: EntryPreview;
@@ -163,10 +162,9 @@ export default function EntryReview({
   recovered: boolean;
   bundle?: Bundle; // the entry replaces another: approving it posts that entry's reversal too
   changed: boolean; // the form no longer matches this preview
-  onPosted: () => Promise<void> | void;
+  onPosted: () => Promise<void>;
   onStatus: (status: ReviewStatus) => void;
   onNew: () => void;
-  closeLabel?: string;
 }) {
   const { receipt, unresolved, busy, error, approve } = useApproval({
     token,
@@ -212,7 +210,7 @@ export default function EntryReview({
         )}
         <div className="toolbar">
           <button className="btn primary" disabled={busy} onClick={onNew}>
-            <Plus size={16} aria-hidden /> {closeLabel}
+            <Plus size={16} aria-hidden /> New entry
           </button>
           <button className="btn secondary" disabled={busy} onClick={approve}>
             <RotateCcw size={15} aria-hidden />
