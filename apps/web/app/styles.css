@@ -565,6 +565,58 @@ tbody tr:last-child > * {
 .followups small {
   color: var(--muted);
 }
+.said-parts {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.said-parts > ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.said-part {
+  display: grid;
+  gap: 10px;
+  padding: 13px 0;
+  border-bottom: 1px solid #e1e4dc;
+}
+.said-part[data-skipped] strong {
+  text-decoration: line-through;
+  color: var(--muted);
+}
+.said-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 14px;
+}
+.said-line strong {
+  margin-left: 9px;
+}
+.said-line .toolbar {
+  flex-shrink: 0;
+}
+.said-detail {
+  display: grid;
+  gap: 2px;
+  margin-top: 5px;
+  font-size: 0.88rem;
+  color: var(--muted);
+}
+.said-issues {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 0.88rem;
+  color: #8c3025;
+}
+@media (max-width: 560px) {
+  .said-line {
+    flex-direction: column;
+    gap: 6px;
+  }
+}
 .late-amount {
   color: #915a35;
   font-weight: 600;

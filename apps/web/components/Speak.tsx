@@ -1,52 +1,62 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
-import { CalendarClock, Check, CircleCheck, Sparkles, UserPlus } from "lucide-react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Check, CircleCheck, Plus, RotateCcw, Sparkles } from "lucide-react";
 import {
   api,
+  ApiError,
+  categoryLabel,
+  eventLabel,
+  expenseCategories,
+  money,
   sendJson,
+  tenderLabel,
+  tenders,
   toPkr,
   type Catalog,
   type Draft,
-  type EntryPreview,
+  type ExpenseCategory,
   type Party,
-  type Statement,
+  type Tender,
 } from "../lib/api";
 import {
-  expenseFields,
+  bundleOf,
   followupKinds,
+  messageOf,
   needsCard,
-  partCount,
+  type Changes,
+  type ExpenseRow,
   type FollowupKind,
-  type PartyDetail,
+  type FollowupRow,
+  type Message,
+  type MessagePreview,
+  type MessageReceipt,
+  type PartResult,
+  type PaymentResult,
+  type PaymentRow,
+  type PersonResult,
+  type PersonRow,
   type SaidAmount,
-  type SaidExpense,
-  type SaidFollowup,
   type SaidParts,
-  type SaidPayment,
-  type SaidPerson,
-  type SaidTrade,
+  type SpokenBundle,
+  type TradeResult,
+  type TradeRow,
 } from "../lib/crm";
-import { expenseInput } from "../lib/entries";
 import AudioCapture from "./AudioCapture";
 import { Review } from "./Capture";
-import EntryReview, { type ReviewStatus } from "./EntryReview";
-import { ExpenseForm, otherEntryCheckpoint } from "./OtherEntries";
-import PaymentReview from "./PaymentReview";
+import { ReceiptButton } from "./Receipt";
 
 function errorText(cause: unknown) {
   return cause instanceof Error ? cause.message : "The request failed. Try again.";
 }
-const personName = (people: SaidPerson[], index: number | null, party?: Party) =>
-  party?.name ?? (index === null ? null : people[index].name);
 
-function Failed({ message, onRetry }: { message: string; onRetry?: () => void }) {
+function Failed({ message, retry }: { message: string; retry?: () => void }) {
   if (!message) return null;
   return (
     <p className="error" role="alert">
       {message}{" "}
-      {onRetry && (
-        <button type="button" className="btn quiet" onClick={onRetry}>
+      {retry && (
+        <button type="button" className="btn quiet" onClick={retry}>
           Try again
         </button>
       )}
@@ -54,558 +64,900 @@ function Failed({ message, onRetry }: { message: string; onRetry?: () => void })
   );
 }
 
-function OfferedAmount({ said, onUse }: { said: SaidAmount; onUse: (pkr: string) => void }) {
-  if (said.amount_paisa !== null) return null;
-  return (
-    <p className="notice">
-      {said.amount_words ? `You said “${said.amount_words}”. ` : "Check the amount. "}
-      {said.offered_paisa === null ? (
-        "Type the amount."
-      ) : (
-        <button type="button" className="btn secondary" onClick={() => onUse(toPkr(said.offered_paisa))}>
-          Use PKR {toPkr(said.offered_paisa)}
-        </button>
-      )}
-    </p>
-  );
+const day = (iso: string) =>
+  new Date(`${iso}T00:00`).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
+
+// Kept before an approval is sent, so a reply lost in transit is not a message recorded twice.
+const checkpoint = "enterlogue.pending-message";
+type Pending = { bundle: SpokenBundle; digest: string; text: string; record: string | undefined };
+
+function readPending(catalog: Catalog): Pending | null {
+  try {
+    const data: Pending | null = JSON.parse(sessionStorage.getItem(checkpoint) || "null");
+    // Record ids are unique to a shop, so another shop's message is never shown here.
+    const ours = [...catalog.products, ...catalog.parties].some((row) => row.id === data?.record);
+    return ours ? data : null;
+  } catch {
+    return null;
+  }
+}
+function clearPending() {
+  try {
+    sessionStorage.removeItem(checkpoint);
+  } catch {
+    // Storage is unavailable, so nothing was saved.
+  }
 }
 
-// Someone new, someone to choose, or a known person whose phone or address was said.
-function PersonCard({
-  token,
-  said,
-  party,
-  onChosen,
+// One thing the message said: a line to read, and its fields when they are needed.
+function Part({
+  label,
+  title,
+  detail,
+  result,
+  skip,
+  editing,
+  onSkip,
+  onEdit,
+  children,
 }: {
-  token: string;
-  said: SaidPerson;
-  party?: Party;
-  onChosen: (id: string) => Promise<void>;
+  label: string;
+  title: string;
+  detail?: ReactNode;
+  result?: PartResult;
+  skip: boolean;
+  editing: boolean;
+  onSkip: () => void;
+  onEdit?: () => void;
+  children?: ReactNode;
 }) {
-  const [name, setName] = useState(said.name);
-  const [phone, setPhone] = useState(said.phone ?? "");
-  const [address, setAddress] = useState(said.address ?? "");
-  const [choosing, setChoosing] = useState(!said.party_id && said.choices.length > 0);
-  const [busy, setBusy] = useState(false);
-  const [saved, setSaved] = useState(false);
-  const [error, setError] = useState("");
-  const role = said.role === "customer" ? "customer" : "supplier";
-  const details = !!phone.trim() || !!address.trim();
-
-  async function choose(id: string) {
-    setBusy(true);
-    setError("");
-    try {
-      await onChosen(id);
-      setChoosing(false);
-      if (!details && !said.phone_note) setSaved(true);
-    } catch (cause) {
-      setError(errorText(cause));
-    } finally {
-      setBusy(false);
-    }
-  }
-  async function save(e: FormEvent) {
-    e.preventDefault();
-    if (busy) return;
-    setBusy(true);
-    setError("");
-    try {
-      let id = party?.id;
-      if (!id) {
-        const made = await api<Party>(
-          token,
-          "/api/parties",
-          sendJson("POST", { name, role, aliases: said.aliases }),
-        );
-        id = made.id;
-        await onChosen(id);
-      }
-      if (details) {
-        // The rest of the profile is kept: the service replaces all of it.
-        const now = await api<PartyDetail>(token, `/api/crm/parties/${id}`);
-        await api(
-          token,
-          `/api/crm/parties/${id}/profile`,
-          sendJson("PUT", {
-            version: now.version,
-            phone: phone.trim() || now.phone,
-            address: address.trim() || now.address,
-            notes: now.notes,
-            payment_days: now.payment_days,
-            credit_limit_paisa: now.credit_limit_paisa,
-          }),
-        );
-      }
-      setSaved(true);
-    } catch (cause) {
-      setError(errorText(cause));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  const heading = party ? party.name : choosing ? `Who is ${said.name}?` : `New ${role}`;
   return (
-    <section className="card stack" aria-label={`Details of ${said.name}`}>
-      <div className="card-head">
+    <li className="said-part" aria-label={`${label}: ${title}`} data-skipped={skip || undefined}>
+      <div className="said-line">
         <div>
-          <p className="eyebrow">{role === "customer" ? "Customer record" : "Supplier record"}</p>
-          <h2 className="section-title">{heading}</h2>
+          <span className="badge">{label}</span>
+          <strong dir="auto">{title}</strong>
+          {!skip && detail && <div className="said-detail">{detail}</div>}
         </div>
-        {saved ? <CircleCheck size={25} aria-hidden /> : <UserPlus size={23} aria-hidden />}
-      </div>
-      {saved ? (
-        <p role="status">{party?.name ?? name} is saved.</p>
-      ) : choosing ? (
-        <div className="offered" role="group" aria-label="Which one?">
-          {said.choices.map((choice) => (
-            <button
-              key={choice.id}
-              type="button"
-              className="btn secondary"
-              disabled={busy}
-              onClick={() => void choose(choice.id)}
-            >
-              {choice.name}
+        <div className="toolbar">
+          {!skip && onEdit && (
+            <button type="button" className="btn quiet" aria-expanded={editing} onClick={onEdit}>
+              {editing ? "Done" : "Edit"}
             </button>
-          ))}
-          <button type="button" className="btn quiet" disabled={busy} onClick={() => setChoosing(false)}>
-            Someone new
+          )}
+          <button type="button" className="btn quiet" onClick={onSkip}>
+            {skip ? "Put back" : "Leave out"}
           </button>
         </div>
-      ) : (
-        <form className="stack" onSubmit={save}>
-          <div className="fields">
-            {!party && (
-              <label className="field">
-                Name
-                <input required dir="auto" value={name} onChange={(e) => setName(e.target.value)} />
-                {said.aliases.length > 0 && <small>Also found as {said.aliases.join(", ")}</small>}
-              </label>
-            )}
-            <label className="field">
-              Phone
-              <input inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
-              {said.phone_note && <small>{said.phone_note}</small>}
-            </label>
-            <label className="field">
-              Address
-              <input dir="auto" value={address} onChange={(e) => setAddress(e.target.value)} />
-            </label>
-          </div>
-          <div>
-            <button type="submit" className="btn primary" disabled={busy || (!!party && !details)}>
-              <Check size={16} aria-hidden />
-              {busy ? "Saving…" : party ? "Save details" : `Add ${role}`}
-            </button>
-          </div>
-        </form>
+      </div>
+      {!skip && result && result.issues.length > 0 && (
+        <ul className="said-issues">
+          {result.issues.map((issue) => (
+            <li key={issue}>{issue}</li>
+          ))}
+        </ul>
       )}
-      <Failed message={error} />
-    </section>
+      {!skip && children}
+    </li>
   );
 }
 
-function Waiting({ title, words, name }: { title: string; words?: string | null; name: string | null }) {
-  return (
-    <section className="card stack" aria-label={title}>
-      <h2 className="section-title">{title}</h2>
-      {words && <p dir="auto">{words}</p>}
-      <p className="notice">
-        {name ? `Save ${name} above first. This card then fills itself in.` : "Preparing…"}
-      </p>
-    </section>
-  );
-}
-
-function TradeCard({
-  token,
-  catalog,
-  transcript,
+function AmountFields({
   said,
-  party,
-  waitingFor,
-  turn,
-  onPrepared,
-  onPosted,
+  amount,
+  tender,
+  onChange,
 }: {
-  token: string;
-  catalog: Catalog;
-  transcript: string;
-  said: SaidTrade;
-  party?: Party;
-  waitingFor: string | null; // the person to save first
-  turn: boolean; // sales are read one after another, because they share one per-minute allowance
-  onPrepared: () => void;
-  onPosted: () => void;
+  said: SaidAmount;
+  amount: string;
+  tender: Tender | null;
+  onChange: (patch: { amount?: string; tender?: Tender | null }) => void;
 }) {
-  const [draft, setDraft] = useState<Draft | null>(null);
-  const [error, setError] = useState("");
-  const [closed, setClosed] = useState(false);
-  const started = useRef(false);
-
-  async function prepare() {
-    if (started.current) return;
-    started.current = true;
-    setError("");
-    try {
-      setDraft(
-        await api<Draft>(
-          token,
-          "/api/drafts",
-          sendJson("POST", { text: said.words, original_transcript: transcript, party_id: party?.id }),
-        ),
-      );
-    } catch (cause) {
-      started.current = false;
-      setError(errorText(cause));
-    }
-    onPrepared();
-  }
-  useEffect(() => {
-    if (turn && !waitingFor && !error) void prepare();
-    // prepare runs once; a failure waits for the owner to ask again.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [turn, waitingFor]);
-
-  if (closed) return null;
-  if (draft)
-    return (
-      <Review
-        token={token}
-        catalog={catalog}
-        onPosted={onPosted}
-        initial={draft}
-        transcript={transcript}
-        onNew={() => setClosed(true)}
-        closeLabel="Close this card"
-        recovered={false}
-      />
-    );
-  if (error)
-    return (
-      <section className="card stack" aria-label="Sale or purchase">
-        <h2 className="section-title">Sale or purchase</h2>
-        <p dir="auto">{said.words}</p>
-        <Failed message={error} onRetry={() => void prepare()} />
-      </section>
-    );
-  return <Waiting title="Sale or purchase" words={said.words} name={waitingFor} />;
-}
-
-function PaymentCard({
-  token,
-  said,
-  party,
-  waitingFor,
-  onPosted,
-}: {
-  token: string;
-  said: SaidPayment;
-  party?: Party;
-  waitingFor: string | null;
-  onPosted: () => Promise<void>;
-}) {
-  const [statement, setStatement] = useState<Statement | null>(null);
-  const [error, setError] = useState("");
-  const [attempt, setAttempt] = useState(0);
-  const id = party?.id;
-  useEffect(() => {
-    if (!id) return;
-    let current = true;
-    setError("");
-    api<Statement>(token, `/api/parties/${id}/statement`)
-      .then((next) => current && setStatement(next))
-      .catch((cause) => current && setError(errorText(cause)));
-    return () => {
-      current = false;
-    };
-  }, [token, id, attempt]);
-  if (error)
-    return (
-      <section className="card stack" aria-label="Payment">
-        <Failed message={error} onRetry={() => setAttempt(attempt + 1)} />
-      </section>
-    );
-  if (!statement)
-    return said.person === null ? (
-      <section className="card stack" aria-label="Payment">
-        <h2 className="section-title">Payment</h2>
-        <p className="notice">You did not say who paid. Enter it from Statements.</p>
-      </section>
-    ) : (
-      <Waiting title="Payment" words={said.amount_words} name={waitingFor} />
-    );
-  return (
-    <PaymentReview
-      token={token}
-      statement={statement}
-      onPosted={onPosted}
-      onLocked={() => {}}
-      proposed={said}
-    />
-  );
-}
-
-function ExpenseCard({ token, said, onPosted }: { token: string; said: SaidExpense; onPosted: () => void }) {
-  const [form, setForm] = useState(() => expenseFields(said));
-  const [preview, setPreview] = useState<EntryPreview | null>(null);
-  const [previewed, setPreviewed] = useState("");
-  const [status, setStatus] = useState<ReviewStatus>("open");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const [closed, setClosed] = useState(false);
-  const started = useRef(false);
-
-  async function check() {
-    setBusy(true);
-    setError("");
-    try {
-      const entry = expenseInput(form);
-      setPreview(
-        await api<EntryPreview>(
-          token,
-          preview ? `/api/entries/${preview.id}` : "/api/entries",
-          preview ? sendJson("PUT", { version: preview.version, entry }) : sendJson("POST", entry),
-        ),
-      );
-      setPreviewed(JSON.stringify(form));
-    } catch (cause) {
-      setError(errorText(cause));
-    } finally {
-      setBusy(false);
-    }
-  }
-  useEffect(() => {
-    if (started.current || said.amount_paisa === null || !said.tender) return;
-    started.current = true;
-    void check();
-    // Checked by itself once, when the words gave everything.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  if (closed) return null;
   return (
     <>
-      {status !== "posted" && (
-        <section className="card stack" aria-label="Expense">
-          <div>
-            <p className="eyebrow">Expense</p>
-            <h2 className="section-title">Shop expense</h2>
-          </div>
-          <OfferedAmount
-            said={said}
-            onUse={(amount) =>
-              setForm({ ...form, amount, payments: said.tender ? { ...form.payments, [said.tender]: amount } : form.payments })
-            }
-          />
-          {!said.tender && <p className="notice">You did not say how it was paid. Fill in cash, bank or wallet.</p>}
-          <form
-            className="stack"
-            onSubmit={(e) => {
-              e.preventDefault();
-              void check();
-            }}
-          >
-            <fieldset
-              className="stack"
-              disabled={busy || status !== "open"}
-              style={{ border: 0, padding: 0, margin: 0 }}
-            >
-              <ExpenseForm form={form} onChange={setForm} />
-            </fieldset>
-            <div>
-              <button type="submit" className="btn secondary" disabled={busy || status !== "open"}>
-                {busy ? "Checking…" : preview ? "Refresh preview" : "Preview expense"}
+      <div className="field">
+        <label className="field">
+          Amount (PKR)
+          <input inputMode="decimal" value={amount} onChange={(e) => onChange({ amount: e.target.value })} />
+        </label>
+        {said.amount_paisa === null && (
+          <small>
+            {said.amount_words && `You said “${said.amount_words}”. `}
+            {said.offered_paisa !== null && (
+              <button
+                type="button"
+                className="btn secondary"
+                onClick={() => onChange({ amount: toPkr(said.offered_paisa) })}
+              >
+                Use PKR {toPkr(said.offered_paisa)}
               </button>
-            </div>
-          </form>
-          <Failed message={error} />
-        </section>
-      )}
-      {preview && (
-        <EntryReview
-          key={`${preview.id}:${preview.version}`}
-          token={token}
-          preview={preview}
-          saved={{ preview, entry: { kind: "expense", form } }}
-          checkpoint={otherEntryCheckpoint}
-          recovered={false}
-          changed={previewed !== JSON.stringify(form)}
-          onPosted={onPosted}
-          onStatus={setStatus}
-          onNew={() => setClosed(true)}
-          closeLabel="Close this card"
-        />
-      )}
+            )}
+          </small>
+        )}
+      </div>
+      <div className="field" role="group" aria-label="Paid by">
+        Paid by
+        <div className="offered">
+          {tenders.map((id) => (
+            <button
+              key={id}
+              type="button"
+              className={`btn ${tender === id ? "primary" : "secondary"}`}
+              aria-pressed={tender === id}
+              onClick={() => onChange({ tender: id })}
+            >
+              {tenderLabel(id)}
+            </button>
+          ))}
+        </div>
+      </div>
     </>
   );
 }
 
-function FollowupCard({
+function WhoField({
+  message,
+  catalog,
+  person,
+  onChoose,
+}: {
+  message: Message;
+  catalog: Catalog;
+  person: number | null;
+  onChoose: (person: number | Party | null) => void;
+}) {
+  const mentioned = message.people.map((said) => said.party_id);
+  return (
+    <label className="field">
+      Who
+      <select
+        value={person ?? ""}
+        onChange={(e) => {
+          const { value } = e.target;
+          onChoose(value === "" ? null : (catalog.parties.find((party) => party.id === value) ?? Number(value)));
+        }}
+      >
+        <option value="">Choose who</option>
+        {message.people.map((said, i) => (
+          <option key={i} value={i}>
+            {said.name}
+          </option>
+        ))}
+        {catalog.parties
+          .filter((party) => !mentioned.includes(party.id))
+          .map((party) => (
+            <option key={party.id} value={party.id}>
+              {party.name} ({party.role})
+            </option>
+          ))}
+      </select>
+    </label>
+  );
+}
+
+function PersonPart({
+  row,
+  result,
+  onChange,
+}: {
+  row: PersonRow;
+  result?: PersonResult;
+  onChange: (patch: Partial<PersonRow>) => void;
+}) {
+  const [editing, setEditing] = useState(!!row.phone_note);
+  const phone = result?.phone ?? row.phone;
+  const address = result?.address ?? row.address;
+  const label = row.undecided ? "Who is this?" : row.party_id ? "Contact details" : `New ${row.role}`;
+  return (
+    <Part
+      label={label}
+      title={result?.name ?? row.name}
+      detail={
+        <>
+          {phone && (
+            <span>
+              {phone}
+              {result?.phone_before && result.phone_before !== phone && ` (was ${result.phone_before})`}
+            </span>
+          )}
+          {address && (
+            <span dir="auto">
+              {address}
+              {result?.address_before && result.address_before !== address && ` (was ${result.address_before})`}
+            </span>
+          )}
+        </>
+      }
+      result={result}
+      skip={row.skip}
+      editing={editing}
+      onSkip={() => onChange({ skip: !row.skip })}
+      onEdit={() => setEditing(!editing)}
+    >
+      {row.choices.length > 0 && (row.undecided || editing) && (
+        <div className="offered" role="group" aria-label={`Who is ${row.name}?`}>
+          {row.choices.map((choice) => (
+            <button
+              key={choice.id}
+              type="button"
+              className={`btn ${row.party_id === choice.id ? "primary" : "secondary"}`}
+              aria-pressed={row.party_id === choice.id}
+              onClick={() => onChange({ party_id: choice.id, undecided: false })}
+            >
+              {choice.name}
+            </button>
+          ))}
+          <button
+            type="button"
+            className={`btn ${row.party_id || row.undecided ? "secondary" : "primary"}`}
+            aria-pressed={!row.party_id && !row.undecided}
+            onClick={() => onChange({ party_id: null, undecided: false })}
+          >
+            Someone new
+          </button>
+        </div>
+      )}
+      {editing && (
+        <div className="fields">
+          {!row.party_id && (
+            <>
+              <label className="field">
+                Name
+                <input dir="auto" maxLength={160} value={row.name} onChange={(e) => onChange({ name: e.target.value })} />
+                {row.aliases.length > 0 && <small>Also found as {row.aliases.join(", ")}</small>}
+              </label>
+              <label className="field">
+                Customer or supplier
+                <select value={row.role} onChange={(e) => onChange({ role: e.target.value as Party["role"] })}>
+                  <option value="customer">Customer</option>
+                  <option value="supplier">Supplier</option>
+                </select>
+              </label>
+            </>
+          )}
+          <label className="field">
+            Phone
+            <input
+              inputMode="tel"
+              maxLength={40}
+              value={row.phone ?? ""}
+              onChange={(e) => onChange({ phone: e.target.value })}
+            />
+            {row.phone_note && <small>{row.phone_note}</small>}
+          </label>
+          <label className="field">
+            Address
+            <input
+              dir="auto"
+              maxLength={300}
+              value={row.address ?? ""}
+              onChange={(e) => onChange({ address: e.target.value })}
+            />
+          </label>
+        </div>
+      )}
+    </Part>
+  );
+}
+
+function TradePart({
   token,
-  said,
-  party,
-  waitingFor,
+  catalog,
+  text,
+  row,
+  result,
+  error,
+  editing,
+  onEdit,
+  onRetry,
+  onChange,
 }: {
   token: string;
-  said: SaidFollowup;
-  party?: Party;
-  waitingFor: string | null;
+  catalog: Catalog;
+  text: string;
+  row: TradeRow;
+  result?: TradeResult;
+  error?: string;
+  editing: boolean;
+  onEdit: () => void;
+  onRetry: () => void;
+  onChange: (patch: Partial<TradeRow>) => void;
 }) {
-  const [kind, setKind] = useState<FollowupKind>(said.kind);
-  const [note, setNote] = useState(said.note ?? "");
-  const [due, setDue] = useState(said.due_date ?? "");
-  const [busy, setBusy] = useState(false);
-  const [saved, setSaved] = useState(false);
-  const [error, setError] = useState("");
-
-  async function save(e: FormEvent) {
-    e.preventDefault();
-    if (busy || !party) return;
-    setBusy(true);
-    setError("");
-    try {
-      await api(
-        token,
-        "/api/crm/followups",
-        sendJson("POST", { party_id: party.id, kind, note: note.trim() || null, due_date: due || null }),
-      );
-      setSaved(true);
-    } catch (cause) {
-      setError(errorText(cause));
-    } finally {
-      setBusy(false);
-    }
-  }
+  const sale = result?.kind !== "purchase";
+  const label = result?.kind ? (sale ? "Sale" : "Purchase") : "Sale or purchase";
+  const paid = result?.payments ?? (result?.paid_paisa ? [{ tender: "cash" as const, amount_paisa: result.paid_paisa }] : []);
+  // A tick stays on the page after it is made, so that it can be taken back.
+  const doubts = Array.from(new Set([...row.accepted, ...(result?.checks ?? [])]));
   return (
-    <section className="card stack" aria-label="Follow-up">
-      <div className="card-head">
-        <div>
-          <p className="eyebrow">Follow-up</p>
-          <h2 className="section-title">{party?.name ?? waitingFor ?? "Follow-up"}</h2>
+    <Part
+      label={label}
+      title={result?.kind ? `${sale ? "Sold to" : "Bought from"} ${result.party ?? (sale ? "a cash customer" : "a cash supplier")}` : row.words}
+      detail={
+        result?.lines && (
+          <>
+            {result.lines.map((line, i) => (
+              <span key={i}>
+                {line.quantity ?? "?"} {line.unit ?? ""} {line.name ?? "unknown item"} at {money(line.unit_price_paisa)}
+                {line.from_catalogue && " (catalogue price, you did not say one)"}
+              </span>
+            ))}
+            {!!result.discount_paisa && <span>Discount {money(result.discount_paisa)}</span>}
+            <span>
+              Total {money(result.total_paisa ?? null)}
+              {paid.map((leg) => `, ${money(leg.amount_paisa)} by ${tenderLabel(leg.tender).toLowerCase()}`)}
+              {!!result.due_paisa && `, ${money(result.due_paisa)} on credit`}
+            </span>
+          </>
+        )
+      }
+      result={result}
+      skip={row.skip}
+      editing={editing}
+      onSkip={() => onChange({ skip: !row.skip })}
+      onEdit={row.draft ? onEdit : undefined}
+    >
+      {!row.draft && !error && <p className="notice">Reading this one…</p>}
+      <Failed message={error ?? ""} retry={onRetry} />
+      {doubts.length > 0 && (
+        <div className="capture-issues notice">
+          <strong>Check these against your words</strong>
+          {doubts.map((issue) => (
+            <label key={issue}>
+              <input
+                type="checkbox"
+                checked={row.accepted.includes(issue)}
+                onChange={(e) =>
+                  onChange({
+                    accepted: e.target.checked
+                      ? [...row.accepted, issue]
+                      : row.accepted.filter((other) => other !== issue),
+                  })
+                }
+              />{" "}
+              {issue}
+            </label>
+          ))}
         </div>
-        {saved ? <CircleCheck size={25} aria-hidden /> : <CalendarClock size={23} aria-hidden />}
-      </div>
-      {saved ? (
-        <p role="status">Saved{due && ` for ${due}`}. It is in Customers.</p>
-      ) : (
-        <form className="stack" onSubmit={save}>
-          <div className="fields">
-            <label className="field">
-              Follow-up type
-              <select value={kind} onChange={(e) => setKind(e.target.value as FollowupKind)}>
-                {(["call", "visit", "promise", "note"] as const).map((id) => (
-                  <option key={id} value={id}>
-                    {followupKinds[id]}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="field">
-              Due date
-              <input type="date" value={due} onChange={(e) => setDue(e.target.value)} />
-              {said.due_words && <small dir="auto">You said “{said.due_words}”.</small>}
-            </label>
-          </div>
+      )}
+      {result?.warnings?.map((warning) => (
+        <p className="notice" key={warning}>
+          {warning}
+        </p>
+      ))}
+      {editing && row.draft && (
+        <Review
+          token={token}
+          catalog={catalog}
+          onPosted={() => {}}
+          initial={row.draft}
+          transcript={text}
+          onNew={onEdit}
+          recovered={false}
+          part={{ onSaved: (draft) => onChange({ draft, edited: true, accepted: [] }) }}
+        />
+      )}
+    </Part>
+  );
+}
+
+function PaymentPart({
+  message,
+  catalog,
+  row,
+  result,
+  name,
+  onChange,
+  onWho,
+}: {
+  message: Message;
+  catalog: Catalog;
+  row: PaymentRow;
+  result?: PaymentResult;
+  name: string;
+  onChange: (patch: Partial<PaymentRow>) => void;
+  onWho: (person: number | Party | null) => void;
+}) {
+  const [editing, setEditing] = useState(!row.amount || !row.tender || row.person === null);
+  return (
+    <Part
+      label="Payment"
+      title={result?.kind === "supplier_payment" ? `Paid to ${name}` : `Received from ${name}`}
+      detail={
+        row.amount && (
+          <span>
+            PKR {row.amount}
+            {row.tender && ` by ${tenderLabel(row.tender).toLowerCase()}`}
+          </span>
+        )
+      }
+      result={result}
+      skip={row.skip}
+      editing={editing}
+      onSkip={() => onChange({ skip: !row.skip })}
+      onEdit={() => setEditing(!editing)}
+    >
+      {editing && (
+        <div className="fields">
+          <WhoField message={message} catalog={catalog} person={row.person} onChoose={onWho} />
+          <AmountFields said={row.said} amount={row.amount} tender={row.tender} onChange={onChange} />
+        </div>
+      )}
+    </Part>
+  );
+}
+
+function ExpensePart({
+  row,
+  result,
+  onChange,
+}: {
+  row: ExpenseRow;
+  result?: PartResult;
+  onChange: (patch: Partial<ExpenseRow>) => void;
+}) {
+  const [editing, setEditing] = useState(!row.amount || !row.tender);
+  return (
+    <Part
+      label="Expense"
+      title={categoryLabel(row.category)}
+      detail={
+        <>
+          {row.amount && (
+            <span>
+              PKR {row.amount}
+              {row.tender && ` by ${tenderLabel(row.tender).toLowerCase()}`}
+            </span>
+          )}
+          {row.note && <span dir="auto">{row.note}</span>}
+        </>
+      }
+      result={result}
+      skip={row.skip}
+      editing={editing}
+      onSkip={() => onChange({ skip: !row.skip })}
+      onEdit={() => setEditing(!editing)}
+    >
+      {editing && (
+        <div className="fields">
+          <label className="field">
+            Category
+            <select value={row.category} onChange={(e) => onChange({ category: e.target.value as ExpenseCategory })}>
+              {expenseCategories.map((category) => (
+                <option key={category} value={category}>
+                  {categoryLabel(category)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <AmountFields said={row.said} amount={row.amount} tender={row.tender} onChange={onChange} />
+          <label className="field">
+            Note
+            <input dir="auto" maxLength={160} value={row.note} onChange={(e) => onChange({ note: e.target.value })} />
+          </label>
+        </div>
+      )}
+    </Part>
+  );
+}
+
+function FollowupPart({
+  message,
+  catalog,
+  row,
+  result,
+  name,
+  onChange,
+  onWho,
+}: {
+  message: Message;
+  catalog: Catalog;
+  row: FollowupRow;
+  result?: PartResult;
+  name: string;
+  onChange: (patch: Partial<FollowupRow>) => void;
+  onWho: (person: number | Party | null) => void;
+}) {
+  const [editing, setEditing] = useState(row.person === null);
+  return (
+    <Part
+      label="Follow-up"
+      title={`${followupKinds[row.kind]}: ${name}`}
+      detail={
+        <>
+          {row.due_date && <span>{day(row.due_date)}</span>}
+          {row.note && <span dir="auto">{row.note}</span>}
+        </>
+      }
+      result={result}
+      skip={row.skip}
+      editing={editing}
+      onSkip={() => onChange({ skip: !row.skip })}
+      onEdit={() => setEditing(!editing)}
+    >
+      {editing && (
+        <div className="fields">
+          <WhoField message={message} catalog={catalog} person={row.person} onChoose={onWho} />
+          <label className="field">
+            Follow-up type
+            <select value={row.kind} onChange={(e) => onChange({ kind: e.target.value as FollowupKind })}>
+              {(["call", "visit", "promise", "note"] as const).map((id) => (
+                <option key={id} value={id}>
+                  {followupKinds[id]}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="field">
+            Due date
+            <input type="date" value={row.due_date ?? ""} onChange={(e) => onChange({ due_date: e.target.value })} />
+            {row.due_words && <small dir="auto">You said “{row.due_words}”.</small>}
+          </label>
           <label className="field">
             Follow-up note
-            <input dir="auto" maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
+            <input
+              dir="auto"
+              maxLength={500}
+              value={row.note ?? ""}
+              onChange={(e) => onChange({ note: e.target.value })}
+            />
           </label>
-          {!party && (
-            <p className="notice">
-              {waitingFor ? `Save ${waitingFor} above first.` : "You did not say who this is about. Add it from Customers."}
-            </p>
-          )}
-          <div>
-            <button type="submit" className="btn primary" disabled={busy || !party}>
-              <Check size={16} aria-hidden />
-              {busy ? "Saving…" : "Save follow-up"}
-            </button>
-          </div>
-        </form>
+        </div>
       )}
-      <Failed message={error} />
+    </Part>
+  );
+}
+
+const accountNames = { receivable: "Customers owe you", payable: "You owe suppliers" };
+
+function ChangeTable({ changes, title }: { changes: Changes; title: string }) {
+  const rows = [
+    ...changes.stock.map((row) => ({
+      name: row.name,
+      kind: "Stock",
+      before: `${row.before} ${row.unit}`,
+      after: `${row.after} ${row.unit}`,
+    })),
+    ...changes.accounts.map((row) => ({
+      name:
+        row.account === "receivable" || row.account === "payable" ? accountNames[row.account] : tenderLabel(row.account),
+      kind: "Books",
+      before: money(row.before),
+      after: money(row.after),
+    })),
+    ...changes.parties.map((row) => ({
+      name: row.role === "customer" ? `${row.name} owes you` : `You owe ${row.name}`,
+      kind: row.role === "customer" ? "Customer" : "Supplier",
+      before: money(row.before),
+      after: money(row.after),
+    })),
+  ];
+  if (!rows.length) return null;
+  return (
+    <section>
+      <h3>{title}</h3>
+      <div className="table-wrap">
+        <table aria-label={title}>
+          <thead>
+            <tr>
+              <th scope="col">Record</th>
+              <th scope="col">Kind</th>
+              <th scope="col">Before</th>
+              <th scope="col">After</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row, i) => (
+              <tr key={i}>
+                <th scope="row">{row.name}</th>
+                <td>{row.kind}</td>
+                <td>{row.before}</td>
+                <td>
+                  <strong>{row.after}</strong>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </section>
   );
 }
 
-function Parts({
+function Recorded({ token, receipt, changes }: { token: string; receipt: MessageReceipt; changes?: Changes }) {
+  return (
+    <section className="card stack" aria-label="Recorded">
+      <div className="card-head">
+        <div>
+          <p className="eyebrow">Books and customers updated</p>
+          <h2 className="section-title">Everything is recorded</h2>
+        </div>
+        <CircleCheck size={25} aria-hidden />
+      </div>
+      {receipt.repeated && <p role="status">This message was already recorded. Nothing was recorded twice.</p>}
+      {changes && !receipt.repeated && <ChangeTable changes={changes} title="What changed" />}
+      <ul className="followups">
+        {receipt.entries.map((entry) => (
+          <li key={entry.event_id}>
+            <span>
+              <strong>{eventLabel(entry.kind)}</strong>
+              {entry.party && ` · ${entry.party}`} · {money(entry.total_paisa)}
+            </span>
+            <ReceiptButton token={token} eventId={entry.event_id} />
+          </li>
+        ))}
+        {receipt.people.map((person) => (
+          <li key={person.id}>
+            <span>
+              <strong>New {person.role}</strong> · <span dir="auto">{person.name}</span>
+            </span>
+          </li>
+        ))}
+        {receipt.followups.map((followup) => (
+          <li key={followup.id}>
+            <span>
+              <strong>{followupKinds[followup.kind]}</strong> · {followup.name}
+              {followup.due_date && ` · ${day(followup.due_date)}`}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function Summary({
   token,
   catalog,
   parts,
-  onChanged,
+  onRecorded,
 }: {
   token: string;
   catalog: Catalog;
-  parts: SaidParts;
-  onChanged: () => Promise<void>;
+  parts: SaidParts & { key: string };
+  onRecorded: (receipt: MessageReceipt, changes: Changes) => void;
 }) {
-  const [chosen, setChosen] = useState<(string | null)[]>(() => parts.people.map((person) => person.party_id));
-  const [prepared, setPrepared] = useState(0);
-  const quietly = () => void onChanged().catch(() => {}); // the page shows a failed refresh itself
-  const partyOf = (index: number | null) =>
-    index === null ? undefined : catalog.parties.find((party) => party.id === chosen[index]);
-  const waitingFor = (index: number | null) => (partyOf(index) ? null : personName(parts.people, index));
+  const [message, setMessage] = useState(() => messageOf(parts, parts.key));
+  const [readErrors, setReadErrors] = useState<Record<number, string>>({});
+  const [editing, setEditing] = useState<number | null>(null); // the sale or purchase whose card is open
+  const [shown, setShown] = useState<{ of: string; view: MessagePreview } | null>(null);
+  const [round, setRound] = useState(0);
+  const [previewError, setPreviewError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [unresolved, setUnresolved] = useState(false);
+  const [error, setError] = useState("");
+  const lock = useRef(false);
+  const started = useRef(false);
 
+  function change<K extends "people" | "trades" | "payments" | "expenses" | "followups">(
+    kind: K,
+    index: number,
+    patch: Partial<Message[K][number]>,
+  ) {
+    setError("");
+    setMessage((now) => ({
+      ...now,
+      [kind]: now[kind].map((row, i) => (i === index ? { ...row, ...patch } : row)),
+    }));
+  }
+  // A person chosen from the shop's records joins the people of the message.
+  function choose(kind: "payments" | "followups", index: number, who: number | Party | null) {
+    if (who === null || typeof who === "number") return change(kind, index, { person: who });
+    setMessage((now) => ({
+      ...now,
+      people: [
+        ...now.people,
+        {
+          name: who.name,
+          role: who.role,
+          party_id: who.id,
+          choices: [],
+          aliases: [],
+          phone: null,
+          phone_note: null,
+          address: null,
+          skip: false,
+          undecided: false,
+        },
+      ],
+      [kind]: now[kind].map((row, i) => (i === index ? { ...row, person: now.people.length } : row)),
+    }));
+  }
+
+  async function readTrade(index: number) {
+    const said = parts.trades[index];
+    setReadErrors((now) => ({ ...now, [index]: "" }));
+    try {
+      const draft = await api<Draft>(
+        token,
+        "/api/drafts",
+        sendJson("POST", {
+          text: said.words,
+          original_transcript: parts.text,
+          party_id: said.person === null ? null : parts.people[said.person].party_id,
+        }),
+      );
+      change("trades", index, { draft });
+    } catch (cause) {
+      setReadErrors((now) => ({ ...now, [index]: errorText(cause) }));
+    }
+  }
+  useEffect(() => {
+    if (started.current) return;
+    started.current = true;
+    void (async () => {
+      // One after another: they share one per-minute allowance.
+      for (let i = 0; i < parts.trades.length; i++) await readTrade(i);
+    })();
+    // Runs once for each message; a failure waits for the owner to ask again.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const bundle = bundleOf(message);
+  const wanted = bundle && JSON.stringify(bundle);
+  useEffect(() => {
+    if (!wanted) return;
+    let current = true;
+    const timer = setTimeout(() => {
+      api<MessagePreview>(token, "/api/assist/preview", sendJson("POST", JSON.parse(wanted)))
+        .then((view) => {
+          if (!current) return;
+          setShown({ of: wanted, view });
+          setPreviewError("");
+        })
+        .catch((cause) => current && setPreviewError(errorText(cause)));
+    }, 300);
+    return () => {
+      current = false;
+      clearTimeout(timer);
+    };
+  }, [token, wanted, round]);
+
+  const view = shown?.view;
+  const upToDate = !!shown && shown.of === wanted;
+  const results = view?.parts;
+  // Results come back in the order sent, and an entry that was never read is not sent.
+  const tradeResult = (index: number) =>
+    message.trades[index].draft
+      ? results?.trades[message.trades.slice(0, index).filter((trade) => trade.draft).length]
+      : undefined;
+  const nameOf = (index: number | null) =>
+    index === null ? "someone" : (results?.people[index]?.name ?? message.people[index].name);
+
+  async function approve() {
+    if (lock.current || !bundle || !view || !upToDate || !view.ready) return;
+    lock.current = true;
+    setBusy(true);
+    setError("");
+    let kept = true;
+    const pending: Pending = {
+      bundle,
+      digest: view.digest,
+      text: parts.text,
+      record: (catalog.products[0] ?? catalog.parties[0])?.id,
+    };
+    try {
+      sessionStorage.setItem(checkpoint, JSON.stringify(pending));
+    } catch {
+      kept = false;
+    }
+    try {
+      const receipt = await api<MessageReceipt>(
+        token,
+        "/api/assist/approve",
+        sendJson("POST", { bundle, digest: view.digest }),
+      );
+      clearPending();
+      onRecorded(receipt, view.changes);
+    } catch (cause) {
+      if (cause instanceof ApiError && [404, 409, 422].includes(cause.status)) {
+        // The service refused it, so nothing was recorded.
+        clearPending();
+        setUnresolved(false);
+        setShown(null);
+        setRound(round + 1);
+        setError(errorText(cause));
+      } else {
+        setUnresolved(true);
+        setError(
+          "The approval may or may not have reached your books. Check it; it cannot be recorded twice. " +
+            (kept ? "" : "Keep this tab open. Browser storage is unavailable for reload recovery. ") +
+            errorText(cause),
+        );
+      }
+    } finally {
+      lock.current = false;
+      setBusy(false);
+    }
+  }
+
+  const reading = message.trades.some((trade, i) => !trade.draft && !trade.skip && !readErrors[i]);
+  const status = reading
+    ? "Reading your sales and purchases…"
+    : !wanted
+      ? "One part could not be read. Try it again or leave it out."
+      : !upToDate
+        ? "Working out what will change…"
+        : editing !== null
+          ? "Close the entry you are editing to approve."
+          : view?.ready
+            ? "Nothing is recorded until you approve. Then all of it is recorded together."
+            : "Some parts need you before this can be recorded.";
   return (
-    <>
-      {parts.people.map(
-        (person, i) =>
-          needsCard(person) && (
-            <PersonCard
-              key={"person" + i}
+    <section className="card stack" aria-label="Everything you said">
+      <div className="card-head">
+        <div>
+          <p className="eyebrow">One approval</p>
+          <h2 className="section-title">Everything you said</h2>
+        </div>
+      </div>
+      <fieldset className="said-parts" disabled={busy || unresolved}>
+        <ul>
+          {message.people.map(
+            (row, i) =>
+              needsCard(parts.people[i] ?? row) && (
+                <PersonPart
+                  key={"person" + i}
+                  row={row}
+                  result={results?.people[i]}
+                  onChange={(patch) => change("people", i, patch)}
+                />
+              ),
+          )}
+          {message.trades.map((row, i) => (
+            <TradePart
+              key={"trade" + i}
               token={token}
-              said={person}
-              party={partyOf(i)}
-              onChosen={async (id) => {
-                setChosen((current) => current.map((was, n) => (n === i ? id : was)));
-                await onChanged();
+              catalog={catalog}
+              text={parts.text}
+              row={row}
+              result={tradeResult(i)}
+              error={readErrors[i]}
+              editing={editing === i}
+              onEdit={() => setEditing(editing === i ? null : i)}
+              onRetry={() => void readTrade(i)}
+              onChange={(patch) => {
+                if (patch.skip) setEditing(null);
+                change("trades", i, patch);
               }}
             />
-          ),
-      )}
-      {parts.trades.map((trade, i) => (
-        <TradeCard
-          key={"trade" + i}
-          token={token}
-          catalog={catalog}
-          transcript={parts.text}
-          said={trade}
-          party={partyOf(trade.person)}
-          waitingFor={waitingFor(trade.person)}
-          turn={i <= prepared || parts.trades.slice(0, i).every((other) => !!waitingFor(other.person))}
-          onPrepared={() => setPrepared((count) => Math.max(count, i + 1))}
-          onPosted={quietly}
-        />
-      ))}
-      {parts.payments.map((payment, i) => (
-        <PaymentCard
-          key={"payment" + i}
-          token={token}
-          said={payment}
-          party={partyOf(payment.person)}
-          waitingFor={waitingFor(payment.person)}
-          onPosted={onChanged}
-        />
-      ))}
-      {parts.expenses.map((expense, i) => (
-        <ExpenseCard key={"expense" + i} token={token} said={expense} onPosted={quietly} />
-      ))}
-      {parts.followups.map((followup, i) => (
-        <FollowupCard
-          key={"followup" + i}
-          token={token}
-          said={followup}
-          party={partyOf(followup.person)}
-          waitingFor={waitingFor(followup.person)}
-        />
-      ))}
+          ))}
+          {message.payments.map((row, i) => (
+            <PaymentPart
+              key={"payment" + i}
+              message={message}
+              catalog={catalog}
+              row={row}
+              result={results?.payments[i]}
+              name={nameOf(row.person)}
+              onChange={(patch) => change("payments", i, patch)}
+              onWho={(who) => choose("payments", i, who)}
+            />
+          ))}
+          {message.expenses.map((row, i) => (
+            <ExpensePart
+              key={"expense" + i}
+              row={row}
+              result={results?.expenses[i]}
+              onChange={(patch) => change("expenses", i, patch)}
+            />
+          ))}
+          {message.followups.map((row, i) => (
+            <FollowupPart
+              key={"followup" + i}
+              message={message}
+              catalog={catalog}
+              row={row}
+              result={results?.followups[i]}
+              name={nameOf(row.person)}
+              onChange={(patch) => change("followups", i, patch)}
+              onWho={(who) => choose("followups", i, who)}
+            />
+          ))}
+        </ul>
+      </fieldset>
       {parts.unclear.length > 0 && (
-        <section className="card stack" aria-label="Not recorded">
-          <h2 className="section-title">Not recorded</h2>
-          <p>These were not turned into a card. Enter them yourself if they matter.</p>
+        <div className="notice" role="group" aria-label="Not included">
+          <strong>Not included. Enter these yourself if they matter:</strong>
           <ul>
             {parts.unclear.map((note, i) => (
               <li key={i} dir="auto">
@@ -613,9 +965,73 @@ function Parts({
               </li>
             ))}
           </ul>
-        </section>
+        </div>
       )}
-    </>
+      {view && upToDate && <ChangeTable changes={view.changes} title="What will change" />}
+      <Failed message={previewError} retry={() => setRound(round + 1)} />
+      <Failed message={error} />
+      <p role="status">{status}</p>
+      <div>
+        <button
+          type="button"
+          className="btn primary"
+          disabled={busy || editing !== null || !upToDate || !view?.ready}
+          onClick={() => void approve()}
+        >
+          <Check size={16} aria-hidden />
+          {busy ? "Recording…" : unresolved ? "Check this approval" : "Approve all"}
+        </button>
+      </div>
+    </section>
+  );
+}
+
+// An approval was sent before the page was reloaded and its reply never came.
+function Unfinished({
+  token,
+  pending,
+  onRecorded,
+  onRefused,
+}: {
+  token: string;
+  pending: Pending;
+  onRecorded: (receipt: MessageReceipt) => void;
+  onRefused: (message: string) => void;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  async function check() {
+    if (busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      const { bundle, digest } = pending;
+      const receipt = await api<MessageReceipt>(token, "/api/assist/approve", sendJson("POST", { bundle, digest }));
+      clearPending();
+      onRecorded(receipt);
+    } catch (cause) {
+      if (cause instanceof ApiError && [404, 409, 422].includes(cause.status)) {
+        clearPending();
+        onRefused("That message was not recorded. Read it again and approve the new summary.");
+      } else setError(errorText(cause));
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <section className="card stack" aria-label="Unfinished approval">
+      <h2 className="section-title">Check your last message</h2>
+      <p>You approved this before the page was reloaded, and its reply never came. It cannot be recorded twice.</p>
+      <p dir="auto" className="source-text">
+        {pending.text}
+      </p>
+      <Failed message={error} />
+      <div>
+        <button type="button" className="btn primary" disabled={busy} onClick={() => void check()}>
+          <RotateCcw size={16} aria-hidden /> {busy ? "Checking…" : "Check this approval"}
+        </button>
+      </div>
+    </section>
   );
 }
 
@@ -631,7 +1047,9 @@ export default function Speak({
   onChanged: () => Promise<void>;
 }) {
   const [words, setWords] = useState("");
-  const [parts, setParts] = useState<(SaidParts & { key: number }) | null>(null);
+  const [parts, setParts] = useState<(SaidParts & { key: string }) | null>(null);
+  const [done, setDone] = useState<{ receipt: MessageReceipt; changes?: Changes } | null>(null);
+  const [pending, setPending] = useState(() => readPending(catalog));
   const [audioBusy, setAudioBusy] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -644,7 +1062,7 @@ export default function Speak({
     setError("");
     try {
       const next = await api<SaidParts>(token, "/api/assist", sendJson("POST", { text: text.trim() }));
-      setParts((was) => ({ ...next, key: (was?.key ?? 0) + 1 }));
+      setParts({ ...next, key: crypto.randomUUID() });
     } catch (cause) {
       setError(errorText(cause));
     } finally {
@@ -652,49 +1070,71 @@ export default function Speak({
       setBusy(false);
     }
   }
+  function recorded(receipt: MessageReceipt, changes?: Changes) {
+    setDone({ receipt, changes });
+    setPending(null);
+    void onChanged().catch(() => {}); // the page shows a failed refresh itself
+  }
+  function again() {
+    setParts(null);
+    setDone(null);
+    setWords("");
+  }
 
-  const count = parts ? partCount(parts) : 0;
+  if (pending)
+    return (
+      <Unfinished
+        token={token}
+        pending={pending}
+        onRecorded={recorded}
+        onRefused={(message) => {
+          setWords(pending.text);
+          setPending(null);
+          setError(message);
+        }}
+      />
+    );
+  const empty =
+    parts &&
+    !parts.people.some(needsCard) &&
+    !parts.trades.length &&
+    !parts.payments.length &&
+    !parts.expenses.length &&
+    !parts.followups.length &&
+    !parts.unclear.length;
   return (
     <div className="stack">
+      {done && <Recorded token={token} receipt={done.receipt} changes={done.changes} />}
       <section className="card stack">
         <div className="card-head">
           <div>
-            <p className="eyebrow">Books and customers together</p>
+            <p className="eyebrow">Books, stock and customers together</p>
             <h2 className="section-title">Say what happened</h2>
           </div>
           <Sparkles size={23} aria-hidden />
         </div>
-        {parts ? (
+        {parts || done ? (
           <>
-            <div className="source-text">
-              <strong>Your words</strong>
-              <p dir="auto" style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
-                {parts.text}
-              </p>
-            </div>
-            <p role="status">
-              {count === 0
-                ? "Nothing to record was found in these words."
-                : `${count} ${count === 1 ? "card" : "cards"} to check. Nothing is recorded until you approve it.`}
-            </p>
+            {parts && (
+              <div className="source-text">
+                <strong>Your words</strong>
+                <p dir="auto" style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
+                  {parts.text}
+                </p>
+              </div>
+            )}
+            {empty && <p role="status">Nothing to record was found in these words.</p>}
             <div>
-              <button
-                type="button"
-                className="btn secondary"
-                onClick={() => {
-                  setParts(null);
-                  setWords("");
-                }}
-              >
-                New message
+              <button type="button" className={`btn ${done ? "primary" : "secondary"}`} onClick={again}>
+                <Plus size={16} aria-hidden /> New message
               </button>
             </div>
           </>
         ) : (
           <>
             <p>
-              Sales, purchases, payments, expenses, new customers and promises to pay, all in one message. Each becomes a
-              card you approve.
+              Sales, purchases, payments, expenses, new customers and promises to pay, all in one message. You see
+              everything it will change and approve it once.
             </p>
             <AudioCapture
               active={active}
@@ -726,14 +1166,16 @@ export default function Speak({
                 disabled={busy || audioBusy || !words.trim()}
                 onClick={() => void read(words)}
               >
-                {busy ? "Reading…" : "Make the cards"}
+                {busy ? "Reading…" : "Read my message"}
               </button>
             </div>
           </>
         )}
         <Failed message={error} />
       </section>
-      {parts && <Parts key={parts.key} token={token} catalog={catalog} parts={parts} onChanged={onChanged} />}
+      {parts && !done && !empty && (
+        <Summary key={parts.key} token={token} catalog={catalog} parts={parts} onRecorded={recorded} />
+      )}
     </div>
   );
 }

@@ -78,6 +78,73 @@ class EditInput(Body):
     payload: dict[str, Any]
 
 
+RecordID = Annotated[UUID, Field(strict=False)]
+Day = Annotated[date, Field(strict=False)]
+Tender = Literal["cash", "bank", "wallet"]
+Paisa = Annotated[int, Field(ge=0, le=2**53 - 1)]
+ExpenseCategory = Literal["rent", "utilities", "wages", "transport", "cleaning", "packaging", "repairs", "fees",
+                          "other"]
+
+
+class SpokenPart(Body):
+    """One part of a message as the owner sees it. `person` is a place in the bundle's people. A missing amount,
+    tender or person is an issue on that part, not a refusal of the request."""
+    skip: bool = False
+
+
+class SpokenPerson(SpokenPart):
+    party_id: RecordID | None = None  # None is someone new
+    undecided: bool = False  # the owner has not yet said which record it is
+    name: Annotated[str, StringConstraints(max_length=160)]
+    role: Literal["customer", "supplier"]
+    aliases: list[ShortText] = Field(default_factory=list, max_length=32)
+    phone: Annotated[str, StringConstraints(max_length=40)] | None = None
+    address: Annotated[str, StringConstraints(max_length=300)] | None = None
+
+
+class SpokenAbout(SpokenPart):
+    person: int | None = Field(default=None, ge=0)
+
+
+class SpokenTrade(SpokenAbout):
+    draft_id: RecordID
+    version: int = Field(ge=1)
+    accepted: list[str] = Field(default_factory=list, max_length=100)  # the issues the owner ticked
+
+
+class SpokenPayment(SpokenAbout):
+    amount_paisa: Paisa | None = None
+    tender: Tender | None = None
+
+
+class SpokenExpense(SpokenPart):
+    category: ExpenseCategory
+    amount_paisa: Paisa | None = None
+    tender: Tender | None = None
+    note: Annotated[str, StringConstraints(max_length=160)] | None = None
+
+
+class SpokenFollowup(SpokenAbout):
+    kind: Literal["call", "visit", "promise", "reminder", "note"]
+    note: Annotated[str, StringConstraints(max_length=500)] | None = None
+    due_date: Day | None = None
+
+
+class SpokenBundle(Body):
+    """Everything one message said, approved together. The key belongs to the message, so a repeat records nothing."""
+    key: RecordID
+    people: list[SpokenPerson] = Field(default_factory=list, max_length=20)
+    trades: list[SpokenTrade] = Field(default_factory=list, max_length=20)
+    payments: list[SpokenPayment] = Field(default_factory=list, max_length=20)
+    expenses: list[SpokenExpense] = Field(default_factory=list, max_length=20)
+    followups: list[SpokenFollowup] = Field(default_factory=list, max_length=20)
+
+
+class SpokenApproval(Body):
+    bundle: SpokenBundle
+    digest: Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{64}$")]  # of the summary the owner read
+
+
 class ReplacementRef(Body):
     draft_id: Annotated[UUID, Field(strict=False)]
     version: int = Field(ge=1)
@@ -89,10 +156,6 @@ class ConfirmInput(Body):
     replacement: ReplacementRef | None = None  # a reversal is confirmed with the draft that replaces its entry
 
 
-RecordID = Annotated[UUID, Field(strict=False)]
-Day = Annotated[date, Field(strict=False)]
-Tender = Literal["cash", "bank", "wallet"]
-Paisa = Annotated[int, Field(ge=0, le=2**53 - 1)]
 Quantity = Annotated[str, StringConstraints(max_length=20)]
 
 
@@ -172,8 +235,7 @@ class OpeningInput(EntryBase):
 
 class ExpenseInput(EntryBase):
     kind: Literal["expense"]
-    category: Literal["rent", "utilities", "wages", "transport", "cleaning", "packaging", "repairs",
-                      "fees", "other"]
+    category: ExpenseCategory
     amount_paisa: Paisa
     payments: list[PaymentInput] | None = Field(default=None, max_length=3)
     note: ShortText | None = None

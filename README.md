@@ -6,7 +6,7 @@ The ledger covers cash, bank, wallet and credit purchases and sales (a payment c
 
 **Customer records.** The Customers page shows who owes money and how late it is (not due, 1 to 30, 31 to 60 and over 60 days late), with contact details, credit limits, a follow-up list and a payment reminder that opens in the owner's own WhatsApp. Balances always come from the ledger. Saved phone numbers, addresses and notes are never sent to the model.
 
-**Speak once.** One spoken or typed message can hold sales, payments, expenses, new customers and promises to pay. A model step splits it into cards; each is approved on its own, and nothing is recorded before that.
+**Speak once.** One spoken or typed message can hold sales, purchases, payments, expenses, new customers and promises to pay. A model step splits it into parts. The owner sees one summary of what will change (stock, cash, balances, customer records, follow-ups) and approves it once. All of it is recorded in one transaction, or none of it is.
 
 **A language model is required.** Groq reads the words of an entry or a question. There is no offline mode and nothing substitutes for it: without a usable key, entry and questions fail with a clear error. The books, statements, payments and the draft editor work without one. Python validates what the model read, PostgreSQL computes every amount, and a person approves every posting.
 

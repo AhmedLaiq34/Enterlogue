@@ -48,16 +48,16 @@ def add_product(conn, shop_id, body):
         raise Problem(409, "A product with that name already exists in this shop.") from exc
 
 
-def add_party(conn, shop_id, body):
+def add_party(conn, shop_id, body, party_id=None):
     name = _text(body.get("name"), "Name")
     role = body.get("role")
     if role not in ("customer", "supplier"):
         raise Problem(422, "Party role must be customer or supplier.")
     try:
         return conn.execute(
-            """INSERT INTO public.parties (shop_id, name, role, aliases)
-               VALUES (%s, %s, %s, %s) RETURNING id::text, name, role, aliases""",
-            (shop_id, name, role, _aliases(body)),
+            """INSERT INTO public.parties (id, shop_id, name, role, aliases)
+               VALUES (coalesce(%s::uuid, gen_random_uuid()), %s, %s, %s, %s) RETURNING id::text, name, role, aliases""",
+            (party_id, shop_id, name, role, _aliases(body)),
         ).fetchone()
     except UniqueViolation as exc:
         raise Problem(409, f"A {role} with that name already exists in this shop.") from exc
