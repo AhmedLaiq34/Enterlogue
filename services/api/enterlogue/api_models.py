@@ -69,6 +69,8 @@ class AssistInput(Body):
 class DraftInput(Body):
     text: str = Field(min_length=1, max_length=4000)
     original_transcript: str | None = Field(default=None, min_length=1, max_length=4000)
+    # Who the owner's whole message was about, when these words only say "usko". Used if the words name nobody known.
+    party_id: Annotated[UUID, Field(strict=False)] | None = None
 
 
 class EditInput(Body):

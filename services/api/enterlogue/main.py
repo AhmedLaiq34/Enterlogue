@@ -378,6 +378,8 @@ def create_draft(body: DraftInput, cred: Cred):
 
             steps = outcome["steps"] = []  # before reading, so a failed entry keeps its steps
             payload = capture.extract(body.text, inventory, search=search, steps=steps)
+            if body.party_id and payload["party_id"] is None:
+                payload = {**payload, "party_id": str(body.party_id)}
             outcome["parsed"] = payload
             with session(cred, capability="entry.draft") as (conn, shop, actor):
                 draft = ledger.create_draft(conn, shop, actor, body.text, payload,

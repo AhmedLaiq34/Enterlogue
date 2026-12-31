@@ -65,6 +65,35 @@ async def test_a_reading_that_does_not_match_the_words_is_refused(client, monkey
     assert response.status_code == 502 and "Your words are kept" in response.text
 
 
+async def test_a_known_name_outranks_the_role_the_model_read(client, monkeypatch):
+    stub_groq(monkeypatch, reply(people=[person("Aslam", role="supplier"), person("Naveed", role="supplier")]))
+    aslam, naveed = (await client.post("/api/assist", json={"text": "Aslam bought milk. Naveed"})).json()["people"]
+    assert aslam["role"] == "customer" and aslam["party_id"]
+    assert naveed["role"] == "supplier" and naveed["party_id"] is None
+
+
+async def test_money_paid_within_a_sale_is_not_also_a_payment(client, monkeypatch):
+    stub_groq(monkeypatch, reply(
+        people=[person("Aslam")], trades=[{"words": "Aslam ko doodh becha, 500 cash", "person": 1}],
+        payments=[{"person": 1, "rupees": digits, "amount_words": digits, "tender": "cash"}
+                  for digits in ("500", "700")]))
+    text = "Aslam ko doodh becha, 500 cash. Purane 700 bhi diye"
+    parts = (await client.post("/api/assist", json={"text": text})).json()
+    assert [payment["amount_paisa"] for payment in parts["payments"]] == [70000]
+
+
+async def test_a_sale_to_him_takes_the_person_the_message_named(client, monkeypatch):
+    reading = {"kind": {"value": "sale", "source": "diye"}, "lines": [], "party": None, "party_terms": [],
+               "paid_paisa": None, "discount_paisa": None, "issues": []}
+    stub_groq(monkeypatch, reading)
+    parties = (await client.get("/api/catalog")).json()["parties"]
+    aslam = next(p["id"] for p in parties if p["name"] == "Aslam")
+    made = await client.post("/api/drafts", json={"text": "usko doodh diye", "party_id": aslam})
+    assert made.status_code == 201 and made.json()["payload"]["party_id"] == aslam
+    made = await client.post("/api/drafts", json={"text": "usko doodh diye"})
+    assert made.json()["payload"]["party_id"] is None
+
+
 async def test_a_phone_number_not_said_is_left_out(client, monkeypatch):
     stub_groq(monkeypatch, reply(people=[person("Danish", phone="0300 7654321")]))
     danish = (await client.post("/api/assist", json={"text": WORDS})).json()["people"][0]

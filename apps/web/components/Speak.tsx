@@ -224,6 +224,7 @@ function TradeCard({
   catalog,
   transcript,
   said,
+  party,
   waitingFor,
   turn,
   onPrepared,
@@ -233,6 +234,7 @@ function TradeCard({
   catalog: Catalog;
   transcript: string;
   said: SaidTrade;
+  party?: Party;
   waitingFor: string | null; // the person to save first
   turn: boolean; // sales are read one after another, because they share one per-minute allowance
   onPrepared: () => void;
@@ -252,7 +254,7 @@ function TradeCard({
         await api<Draft>(
           token,
           "/api/drafts",
-          sendJson("POST", { text: said.words, original_transcript: transcript }),
+          sendJson("POST", { text: said.words, original_transcript: transcript, party_id: party?.id }),
         ),
       );
     } catch (cause) {
@@ -571,6 +573,7 @@ function Parts({
           catalog={catalog}
           transcript={parts.text}
           said={trade}
+          party={partyOf(trade.person)}
           waitingFor={waitingFor(trade.person)}
           turn={i <= prepared || parts.trades.slice(0, i).every((other) => !!waitingFor(other.person))}
           onPrepared={() => setPrepared((count) => Math.max(count, i + 1))}
