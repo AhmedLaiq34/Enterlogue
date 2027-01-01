@@ -116,7 +116,7 @@ For an existing checkout, run `make -C ops init-db` and restart the API after up
 
 ## Model setup
 
-Use a key from a Groq **Free** organization. Put it in the untracked root environment file with these two lines, and restart the API. The dashboard needs only its shop token.
+Use a key from a Groq **Free** organization. Put it in the untracked root environment file with these two lines, and restart the API. The dashboard needs only an account, or the shop token printed by setup.
 
 ```dotenv
 GROQ_API_KEY=your-key

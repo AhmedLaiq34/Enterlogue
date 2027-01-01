@@ -9,6 +9,7 @@ import {
   Plus,
   Users,
 } from "lucide-react";
+import { useCan } from "../lib/session";
 import { eventLabel, money, type Summary } from "../lib/api";
 import { postedAmount } from "./Receipt";
 
@@ -35,9 +36,10 @@ export default function Overview({
   summary: Summary;
   navigate: (view: "balances" | "capture") => void;
 }) {
+  const writes = useCan("entry.draft");
   return (
     <div className="stack">
-      <section className="entry-banner">
+      {writes && <section className="entry-banner">
         <div className="banner-copy">
           <p className="eyebrow">Quick entry</p>
           <h2>Record a sale or purchase</h2>
@@ -59,7 +61,7 @@ export default function Overview({
           sizes="(max-width: 640px) 30vw, 260px"
           priority
         />
-      </section>
+      </section>}
 
       <section aria-labelledby="overview-balances">
         <div className="section-line">
@@ -113,14 +115,14 @@ export default function Overview({
               <h3>No posted entries yet</h3>
               <p>Your five most recent posted entries will appear here.</p>
             </div>
-            <button
+            {writes && <button
               type="button"
               className="text-btn"
               onClick={() => navigate("capture")}
             >
               Record your first entry{" "}
               <ArrowRight size={15} aria-hidden="true" />
-            </button>
+            </button>}
           </div>
         ) : (
           <div className="table-wrap">

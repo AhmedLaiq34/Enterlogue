@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { RefreshCw } from "lucide-react";
 import { api, eventLabel, money, type Party, type Statement } from "../lib/api";
 import PaymentReview from "./PaymentReview";
+import { useCan } from "../lib/session";
 import { ReceiptButton } from "./Receipt";
 
 const selectionKey = "enterlogue.statement-party";
@@ -23,6 +24,7 @@ function PartyStatement({
   onChanged: () => Promise<void>;
   onLocked: (locked: boolean) => void;
 }) {
+  const writes = useCan("entry.draft");
   const [statement, setStatement] = useState<Statement | null>(null);
   // Entries before the newest page, added on request; each page the service sends is oldest first.
   const [older, setOlder] = useState<{ entries: Statement["entries"]; next: number | null } | null>(null);
@@ -204,7 +206,7 @@ function PartyStatement({
           </>
         )}
       </section>
-      {statement && (
+      {writes && statement && (
         <PaymentReview
           token={token}
           statement={{ ...statement, entries }}

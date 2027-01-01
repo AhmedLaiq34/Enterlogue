@@ -80,6 +80,8 @@ def main():
         "GROQ_API_KEY": "recorded-replies-only",  # replaces any real key loaded from .env
         "ENTERLOGUE_GROQ_FREE_PLAN_CONFIRMED": "1",
         "ENTERLOGUE_TRANSCRIPTION_MODE": "disabled",
+        "ENTERLOGUE_COOKIE_SECURE": "0",  # the page is plain http here
+        "ENTERLOGUE_ALLOWED_ORIGINS": "http://127.0.0.1:3765",
         "ENTERLOGUE_GATEWAY_DB": str(Path(storage.name) / "gateway.sqlite3"),
         "ENTERLOGUE_CONTINUATION_KEY_FILE": str(Path(storage.name) / "continuation.key"),
     })

@@ -106,6 +106,7 @@ test("0.3: another shop in the same tab does not see the pending entry", async (
   await approveWith(page, shop.owner, replyLost);
   await expect(page.getByRole("button", { name: "Retry confirmation" })).toBeVisible();
   await page.getByRole("button", { name: "Disconnect" }).click();
+  await page.getByRole("button", { name: "Use a shop token" }).click();
   await page.getByLabel("Shop token", { exact: true }).fill(other.owner);
   await page.getByRole("button", { name: "Open workspace" }).click();
   await open(page, "New entry");

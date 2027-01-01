@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { CalendarCheck, Check, MessageCircle, RefreshCw } from "lucide-react";
+import { useCan } from "../lib/session";
 import { api, fromPkr, money, sendJson, toPkr, type Party } from "../lib/api";
 import {
   followupKinds,
@@ -34,6 +35,7 @@ function FollowupList({
   busy: boolean;
   onDone: (id: string) => void;
 }) {
+  const writes = useCan("entry.draft");
   return (
     <ul className="followups">
       {items.map((item) => (
@@ -53,6 +55,7 @@ function FollowupList({
           {item.done ? (
             <span className="badge">Done</span>
           ) : (
+            writes &&
             item.due_date && (
               <button type="button" className="btn secondary" disabled={busy} onClick={() => onDone(item.id)}>
                 <Check size={15} aria-hidden /> Done
@@ -302,6 +305,7 @@ function FollowupForm({ token, partyId, onSaved }: { token: string; partyId: str
 }
 
 export default function Customers({ token, onStatement }: { token: string; onStatement: (partyId: string) => void }) {
+  const writes = useCan("entry.draft");
   const [role, setRole] = useState<Party["role"]>("customer");
   const [data, setData] = useState<PartyOverview | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
@@ -500,23 +504,23 @@ export default function Customers({ token, onStatement }: { token: string; onSta
               </div>
             </dl>
           </section>
-          {customers && party.balance_paisa > 0 && (
+          {writes && customers && party.balance_paisa > 0 && (
             <ReminderPanel token={token} party={party} onSent={() => void logReminder(party.id)} />
           )}
           <section className="card stack" aria-label="Follow-ups">
             <h2 className="section-title">Follow-ups</h2>
-            <FollowupForm key={party.id} token={token} partyId={party.id} onSaved={() => void load()} />
+            {writes && <FollowupForm key={party.id} token={token} partyId={party.id} onSaved={() => void load()} />}
             {party.followups.length > 0 && (
               <FollowupList items={party.followups} today={data.today} busy={busy} onDone={finish} />
             )}
           </section>
-          <ProfileForm
+          {writes && <ProfileForm
             key={`${party.id}:${party.version}`}
             token={token}
             party={party}
             defaultDays={data.default_payment_days}
             onSaved={() => void load()}
-          />
+          />}
         </div>
       )}
     </div>

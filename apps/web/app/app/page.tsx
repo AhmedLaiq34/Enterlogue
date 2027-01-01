@@ -1,14 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
-import Image from "next/image";
+import { useEffect, useRef, useState } from "react";
 import {
-  ArrowRight,
   ChevronRight,
   ClipboardList,
-  Eye,
-  EyeOff,
-  KeyRound,
   LayoutDashboard,
   LibraryBig,
   LogOut,
@@ -20,6 +15,7 @@ import {
   Wallet,
   BookOpenText,
   Sparkles,
+  UserCog,
   Users,
 } from "lucide-react";
 import Adjust, { pendingTask } from "../../components/Adjust";
@@ -34,7 +30,11 @@ import { ReceiptActions, type Task } from "../../components/Receipt";
 import { Balances } from "../../components/Balances";
 import { Catalogue } from "../../components/Catalogue";
 import { AskPanel } from "../../components/AskPanel";
+import People from "../../components/People";
+import SignIn, { Brand, ShopSetup } from "../../components/SignIn";
 import { api, type Catalog, type Summary } from "../../lib/api";
+import { errorMessage } from "../../lib/errorMessage";
+import { Access, chooseShop, loadSession, signOut, type Session } from "../../lib/session";
 
 const pages = [
   {
@@ -88,196 +88,145 @@ const pages = [
     heading: "Ask Enterlogue",
     icon: MessageCircle,
   },
+  {
+    id: "people",
+    name: "Shop and people",
+    heading: "Shop and people",
+    icon: UserCog,
+  },
 ] as const;
 type View = (typeof pages)[number]["id"];
-type Shop = { token: string; catalog: Catalog; summary: Summary };
+// The pages that only write, and what writing there takes.
+const needs: Partial<Record<View, string>> = {
+  speak: "entry.draft",
+  capture: "entry.draft",
+  entries: "entry.draft",
+  adjust: "entry.draft",
+  questions: "model.use",
+};
+// Signed in with a shop token, there is no session and every page is shown; the service refuses what it must.
+type Shop = { token: string; session: Session | null; catalog: Catalog; summary: Summary };
 const sessionKey = "enterlogue.shop-token";
 
-function Brand() {
-  return (
-    <Image
-      className="brand"
-      src="/brand/enterlogue.svg"
-      alt="Enterlogue"
-      width={2150}
-      height={478}
-      priority
-      unoptimized
-    />
-  );
-}
-async function readShop(token: string): Promise<Shop> {
+async function readShop(token: string, session: Session | null): Promise<Shop> {
   const [catalog, summary] = await Promise.all([
     api<Catalog>(token, "/api/catalog"),
     api<Summary>(token, "/api/summary"),
   ]);
-  return { token, catalog, summary };
+  return { token, session, catalog, summary };
+}
+function storedToken() {
+  try {
+    return sessionStorage.getItem(sessionKey);
+  } catch {
+    return null;
+  }
 }
 
 export default function Home() {
   const [shop, setShop] = useState<Shop | null>(null);
-  const [token, setToken] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [visible, setVisible] = useState(false);
-  const [error, setError] = useState("");
+  const [session, setSession] = useState<Session | null>(null);
+  const [settingUp, setSettingUp] = useState(false);
+  const [invitation, setInvitation] = useState("");
+  const [starting, setStarting] = useState(true);
+  const [notice, setNotice] = useState("");
 
+  async function enter(next: Session, code = invitation) {
+    // A new sign-in has no shop chosen. Someone with one shop is not asked which.
+    const open = !next.shop && !code && next.shops.length === 1 ? await chooseShop(next.shops[0].id) : next;
+    setSession(open);
+    if (!open.shop || code) {
+      setSettingUp(true);
+      return;
+    }
+    setShop(await readShop("", open));
+    setSettingUp(false);
+  }
   useEffect(() => {
-    let stored: string | null = null;
-    try {
-      stored = sessionStorage.getItem(sessionKey);
-    } catch {}
-    if (!stored) return;
-    let active = true;
-    setBusy(true);
-    readShop(stored)
-      .then((data) => {
-        if (active) setShop(data);
-      })
-      .catch((e) => {
-        if (active)
-          setError(
-            e instanceof Error ? e.message : "Could not reopen this shop.",
-          );
-      })
-      .finally(() => {
-        if (active) setBusy(false);
-      });
-    return () => {
-      active = false;
-    };
+    // After the #, so the code is not sent to the server as part of the address.
+    const code = new URLSearchParams(location.hash.slice(1)).get("invite") ?? "";
+    setInvitation(code);
+    if (code) history.replaceState(null, "", location.pathname);
+    const token = storedToken();
+    (async () => {
+      if (token && !code) return setShop(await readShop(token, null));
+      const live = await loadSession();
+      if (live) await enter(live, code);
+    })()
+      .catch((cause) => setNotice(errorMessage(cause)))
+      .finally(() => setStarting(false));
+    // Runs once, when the page opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  async function connect(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    if (busy || !token.trim()) return;
-    const credential = token.trim();
-    setBusy(true);
-    setError("");
+  async function connect(token: string) {
+    setShop(await readShop(token, null));
     try {
-      const data = await readShop(credential);
-      setShop(data);
-      setToken("");
-      setVisible(false);
-      try {
-        sessionStorage.setItem(sessionKey, credential);
-      } catch {}
-    } catch (failure) {
-      setError(
-        failure instanceof Error
-          ? failure.message
-          : "Could not connect to the shop.",
-      );
-    } finally {
-      setBusy(false);
-    }
+      sessionStorage.setItem(sessionKey, token);
+    } catch {}
   }
-  function disconnect() {
+  function leave() {
     try {
       sessionStorage.removeItem(sessionKey);
     } catch {}
     setShop(null);
-    setError("");
+    setSession(null);
+    setSettingUp(false);
+    setNotice("");
   }
+  async function disconnect() {
+    if (session) await signOut();
+    leave();
+  }
+
+  if (starting)
+    return (
+      <p className="opening" role="status">
+        Opening Enterlogue…
+      </p>
+    );
+  if (session && settingUp)
+    return (
+      <ShopSetup
+        session={session}
+        invitation={invitation}
+        onSession={async (next) => {
+          setInvitation("");
+          await enter(next, "");
+        }}
+        onSignOut={() => void disconnect().catch((cause) => setNotice(errorMessage(cause)))}
+      />
+    );
   if (shop)
     return (
-      <Workspace key={shop.token} initial={shop} disconnect={disconnect} />
+      <Workspace
+        key={shop.session?.shop?.id ?? shop.token}
+        initial={shop}
+        disconnect={disconnect}
+        onSession={enter}
+        onSignedOut={leave}
+        onNewShop={() => setSettingUp(true)}
+      />
     );
-  return (
-    <div className="welcome">
-      <header className="welcome-header">
-        {/* The landing page is a static file outside the app router, so this is a plain link. */}
-        <a href="/" aria-label="Enterlogue home">
-          <Brand />
-        </a>
-        <span className="local-tag">Local workspace</span>
-      </header>
-      <main className="welcome-layout">
-        <section className="welcome-form">
-          <p className="eyebrow">
-            <span className="short-rule" />
-            Shop workspace
-          </p>
-          <h1>
-            Open your
-            <br />
-            <em>shop ledger.</em>
-          </h1>
-          <p className="welcome-intro">
-            Enter your shop token to record sales, track stock and keep your
-            khata up to date.
-          </p>
-          <form onSubmit={connect} className="stack">
-            <label className="field" htmlFor="shop-token">
-              Shop token
-            </label>
-            <div className="token-input">
-              <KeyRound size={18} aria-hidden="true" />
-              <input
-                id="shop-token"
-                type={visible ? "text" : "password"}
-                value={token}
-                onChange={(e) => setToken(e.target.value)}
-                placeholder="Enter your shop token"
-                required
-                autoComplete="off"
-                spellCheck={false}
-                disabled={busy}
-              />
-              <button
-                type="button"
-                aria-label={visible ? "Hide token" : "Show token"}
-                onClick={() => setVisible(!visible)}
-              >
-                {visible ? <EyeOff size={18} /> : <Eye size={18} />}
-              </button>
-            </div>
-            {error && (
-              <p className="error" role="alert">
-                {error}
-              </p>
-            )}
-            <button
-              className="btn primary connect"
-              type="submit"
-              disabled={busy}
-            >
-              {busy ? "Connecting…" : "Open workspace"}
-              <ArrowRight size={17} />
-            </button>
-          </form>
-          <p className="token-help">
-            Use the token provided during shop setup.
-          </p>
-        </section>
-        <figure className="shop-plate">
-          <div className="plate-label">
-            <Store size={16} /> Kiryana ledger
-          </div>
-          <Image
-            src="/shopfront.webp"
-            alt="Illustrated kiryana shop with a green awning, produce crates and a weighing scale"
-            width={1080}
-            height={1080}
-            priority
-            unoptimized
-          />
-          <figcaption>
-            <span>Shop books</span>
-            <span>PKR · Pakistan</span>
-          </figcaption>
-        </figure>
-      </main>
-    </div>
-  );
+  return <SignIn invited={!!invitation} notice={notice} onSession={enter} onToken={connect} />;
 }
 
 function Workspace({
   initial,
   disconnect,
+  onSession,
+  onSignedOut,
+  onNewShop,
 }: {
   initial: Shop;
-  disconnect: () => void;
+  disconnect: () => Promise<void>;
+  onSession: (session: Session) => Promise<void>;
+  onSignedOut: () => void;
+  onNewShop: () => void;
 }) {
+  const { session } = initial;
+  const can = (capability: string) => !session || session.capabilities.includes(capability);
+  const shown = pages.filter(({ id }) => (id === "people" ? !!session : can(needs[id] ?? "shop.read")));
   const [data, setData] = useState(initial);
   const [view, setView] = useState<View>("overview");
   const [spoken, setSpoken] = useState(false); // opened once, so its cards are kept while other pages are open
@@ -296,7 +245,7 @@ function Workspace({
     const version = ++refreshId.current;
     setRefreshing(true);
     try {
-      const updated = await readShop(initial.token);
+      const updated = await readShop(initial.token, session);
       if (version === refreshId.current) {
         setData(updated);
         setRefreshError("");
@@ -328,7 +277,8 @@ function Workspace({
     navigate("adjust");
   }
   return (
-    <ReceiptActions.Provider value={startTask}>
+    <Access.Provider value={can}>
+    <ReceiptActions.Provider value={can("entry.draft") ? startTask : null}>
       <div className="workspace">
         <a className="skip-link" href="#main">
           Skip to workspace
@@ -340,16 +290,16 @@ function Workspace({
               <Store size={20} />
             </span>
             <div>
-              <strong>Shop ledger</strong>
+              <strong dir="auto">{session?.shop?.name ?? "Shop ledger"}</strong>
               <small>
                 <i />
-                Connected
+                {session?.shop?.role === "viewer" ? "Reading only" : "Connected"}
               </small>
             </div>
           </div>
           <p className="nav-label">Workspace</p>
           <nav aria-label="Workspace">
-            {pages.map(({ id, name, icon: Icon }) => (
+            {shown.map(({ id, name, icon: Icon }) => (
               <button
                 type="button"
                 key={id}
@@ -362,9 +312,12 @@ function Workspace({
               </button>
             ))}
           </nav>
-          <button className="sign-out" onClick={disconnect}>
+          <button
+            className="sign-out"
+            onClick={() => void disconnect().catch((cause) => setRefreshError("Could not sign out. " + errorMessage(cause)))}
+          >
             <LogOut size={17} />
-            Disconnect
+            {session ? "Sign out" : "Disconnect"}
           </button>
         </aside>
         <div className="workspace-body">
@@ -476,9 +429,13 @@ function Workspace({
             <div hidden={view !== "questions"}>
               <AskPanel token={data.token} />
             </div>
+            {view === "people" && session && (
+              <People session={session} onSession={onSession} onSignedOut={onSignedOut} onNewShop={onNewShop} />
+            )}
           </main>
         </div>
       </div>
     </ReceiptActions.Provider>
+    </Access.Provider>
   );
 }

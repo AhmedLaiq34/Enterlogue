@@ -69,6 +69,7 @@ test("entry and question clarification survive a quota refusal and a catalogue v
   page.on("pageerror", (e) => errors.push(e.message));
   await page.route("**/api/**", shop);
   await page.goto("/app");
+  await page.getByRole("button", { name: "Use a shop token" }).click();
   await page.getByLabel("Shop token").fill("fictional");
   const button = (name) => page.getByRole("button", { name, exact: true });
   await button("Open workspace").click();
