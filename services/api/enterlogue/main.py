@@ -19,7 +19,7 @@ from .api_models import (
     AskInput, AssistInput, FollowupInput, ProductInput, ProfileInput, SettlementEdit, SettlementInput, SettlementPreview, Tender,
     AcceptInput, ChooseShopInput, LabelInput, LoginInput, LogoutInput, PasswordInput, RegisterInput, ResetInput,
     ShopInput, SpokenApproval, SpokenBundle,
-    LeadEdit, LeadInput, PartyEdit, ProductEdit, RetireInput, VersionInput,
+    InvitationInput, LeadEdit, LeadInput, PartyEdit, ProductEdit, RetireInput, VersionInput,
 )
 from .errors import Problem
 from .ledger import reports
@@ -201,8 +201,8 @@ def remove_member(actor_id: UUID, cred: Cred):
 
 
 @app.post("/api/invitations", status_code=201)
-def create_invitation(body: LabelInput, cred: Cred):
-    return members.create_invitation(cred, body.label)
+def create_invitation(body: InvitationInput, cred: Cred):
+    return members.create_invitation(cred, body.label, body.role)
 
 
 @app.get("/api/invitations")
@@ -313,7 +313,8 @@ def add_lead(body: LeadInput, cred: Cred):
 
 @app.put("/api/leads/{lead_id}")
 def save_lead(lead_id: UUID, body: LeadEdit, cred: Cred):
-    with session(cred, capability="catalogue.write") as (conn, shop, actor):
+    # A won lead may add a customer to the catalogue.
+    with session(cred, capability="catalogue.write" if body.stage == "won" else "entry.draft") as (conn, shop, actor):
         return leads.save(conn, shop, actor, lead_id, body.model_dump())
 
 
@@ -506,7 +507,7 @@ def confirm(draft_id: UUID, body: ConfirmInput, cred: Cred):
 
 @app.post("/api/events/{event_id}/correction", status_code=201, response_model=CorrectionPreview)
 def correct_event(event_id: UUID, body: CorrectionInput, cred: Cred):
-    with session(cred, capability="entry.draft") as (conn, shop, actor):
+    with session(cred, capability="ledger.post") as (conn, shop, actor):
         return ledger.create_correction(conn, shop, actor, str(event_id), body.reason, body.replace)
 
 

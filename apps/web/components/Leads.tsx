@@ -89,6 +89,7 @@ function LeadRow({
   onSave: (lead: Lead, patch: object) => Promise<boolean>;
 }) {
   const writes = useCan("entry.draft");
+  const adds = useCan("catalogue.write"); // winning a lead makes a customer
   const [form, setForm] = useState<typeof blank | null>(null);
   const [winning, setWinning] = useState(false);
   const [party, setParty] = useState("");
@@ -129,7 +130,7 @@ function LeadRow({
                     if (stage !== "won") void onSave(lead, { stage });
                   }}
                 >
-                  {stages.map(([id, label]) => (
+                  {stages.filter(([id]) => adds || id !== "won").map(([id, label]) => (
                     <option key={id} value={id}>
                       {label}
                     </option>

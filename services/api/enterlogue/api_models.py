@@ -470,5 +470,9 @@ class LabelInput(Body):
     label: Label | None = None
 
 
+class InvitationInput(LabelInput):
+    role: Literal["staff", "viewer"] = "viewer"
+
+
 class AcceptInput(Body):
     code: Secret

@@ -194,3 +194,50 @@ def test_the_database_refuses_removing_the_last_owner():
         count = conn.execute("SELECT count(*) AS n FROM shop_actors WHERE shop_id = %s AND role = 'owner' "
                              "AND removed_at IS NULL", (shop["shop"]["id"],)).fetchone()["n"]
     assert count == 1
+
+
+def test_staff_write_drafts_and_an_owner_posts_them():
+    aslam, _, _ = owner()
+    code = send(aslam, "POST", "/api/invitations", {"label": "Helper", "role": "staff"}).json()
+    assert aslam.get("/api/invitations").json()[0]["role"] == "staff"
+    hina = client()
+    signed_in(hina)
+    body = send(hina, "POST", "/api/invitations/accept", {"code": code["code"]}).json()
+    assert body["shop"]["role"] == "staff"
+    assert body["capabilities"] == ["audit.write", "entry.draft", "model.use", "shop.read"]
+
+    cash = {"kind": "opening", "tenders": [{"tender": "cash", "amount_paisa": 5000}]}
+    draft = send(hina, "POST", "/api/entries", cash).json()
+    assert draft["issues"] == []
+    confirm = f"/api/drafts/{draft['id']}/confirm"
+    some_id = "00000000-0000-0000-0000-000000000001"
+    lead = send(hina, "POST", "/api/leads", {"name": "Kamran"}).json()
+    for method, path, refused in (
+            ("POST", confirm, {"version": 1, "key": "k"}),
+            ("POST", f"/api/events/{some_id}/correction", {"reason": "x", "replace": False}),
+            ("POST", "/api/assist/preview", {"key": some_id}),
+            ("POST", "/api/products", {"name": "Chai", "unit": "packet", "sale_price_paisa": 100}),
+            ("PUT", f"/api/leads/{lead['id']}", {"name": "Kamran", "version": 1, "stage": "won"}),
+            ("POST", "/api/invitations", {})):
+        assert send(hina, method, path, refused).status_code == 403, path
+    assert send(hina, "PUT", f"/api/leads/{lead['id']}", {"name": "Kamran", "version": 1, "stage": "quoted"}).is_success
+    # The database refuses a posting by staff even if the service let it through.
+    with migrator() as conn:
+        for table in ("ledger_events", "ledger_lines", "ledger_journal", "ledger_allocations", "products", "parties"):
+            check = conn.execute("SELECT with_check FROM pg_policies WHERE tablename = %s AND policyname = 'owner_insert'",
+                                 (table,)).fetchone()["with_check"]
+            assert "qwiklog_actor_can_write" in check, table
+
+    waiting = aslam.get("/api/drafts").json()["drafts"]
+    assert [row["id"] for row in waiting] == [draft["id"]] and waiting[0]["actor_id"] == body["user"]["id"]
+    assert send(aslam, "POST", confirm, {"version": 1, "key": "k"}).status_code == 200
+    assert aslam.get("/api/summary").json()["cash_paisa"] == 5000
+
+
+def test_an_invitation_changes_a_members_role_but_never_an_owners():
+    aslam, _, _ = owner()
+    bilal, _, _ = viewer_of(aslam)
+    for browser, role in ((bilal, "staff"), (aslam, "owner")):
+        code = send(aslam, "POST", "/api/invitations", {"role": "staff"}).json()["code"]
+        assert send(browser, "POST", "/api/invitations/accept", {"code": code}).json()["shop"]["role"] == role
+    assert send(aslam, "POST", "/api/invitations", {"role": "owner"}).status_code == 422

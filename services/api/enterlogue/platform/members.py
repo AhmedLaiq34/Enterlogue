@@ -109,20 +109,20 @@ def remove_member(cred: Credential, actor_id) -> None:
         accounts.record_event(conn, "member_removed", True, user_id=live["user_id"])
 
 
-def create_invitation(cred: Credential, label: str | None) -> dict:
-    """A viewer invitation. The code (192 bits) is shown once; only its digest is stored (D6)."""
+def create_invitation(cred: Credential, label: str | None, role: str = "viewer") -> dict:
+    """An invitation to read, or to write drafts as staff. The code (192 bits) is shown once; only its digest is stored (D6)."""
     code = secrets.token_urlsafe(24)
     expires = datetime.now(timezone.utc) + timedelta(days=invite_days())
     with as_person(cred) as (conn, _):
-        made = conn.execute("SELECT public.qwiklog_create_invitation(%s, %s, %s, %s) AS id",
-                            (cred.digest, accounts.digest(code), label, expires)).fetchone()["id"]
-    return {"id": str(made), "code": code, "label": label, "expires_at": expires.isoformat()}
+        made = conn.execute("SELECT public.qwiklog_create_invitation(%s, %s, %s, %s, %s) AS id",
+                            (cred.digest, accounts.digest(code), label, expires, role)).fetchone()["id"]
+    return {"id": str(made), "code": code, "label": label, "role": role, "expires_at": expires.isoformat()}
 
 
 def invitations(cred: Credential) -> list[dict]:
     with as_person(cred) as (conn, _):
         rows = conn.execute("SELECT * FROM public.qwiklog_invitations(%s)", (cred.digest,)).fetchall()
-    return [{"id": str(row["id"]), "label": row["label"], "created_at": row["created_at"].isoformat(),
+    return [{"id": str(row["id"]), "label": row["label"], "role": row["role"], "created_at": row["created_at"].isoformat(),
              "expires_at": row["expires_at"].isoformat(),
              "revoked_at": row["revoked_at"].isoformat() if row["revoked_at"] else None,
              "used_at": row["used_at"].isoformat() if row["used_at"] else None} for row in rows]
@@ -137,7 +137,7 @@ def revoke_invitation(cred: Credential, invitation_id) -> None:
 
 
 def accept_invitation(cred: Credential, code: str, *, ip: str | None) -> None:
-    """Join the code's shop as a viewer, and choose it. Any bad code is the same 404, and counts for D8."""
+    """Join the code's shop in the role it was made for, and choose it. Any bad code is the same 404, and counts for D8."""
     if cred.kind != "session":
         raise Problem(403, SESSION_ONLY)
     with as_person(cred, owner=False) as (conn, live):

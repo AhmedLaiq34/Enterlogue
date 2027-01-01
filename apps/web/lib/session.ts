@@ -6,7 +6,7 @@ import { api, ApiError, sendJson, setCsrfToken } from "./api.ts";
 export interface ShopRole {
   id: string;
   name: string;
-  role: "owner" | "viewer";
+  role: "owner" | "staff" | "viewer";
 }
 export interface Session {
   user: { id: string; identifier: string; kind: "email" | "phone"; display_name: string | null };
@@ -72,4 +72,5 @@ export const joinShop = (code: string) => change("/api/invitations/accept", { co
 
 // What this person may do, so that a viewer is not shown forms the service would refuse. The service decides.
 export const Access = createContext<(capability: string) => boolean>(() => true);
+export const roleNames = { owner: "Owner", staff: "Staff", viewer: "Can read, not change" };
 export const useCan = (capability: string) => useContext(Access)(capability);

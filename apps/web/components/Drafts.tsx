@@ -16,6 +16,7 @@ import {
 } from "../lib/api";
 import { errorMessage } from "../lib/errorMessage";
 import { useApproval } from "../lib/useApproval";
+import { useCan, type Session } from "../lib/session";
 import { Review } from "./Capture";
 import EntryReview from "./EntryReview";
 import { ReceiptButton } from "./Receipt";
@@ -26,6 +27,7 @@ interface OpenDraft {
   kind: EventKind | null;
   text: string;
   created_on: string;
+  actor_id: string;
 }
 type Opened =
   | { card: "merchandise"; draft: Draft }
@@ -36,6 +38,7 @@ const checkpoint = "enterlogue.pending-open-draft";
 const ignore = () => {};
 
 function PaymentCard({ token, preview, who, onPosted }: { token: string; preview: SettlementPreview; who: string; onPosted: () => void }) {
+  const posts = useCan("ledger.post");
   const { receipt, unresolved, busy, error, approve } = useApproval({
     token,
     draft: { ...preview, total_paisa: preview.amount_paisa },
@@ -79,6 +82,8 @@ function PaymentCard({ token, preview, who, onPosted }: { token: string; preview
       <div>
         {receipt ? (
           <ReceiptButton token={token} eventId={receipt.event_id} />
+        ) : !posts ? (
+          <p role="status">Waiting for the owner to approve it.</p>
         ) : (
           <button type="button" className="btn primary" disabled={busy || preview.issues.length > 0} onClick={approve}>
             <Check size={16} aria-hidden /> {busy ? "Posting…" : unresolved ? "Check this approval" : "Approve payment"}
@@ -90,7 +95,26 @@ function PaymentCard({ token, preview, who, onPosted }: { token: string; preview
 }
 
 // Everything that was started and neither approved nor thrown away.
-export default function Drafts({ token, catalog, onPosted }: { token: string; catalog: Catalog; onPosted: () => void }) {
+export default function Drafts({
+  token,
+  session,
+  catalog,
+  onPosted,
+}: {
+  token: string;
+  session: Session | null;
+  catalog: Catalog;
+  onPosted: () => void;
+}) {
+  const owner = useCan("members.manage") && !!session;
+  const [people, setPeople] = useState<Record<string, string>>({});
+  useEffect(() => {
+    if (!owner) return;
+    api<{ actor_id: string; identifier: string | null }[]>("", "/api/members").then(
+      (rows) => setPeople(Object.fromEntries(rows.map((row) => [row.actor_id, row.identifier ?? "shop token"]))),
+      (cause) => setError(errorMessage(cause)),
+    );
+  }, [owner]);
   const [list, setList] = useState<{ open: number; drafts: OpenDraft[] } | null>(null);
   const [opened, setOpened] = useState<Opened | null>(null);
   const [discarding, setDiscarding] = useState<string | null>(null); // asked once more before it is done
@@ -165,7 +189,7 @@ export default function Drafts({ token, catalog, onPosted }: { token: string; ca
     );
   return (
     <section className="card stack" aria-label="Open drafts">
-      <p>Entries you started and did not approve. They are not in your books.</p>
+      <p>Entries that were started and not approved. They are not in the books.</p>
       {error && (
         <p className="error" role="alert">
           {error}
@@ -185,7 +209,10 @@ export default function Drafts({ token, catalog, onPosted }: { token: string; ca
               <div>
                 <strong>{draft.kind ? eventLabel(draft.kind) : "Sale or purchase"}</strong>
                 <p dir="auto">{draft.text}</p>
-                <small>Started {draft.created_on}</small>
+                <small>
+                  Started {draft.created_on}
+                  {people[draft.actor_id] && draft.actor_id !== session?.user.id && ` by ${people[draft.actor_id]}`}
+                </small>
               </div>
               <div className="toolbar">
                 {draft.kind !== "reversal" && (

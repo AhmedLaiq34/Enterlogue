@@ -104,11 +104,11 @@ const pages = [
 type View = (typeof pages)[number]["id"];
 // The pages that only write, and what writing there takes.
 const needs: Partial<Record<View, string>> = {
-  speak: "entry.draft",
+  speak: "ledger.post", // its one approval posts the whole message
   capture: "entry.draft",
   entries: "entry.draft",
   drafts: "entry.draft",
-  adjust: "entry.draft",
+  adjust: "ledger.post",
   questions: "model.use",
 };
 // Signed in with a shop token, there is no session and every page is shown; the service refuses what it must.
@@ -285,7 +285,7 @@ function Workspace({
   }
   return (
     <Access.Provider value={can}>
-    <ReceiptActions.Provider value={can("entry.draft") ? startTask : null}>
+    <ReceiptActions.Provider value={can("ledger.post") ? startTask : null}>
       <div className="workspace">
         <a className="skip-link" href="#main">
           Skip to workspace
@@ -300,7 +300,7 @@ function Workspace({
               <strong dir="auto">{session?.shop?.name ?? "Shop ledger"}</strong>
               <small>
                 <i />
-                {session?.shop?.role === "viewer" ? "Reading only" : "Connected"}
+                {session?.shop?.role === "viewer" ? "Reading only" : session?.shop?.role === "staff" ? "Staff" : "Connected"}
               </small>
             </div>
           </div>
@@ -381,7 +381,7 @@ function Workspace({
               />
             )}
             {view === "drafts" && (
-              <Drafts token={data.token} catalog={data.catalog} onPosted={() => void refresh().catch(() => {})} />
+              <Drafts session={session} token={data.token} catalog={data.catalog} onPosted={() => void refresh().catch(() => {})} />
             )}
             <div hidden={view !== "capture"}>
               <Capture

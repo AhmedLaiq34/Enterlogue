@@ -4,17 +4,18 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Copy, UserPlus } from "lucide-react";
 import { api, sendJson } from "../lib/api";
 import { errorMessage } from "../lib/errorMessage";
-import { chooseShop, signOut, useCan, type Session } from "../lib/session";
+import { chooseShop, roleNames, signOut, useCan, type Session } from "../lib/session";
 
 interface Member {
   actor_id: string;
   identifier: string | null;
-  role: "owner" | "viewer";
+  role: keyof typeof roleNames;
   since: string;
 }
 interface Invitation {
   id: string;
   label: string | null;
+  role: "staff" | "viewer";
   expires_at: string;
   revoked_at: string | null;
   used_at: string | null;
@@ -27,6 +28,7 @@ function Members({ me }: { me: string }) {
   const [members, setMembers] = useState<Member[] | null>(null);
   const [invitations, setInvitations] = useState<Invitation[]>([]);
   const [label, setLabel] = useState("");
+  const [role, setRole] = useState<"staff" | "viewer">("viewer");
   const [made, setMade] = useState<Made | null>(null);
   const [copied, setCopied] = useState(false);
   const [removing, setRemoving] = useState<string | null>(null); // asked once more before it is done
@@ -73,7 +75,7 @@ function Members({ me }: { me: string }) {
                 <strong>{member.identifier ?? "Shop token"}</strong>
                 <br />
                 <small>
-                  {member.role === "owner" ? "Owner" : "Can read, not change"} · since {day(member.since)}
+                  {roleNames[member.role]} · since {day(member.since)}
                 </small>
               </div>
               {member.actor_id !== me && member.identifier && (
@@ -102,16 +104,32 @@ function Members({ me }: { me: string }) {
         onSubmit={(e) => {
           e.preventDefault();
           void run(async () => {
-            setMade(await api<Made>("", "/api/invitations", sendJson("POST", { label: label.trim() || null })));
+            setMade(await api<Made>("", "/api/invitations", sendJson("POST", { label: label.trim() || null, role })));
             setCopied(false);
             setLabel("");
           });
         }}
       >
+        <div className="toolbar" role="group" aria-label="What they may do">
+          {(
+            [
+              ["viewer", "Read only"],
+              ["staff", "Staff: write entries"],
+            ] as const
+          ).map(([id, name]) => (
+            <button key={id} type="button" className={`btn ${role === id ? "primary" : "secondary"}`} aria-pressed={role === id} onClick={() => setRole(id)}>
+              {name}
+            </button>
+          ))}
+        </div>
         <label className="field">
-          Invite someone to read the books
+          Invite someone
           <input dir="auto" maxLength={80} value={label} onChange={(e) => setLabel(e.target.value)} placeholder="Who is it for? e.g. Accountant" />
-          <small>They can see everything and change nothing.</small>
+          <small>
+            {role === "staff"
+              ? "They see the books and write sales, payments and follow-ups. Nothing counts until you approve it in Open drafts."
+              : "They can see everything and change nothing."}
+          </small>
         </label>
         <div>
           <button type="submit" className="btn primary" disabled={busy}>
@@ -146,7 +164,7 @@ function Members({ me }: { me: string }) {
             {invitations.map((item) => (
               <li key={item.id}>
                 <span>
-                  <span dir="auto">{item.label ?? "Invitation"}</span> · until {day(item.expires_at)}
+                  <span dir="auto">{item.label ?? "Invitation"}</span> · {roleNames[item.role]} · until {day(item.expires_at)}
                 </span>
                 <button
                   type="button"
@@ -219,7 +237,7 @@ export default function People({
           {session.shops.map((shop) => (
             <li key={shop.id}>
               <span>
-                <strong dir="auto">{shop.name}</strong> · {shop.role === "owner" ? "Owner" : "Can read, not change"}
+                <strong dir="auto">{shop.name}</strong> · {roleNames[shop.role]}
               </span>
               {shop.id === session.shop?.id ? (
                 <span className="badge">Open now</span>

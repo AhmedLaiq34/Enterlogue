@@ -218,7 +218,7 @@ export default function SignIn({
   return (
     <Welcome eyebrow="Shop workspace" title={words[mode].title} intro={words[mode].intro}>
       {invited && (mode === "register" || mode === "signin") && (
-        <p className="notice">You were invited to see a shop’s books. Make an account, or sign in, to join it.</p>
+        <p className="notice">You were invited to a shop. Make an account, or sign in, to join it.</p>
       )}
       <form onSubmit={submit} className="stack" aria-label={words[mode].action}>
         {(mode === "signin" || mode === "register") && (
@@ -327,7 +327,7 @@ export function ShopSetup({
       title={joining ? <>Join a<br /><em>shop.</em></> : <>Name your<br /><em>shop.</em></>}
       intro={
         joining
-          ? "The shop’s owner gives you a code. You can read its books; only the owner can change them."
+          ? "The shop’s owner gives you a code. You see its books; only the owner can approve what goes into them."
           : "Your books start empty. Add your products, then your opening stock and cash."
       }
     >

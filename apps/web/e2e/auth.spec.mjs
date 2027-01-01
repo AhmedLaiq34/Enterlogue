@@ -71,3 +71,43 @@ test("an owner signs up, stays signed in, and invites someone who can only read"
   await signInAs(page, owner);
   await expect(page.getByRole("complementary")).toContainText("Aslam Traders"); // the only shop opens by itself
 });
+
+test("staff write an entry and the owner approves it", async ({ page, browser }) => {
+  const owner = phone();
+  const helper = phone();
+  await page.goto("/app");
+  await page.getByRole("button", { name: "New here? Create an account" }).click();
+  await signUp(page, owner);
+  await page.getByLabel("Shop name").fill("Aslam Traders");
+  await page.getByRole("button", { name: "Create shop" }).click();
+  await open(page, "Shop and people");
+  await page.getByRole("button", { name: "Staff: write entries" }).click();
+  await page.getByRole("button", { name: "Make an invitation link" }).click();
+  const link = await page.getByRole("region", { name: "People" }).locator("code").textContent();
+
+  const context = await browser.newContext();
+  const guest = await context.newPage();
+  await guest.goto(link);
+  await signUp(guest, helper);
+  await guest.getByRole("button", { name: "Join shop" }).click();
+  await expect(guest.getByRole("complementary")).toContainText("Staff");
+  await expect(guest.getByRole("navigation").getByRole("button", { name: "Speak once" })).toHaveCount(0);
+  // Written by the helper through the page's own session, then left for the owner.
+  const { csrf_token } = await (await guest.request.get("/api/session")).json();
+  const made = await guest.request.post("/api/entries", {
+    headers: { "X-CSRF-Token": csrf_token, Origin: "http://127.0.0.1:3765" },
+    data: { kind: "opening", tenders: [{ tender: "cash", amount_paisa: 100000 }] },
+  });
+  expect(made.ok(), await made.text()).toBeTruthy();
+  await open(guest, "Open drafts");
+  await guest.getByRole("button", { name: "Open", exact: true }).click();
+  await expect(guest.getByText("The owner approves it from Open drafts.")).toBeVisible();
+  await expect(guest.getByRole("button", { name: /^Approve/ })).toHaveCount(0);
+  await context.close();
+
+  await open(page, "Open drafts");
+  await expect(page.getByRole("listitem").filter({ hasText: "Opening balances" })).toContainText(`by ${helper}`);
+  await page.getByRole("button", { name: "Open", exact: true }).click();
+  await page.getByRole("button", { name: /^Approve revision/ }).click();
+  await expect(page.getByRole("heading", { name: "Opening balances recorded" })).toBeVisible();
+});

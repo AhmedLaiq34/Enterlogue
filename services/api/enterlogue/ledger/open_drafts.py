@@ -15,12 +15,14 @@ def open_drafts(conn, shop_id):
     """The newest first, and how many there are in all."""
     rows = conn.execute(
         f"""SELECT d.id::text, d.version, d.text, (d.created_at AT TIME ZONE 'Asia/Karachi')::date::text AS created_on,
+                  d.actor_id::text,
                   coalesce(r.payload->>'draft_type', r.payload->>'kind') AS kind, r.payload->>'kind' AS inner_kind,
                   count(*) OVER () AS open
            FROM ledger_drafts d JOIN ledger_revisions r ON (r.shop_id, r.draft_id, r.version) = (d.shop_id, d.id, d.version)
            WHERE {_OPEN} ORDER BY d.created_at DESC, d.id LIMIT {LIMIT}""", (shop_id,)).fetchall()
     return {"open": rows[0]["open"] if rows else 0, "drafts": [
         {"id": row["id"], "version": row["version"], "text": row["text"], "created_on": row["created_on"],
+         "actor_id": row["actor_id"],
          "kind": row["inner_kind"] if row["kind"] == "settlement" else row["kind"]} for row in rows]}
 
 

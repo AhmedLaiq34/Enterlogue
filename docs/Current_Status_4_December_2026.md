@@ -95,7 +95,7 @@ Read the first row once, then only your row.
 ### The five facts that matter most
 
 1. **Enterlogue is a digital khata for kiryana shops.** The owner types or says "Aslam ko do doodh udhaar diye". A language model reads it. A card appears. The owner checks it and approves. Only then does it become a record in the books. PostgreSQL does all the arithmetic.
-2. **Built and merged on `main` (6 December 2026):** Phases 0 and 1, the entry graph, Task G (G1, G1.5, G2, G3, G4a, G4b with migration 011), Phase 4 steps 1 to 15 and 17 to 19 (Ask's views, tools, SQL search, agent loop, service, reply, scorer, help hook, dashboard measures and the panel, not yet mounted) and Phase 2 steps 1 to 6 (accounts, sessions, sign-in endpoints, shops, members, invitations, API tokens; migrations 012 and 013). G1's entry check ran on 27 of 30 cases. **Not built:** Phase 4 steps 16, 20, 21 and 22, 3A, 3B, Phase 2 steps 7 onwards, Phases 5 and 6 and the research study. Under the submission plan only the study, Phase 4 steps 20 (reduced), 21 and 22, and the paper go ahead. **Added 31 December 2026 on `develop`:** customer records (`crm.py`, migration 014, the Customers page) and Speak once (`assist.py`, `POST /api/assist`), which splits one spoken message into its sales, purchases, payments, expenses, people and follow-ups. **Added 1 January 2027:** the whole message is approved once (`bundle.py`, `POST /api/assist/preview` and `/api/assist/approve`, no migration). The preview does the real posting and takes it back; the approval records every part in one transaction, only if every figure is still the one shown, and a repeat with the same key records nothing. **Added 2 January 2027:** sign-in, sign-up, naming a shop, reader invitations and the Shop and people page (Phase 2 steps 8 and 9, which the submission plan had cut; the product lead asked for them). A shop token still opens a shop from the sign-in page, and a new account needs a sign-up code while `ENTERLOGUE_SIGNUP_CODE` is set. Also on 2 January 2027 (migration 015): products and parties are edited and retired (receipts keep the name they were posted under), low-stock levels, the Open drafts page, PDF bills (`lib/bill.ts`), leads (`leads.py`), customer groups and rounds of WhatsApp reminders.
+2. **Built and merged on `main` (6 December 2026):** Phases 0 and 1, the entry graph, Task G (G1, G1.5, G2, G3, G4a, G4b with migration 011), Phase 4 steps 1 to 15 and 17 to 19 (Ask's views, tools, SQL search, agent loop, service, reply, scorer, help hook, dashboard measures and the panel, not yet mounted) and Phase 2 steps 1 to 6 (accounts, sessions, sign-in endpoints, shops, members, invitations, API tokens; migrations 012 and 013). G1's entry check ran on 27 of 30 cases. **Not built:** Phase 4 steps 16, 20, 21 and 22, 3A, 3B, Phase 2 steps 7 onwards, Phases 5 and 6 and the research study. Under the submission plan only the study, Phase 4 steps 20 (reduced), 21 and 22, and the paper go ahead. **Added 31 December 2026 on `develop`:** customer records (`crm.py`, migration 014, the Customers page) and Speak once (`assist.py`, `POST /api/assist`), which splits one spoken message into its sales, purchases, payments, expenses, people and follow-ups. **Added 1 January 2027:** the whole message is approved once (`bundle.py`, `POST /api/assist/preview` and `/api/assist/approve`, no migration). The preview does the real posting and takes it back; the approval records every part in one transaction, only if every figure is still the one shown, and a repeat with the same key records nothing. **Added 2 January 2027:** sign-in, sign-up, naming a shop, reader invitations and the Shop and people page (Phase 2 steps 8 and 9, which the submission plan had cut; the product lead asked for them). A shop token still opens a shop from the sign-in page, and a new account needs a sign-up code while `ENTERLOGUE_SIGNUP_CODE` is set. Also on 2 January 2027 (migration 015): products and parties are edited and retired (receipts keep the name they were posted under), low-stock levels, the Open drafts page, PDF bills (`lib/bill.ts`), leads (`leads.py`), customer groups and rounds of WhatsApp reminders. Staff (migration 016) write drafts and follow-ups; only an owner posts.
 3. **Nobody except the owner has reviewed any of it.** You are the first other readers. If something looks wrong, say so.
 4. **No code may interpret the user's language, and nothing may spend money.** Section 2 explains both. They shape almost every design choice.
 5. **Every live call to the language models needs the owner's go-ahead.** Tests never call them.
@@ -279,7 +279,7 @@ Earlier migrations (001 to 005) built the platform, tenants, the ledger, receipt
 | 008 | `vocabulary_search` | `pg_trgm` and the similar-name lookup |
 | 009 | `ledger_completion` | Every Phase 1 kind, tenders, checks. **Drops `shops.opening_cash_paisa`** |
 
-Next free numbers are fixed in [section 7](#migration-numbering-010-to-028).
+Next free numbers are fixed in [section 7](#migration-numbering-010-to-029).
 
 ---
 
@@ -448,7 +448,7 @@ Phase 0 -- entry graph -- Phase 1                  (all done)
    Phase 6 (Telegram, release) needs 3B, Phase 4 and Phase 2 (steps 1 to 9); 5 for voice notes
 ```
 
-### Migration numbering (010 to 028)
+### Migration numbering (010 to 029)
 
 Fixed by the 5 December review. **Every phase plan uses these numbers.** `manage.migrate` needs the applied versions to be a contiguous prefix, so migrations **merge and apply in number order**.
 
@@ -460,23 +460,24 @@ Fixed by the 5 December review. **Every phase plan uses these numbers.** `manage
 | 013 | `shops_and_members` | Phase 2 M2 |
 | 014 | `customer_records` | Customer records (built 31 December 2026) |
 | 015 | `shop_upkeep` | Catalogue edits and retiring, reorder levels, draft discard, leads and customer groups (built 2 January 2027) |
-| 016 | `reader_grants` | Phase 2 M3 |
-| 017 | `expense_categories` | Phase 2 M5 |
-| 018 | `ask_views_catalogue` | Phase 2 M6 (after 010) |
-| 019 | `aliases` | Phase 2 M7 |
-| 020 | `number_phrases` | Phase 2 M8 |
-| 021 | `ask_view_aliases` | Phase 2 M9 (after 010) |
-| 022 | `packs` | Phase 2 M10 |
-| 023 | `ask_views_packs` | Phase 2 M11 (after 010) |
-| 024 | `interpretations_clarify` | Phase 3 A11 |
-| 025 | `voice_transcriptions` | Phase 5 step 5.4 |
-| 026 | `telegram_links` | Phase 6 step 6.9 |
-| 027 | `audit_channel` | Phase 6 step 6.10 |
-| 028 | `entry_documents_grants` | Phase 3 B6, only if needed |
+| 016 | `staff` | Staff write drafts, an owner approves them (built 2 January 2027) |
+| 017 | `reader_grants` | Phase 2 M3 |
+| 018 | `expense_categories` | Phase 2 M5 |
+| 019 | `ask_views_catalogue` | Phase 2 M6 (after 010) |
+| 020 | `aliases` | Phase 2 M7 |
+| 021 | `number_phrases` | Phase 2 M8 |
+| 022 | `ask_view_aliases` | Phase 2 M9 (after 010) |
+| 023 | `packs` | Phase 2 M10 |
+| 024 | `ask_views_packs` | Phase 2 M11 (after 010) |
+| 025 | `interpretations_clarify` | Phase 3 A11 |
+| 026 | `voice_transcriptions` | Phase 5 step 5.4 |
+| 027 | `telegram_links` | Phase 6 step 6.9 |
+| 028 | `audit_channel` | Phase 6 step 6.10 |
+| 029 | `entry_documents_grants` | Phase 3 B6, only if needed |
 
-`shop_upkeep` took 015 on 2 January 2027 and did the work of `catalogue_maintenance` and `draft_discard`, which are gone from the list: `reader_grants` is now 016, 017 to 023 keep the numbers shown here, and those after them moved down by one. `customer_records` took 014 on 31 December 2026, so every later number moved up by one. **A phase plan written before that date still shows the old number for 014 to 028: add one.**
+`shop_upkeep` took 015 on 2 January 2027 and did the work of `catalogue_maintenance` and `draft_discard`, which are gone from the list: `staff` took 016. **Use the numbers in this table: every number from 015 on in an older phase plan is out of date.** `customer_records` took 014 on 31 December 2026, so every later number moved up by one. **A phase plan written before that date still shows the old number for 014 to 028: add one.**
 
-Rules that go with it: 010 merges before 011; whichever of 011 and 024 merges second lists every node name of `interpretation_steps`; `provision` (and a restore) creates the NOLOGIN roles `qwiklog_ask_owner` and `qwiklog_ask_reader` that 010 needs; each migration step adds its newest table to the `readiness._database` probe. **A plan that says "next free number" is out of date: use this table.**
+Rules that go with it: 010 merges before 011; whichever of 011 and `interpretations_clarify` merges second lists every node name of `interpretation_steps`; `provision` (and a restore) creates the NOLOGIN roles `qwiklog_ask_owner` and `qwiklog_ask_reader` that 010 needs; each migration step adds its newest table to the `readiness._database` probe. **A plan that says "next free number" is out of date: use this table.**
 
 ### 7.4 The three streams
 

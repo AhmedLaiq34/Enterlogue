@@ -9,6 +9,7 @@ import {
   type EntryPreview,
   type StockEffect,
 } from "../lib/api";
+import { useCan } from "../lib/session";
 import { useApproval } from "../lib/useApproval";
 import { ReceiptButton, ReceiptView } from "./Receipt";
 
@@ -175,6 +176,7 @@ export default function EntryReview({
     bundle,
     onPosted,
   });
+  const posts = useCan("ledger.post");
   const status: ReviewStatus = receipt ? "posted" : busy || unresolved ? "locked" : "open";
   useEffect(() => onStatus(status), [status, onStatus]);
 
@@ -253,7 +255,8 @@ export default function EntryReview({
           {error}
         </p>
       )}
-      <div className="toolbar">
+      {!posts && !changed && !preview.issues.length && <p role="status">Saved. The owner approves it from Open drafts.</p>}
+      {posts && <div className="toolbar">
         <button
           className="btn primary"
           disabled={busy || changed || preview.issues.length > 0 || preview.total_paisa === null}
@@ -268,7 +271,7 @@ export default function EntryReview({
                 ? "Check this approval"
                 : "Retry confirmation"}
         </button>
-      </div>
+      </div>}
     </section>
   );
 }

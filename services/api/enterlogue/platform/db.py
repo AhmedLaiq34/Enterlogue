@@ -18,6 +18,8 @@ ROLE_PERMISSIONS = {
     # members.manage: members, invitations and API tokens; only with a person's session (ADR 003, D1).
     "owner": frozenset({"shop.read", "entry.draft", "ledger.post", "catalogue.write", "model.use", "audit.write",
                         "members.manage"}),
+    # Staff write drafts; an owner approves them (migration 016).
+    "staff": frozenset({"shop.read", "entry.draft", "model.use", "audit.write"}),
     "viewer": frozenset({"shop.read"}),
 }
 
