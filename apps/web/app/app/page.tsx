@@ -14,7 +14,9 @@ import {
   Store,
   Wallet,
   BookOpenText,
+  FileClock,
   Sparkles,
+  UserPlus,
   UserCog,
   Users,
 } from "lucide-react";
@@ -30,6 +32,8 @@ import { ReceiptActions, type Task } from "../../components/Receipt";
 import { Balances } from "../../components/Balances";
 import { Catalogue } from "../../components/Catalogue";
 import { AskPanel } from "../../components/AskPanel";
+import Drafts from "../../components/Drafts";
+import Leads from "../../components/Leads";
 import People from "../../components/People";
 import SignIn, { Brand, ShopSetup } from "../../components/SignIn";
 import { api, type Catalog, type Summary } from "../../lib/api";
@@ -45,6 +49,7 @@ const pages = [
   },
   { id: "speak", name: "Speak once", heading: "Speak once", icon: Sparkles },
   { id: "customers", name: "Customers", heading: "Customers and dues", icon: Users },
+  { id: "leads", name: "Leads", heading: "Leads", icon: UserPlus },
   { id: "capture", name: "New entry", heading: "New entry", icon: ReceiptText },
   {
     id: "entries",
@@ -52,6 +57,7 @@ const pages = [
     heading: "Other entries",
     icon: ClipboardList,
   },
+  { id: "drafts", name: "Open drafts", heading: "Open drafts", icon: FileClock },
   {
     id: "catalogue",
     name: "Catalogue",
@@ -101,6 +107,7 @@ const needs: Partial<Record<View, string>> = {
   speak: "entry.draft",
   capture: "entry.draft",
   entries: "entry.draft",
+  drafts: "entry.draft",
   adjust: "entry.draft",
   questions: "model.use",
 };
@@ -365,6 +372,16 @@ function Workspace({
                   navigate("statements");
                 }}
               />
+            )}
+            {view === "leads" && (
+              <Leads
+                token={data.token}
+                customers={data.catalog.parties.filter((party) => party.role === "customer")}
+                onCustomer={() => void refresh().catch(() => {})}
+              />
+            )}
+            {view === "drafts" && (
+              <Drafts token={data.token} catalog={data.catalog} onPosted={() => void refresh().catch(() => {})} />
             )}
             <div hidden={view !== "capture"}>
               <Capture

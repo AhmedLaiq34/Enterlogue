@@ -10,7 +10,7 @@ from fastapi import Depends, FastAPI, File, Header, HTTPException, Query, Reques
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
-from . import assist, bundle, capture, crm, ledger, readiness
+from . import assist, bundle, capture, crm, leads, ledger, readiness
 from .ai import audit, gateway
 from .ask import measures
 from .ask import service as ask_service
@@ -19,6 +19,7 @@ from .api_models import (
     AskInput, AssistInput, FollowupInput, ProductInput, ProfileInput, SettlementEdit, SettlementInput, SettlementPreview, Tender,
     AcceptInput, ChooseShopInput, LabelInput, LoginInput, LogoutInput, PasswordInput, RegisterInput, ResetInput,
     ShopInput, SpokenApproval, SpokenBundle,
+    LeadEdit, LeadInput, PartyEdit, ProductEdit, RetireInput, VersionInput,
 )
 from .errors import Problem
 from .ledger import reports
@@ -257,9 +258,9 @@ def ready():
 
 
 @app.get("/api/catalog")
-def catalog(cred: Cred):
+def catalog(cred: Cred, retired: bool = False):
     with session(cred, readonly=True) as (conn, shop, _):
-        return catalogue.catalog(conn, shop)
+        return catalogue.catalog(conn, shop, retired)
 
 
 @app.post("/api/products", status_code=201)
@@ -272,6 +273,69 @@ def add_product(body: ProductInput, cred: Cred):
 def add_party(body: PartyInput, cred: Cred):
     with session(cred, capability="catalogue.write") as (conn, shop, _):
         return catalogue.add_party(conn, shop, body.model_dump())
+
+
+@app.put("/api/products/{record_id}", status_code=204)
+def edit_product(record_id: UUID, body: ProductEdit, cred: Cred):
+    with session(cred, capability="catalogue.write") as (conn, shop, _):
+        catalogue.edit(conn, shop, "product", record_id, body.model_dump())
+
+
+@app.put("/api/parties/{record_id}", status_code=204)
+def edit_party(record_id: UUID, body: PartyEdit, cred: Cred):
+    with session(cred, capability="catalogue.write") as (conn, shop, _):
+        catalogue.edit(conn, shop, "party", record_id, body.model_dump())
+
+
+@app.put("/api/products/{record_id}/retired", status_code=204)
+def retire_product(record_id: UUID, body: RetireInput, cred: Cred):
+    with session(cred, capability="catalogue.write") as (conn, shop, _):
+        catalogue.retire(conn, shop, "product", record_id, body.version, body.retired)
+
+
+@app.put("/api/parties/{record_id}/retired", status_code=204)
+def retire_party(record_id: UUID, body: RetireInput, cred: Cred):
+    with session(cred, capability="catalogue.write") as (conn, shop, _):
+        catalogue.retire(conn, shop, "party", record_id, body.version, body.retired)
+
+
+@app.get("/api/leads")
+def list_leads(cred: Cred):
+    with session(cred, capability="shop.read") as (conn, shop, _):
+        return leads.listed(conn, shop, _today())
+
+
+@app.post("/api/leads", status_code=201)
+def add_lead(body: LeadInput, cred: Cred):
+    with session(cred, capability="entry.draft") as (conn, shop, actor):
+        return leads.add(conn, shop, actor, body.model_dump())
+
+
+@app.put("/api/leads/{lead_id}")
+def save_lead(lead_id: UUID, body: LeadEdit, cred: Cred):
+    with session(cred, capability="catalogue.write") as (conn, shop, actor):
+        return leads.save(conn, shop, actor, lead_id, body.model_dump())
+
+
+@app.get("/api/drafts")
+def list_drafts(cred: Cred):
+    with session(cred, capability="entry.draft") as (conn, shop, _):
+        return ledger.open_drafts(conn, shop)
+
+
+@app.post("/api/drafts/{draft_id}/open")
+def open_draft(draft_id: UUID, body: VersionInput, cred: Cred):
+    """The draft's card, worked out again against the books as they are now and saved as its next revision."""
+    with session(cred, capability="entry.draft") as (conn, shop, actor):
+        return ledger.open_again(conn, shop, actor, str(draft_id), body.version)
+
+
+@app.post("/api/drafts/{draft_id}/discard", status_code=204)
+def discard_draft(draft_id: UUID, body: VersionInput, cred: Cred):
+    with session(cred, capability="entry.draft") as (conn, shop, actor):
+        with operation("entry_discard", shop, actor):
+            ledger.discard(conn, shop, str(draft_id), body.version)
+            gateway.audit("draft.discarded", draft_id=str(draft_id), revision=body.version)
 
 
 @app.get("/api/parties/{party_id}/statement", response_model=PartyStatement)
@@ -305,6 +369,12 @@ def party_reminder(party_id: UUID, cred: Cred, language: Literal["roman_urdu", "
     # Only an owner sends reminders, so only an owner is given one.
     with session(cred, capability="entry.draft") as (conn, shop, _):
         return crm.reminder(conn, shop, str(party_id), language, _today())
+
+
+@app.get("/api/crm/reminders")
+def all_reminders(cred: Cred, language: Literal["roman_urdu", "urdu", "english"] = "roman_urdu"):
+    with session(cred, capability="entry.draft") as (conn, shop, _):
+        return crm.reminders(conn, shop, language, _today())
 
 
 @app.post("/api/crm/followups", status_code=201)

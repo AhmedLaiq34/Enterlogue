@@ -5,12 +5,15 @@ export interface Product {
   base_unit?: string;
   sale_price_paisa: number;
   aliases: string[];
+  reorder_level: string | null;
+  version: number;
 }
 export interface Party {
   id: string;
   name: string;
   role: "customer" | "supplier";
   aliases: string[];
+  version: number;
 }
 export interface Catalog {
   products: Product[];
@@ -241,7 +244,14 @@ export interface Summary {
   inventory_paisa: number;
   receivable_paisa: number;
   payable_paisa: number;
-  stock: { product_id: string; name: string; quantity: string; unit: string }[];
+  stock: {
+    product_id: string;
+    name: string;
+    quantity: string;
+    unit: string;
+    reorder_level: string | null;
+    low: boolean; // at or below the reorder level
+  }[];
   recent: {
     event_id: string;
     kind: EventKind;
@@ -274,6 +284,8 @@ export interface ReceiptRecord {
   text: string;
   original_transcript: string | null;
   party_name: string | null;
+  party_id: string | null;
+  shop_name: string;
   reason: string | null;
   reference_date: string | null;
   category: ExpenseCategory | null;

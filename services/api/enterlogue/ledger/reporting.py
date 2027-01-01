@@ -23,9 +23,11 @@ def summary(conn, shop_id):
             FROM ledger_lines WHERE shop_id = %(shop)s GROUP BY product_id
         ), stock_rows AS (
             SELECT p.id AS product_id, p.name, p.unit,
-                   trim_scale(coalesce(m.quantity, 0))::text AS quantity
+                   trim_scale(coalesce(m.quantity, 0))::text AS quantity,
+                   trim_scale(p.reorder_level)::text AS reorder_level,
+                   coalesce(m.quantity, 0) <= coalesce(p.reorder_level, -1) AS low
             FROM products p LEFT JOIN movements m ON m.product_id = p.id
-            WHERE p.shop_id = %(shop)s
+            WHERE p.shop_id = %(shop)s AND (p.retired_at IS NULL OR coalesce(m.quantity, 0) <> 0)
         ), recent_rows AS (
             SELECT id AS event_id, kind, total_paisa, business_date, posting_seq
             FROM ledger_events WHERE shop_id = %(shop)s ORDER BY posting_seq DESC LIMIT 20
@@ -47,15 +49,22 @@ def summary(conn, shop_id):
     return {key: int(value) if key.endswith("_paisa") else value for key, value in row.items()}
 
 
+def _name(record, event="e"):
+    """SQL for the name `record` had when the event was posted."""
+    return f"""(SELECT n.name FROM record_names n WHERE (n.shop_id, n.record_id) = ({record}.shop_id, {record}.id)
+                AND n.since <= {event}.recorded_at ORDER BY n.since DESC LIMIT 1)"""
+
+
 def receipt_detail(conn, shop_id, event_id):
     """Trace a posted event to its source words, invoice lines, payments and journal."""
     event_id = valid_id(event_id)
     if event_id is None:
         raise Problem(404, "Receipt not found.")
     event = conn.execute(
-        """
+        f"""
         SELECT e.id::text AS event_id, e.kind, e.business_date::text, e.total_paisa,
-               e.due_paisa, e.paid_paisa, d.text, d.original_transcript, party.name AS party_name,
+               e.due_paisa, e.paid_paisa, d.text, d.original_transcript, {_name("party")} AS party_name, e.party_id::text,
+               (SELECT s.name FROM shops s WHERE s.id = e.shop_id) AS shop_name,
                e.reason, e.reference_date::text, e.original_event_id::text, e.replaces_event_id::text,
                (SELECT r.id::text FROM ledger_events r
                 WHERE (r.shop_id, r.original_event_id) = (e.shop_id, e.id) AND r.kind = 'reversal') AS reversed_by,
@@ -82,10 +91,11 @@ def receipt_detail(conn, shop_id, event_id):
     event["category"] = next((row["category"] for row in journal if row["category"]), None)
     event["journal"] = journal
     lines = conn.execute(
-        """
-        SELECT p.name, trim_scale(l.quantity)::text AS quantity, p.unit, l.unit_price_paisa,
+        f"""
+        SELECT {_name("p")} AS name, trim_scale(l.quantity)::text AS quantity, p.unit, l.unit_price_paisa,
                l.discount_paisa, l.net_paisa
         FROM ledger_lines l
+        JOIN ledger_events e ON (e.shop_id, e.id) = (l.shop_id, l.event_id)
         JOIN products p ON (p.shop_id, p.id) = (l.shop_id, l.product_id)
         WHERE l.shop_id = %s AND l.event_id = %s ORDER BY l.line_no
         """,

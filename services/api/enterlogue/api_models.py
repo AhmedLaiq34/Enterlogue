@@ -37,6 +37,31 @@ class ProductInput(Body):
     unit: ShortText
     sale_price_paisa: int = Field(ge=0, le=2**53 - 1)
     aliases: list[ShortText] = Field(default_factory=list, max_length=32)
+    reorder_level: Annotated[str, StringConstraints(max_length=20)] | None = None
+
+
+class ProductEdit(Body):
+    """The product as the form shows it. Its unit never changes."""
+    version: int = Field(ge=1)
+    name: ShortText
+    sale_price_paisa: int = Field(ge=0, le=2**53 - 1)
+    aliases: list[ShortText] = Field(max_length=32)
+    reorder_level: Annotated[str, StringConstraints(max_length=20)] | None
+
+
+class PartyEdit(Body):
+    version: int = Field(ge=1)
+    name: ShortText
+    aliases: list[ShortText] = Field(max_length=32)
+
+
+class RetireInput(Body):
+    version: int = Field(ge=1)
+    retired: bool
+
+
+class VersionInput(Body):
+    version: int = Field(ge=1)
 
 
 class PartyInput(Body):
@@ -53,6 +78,21 @@ class ProfileInput(Body):
     notes: Annotated[str, StringConstraints(max_length=2000)] | None = None
     payment_days: int | None = Field(default=None, ge=0, le=365)
     credit_limit_paisa: int | None = Field(default=None, ge=0, le=2**53 - 1)
+    groups: list[Annotated[str, StringConstraints(max_length=40)]] = Field(default_factory=list, max_length=10)
+
+
+class LeadInput(Body):
+    name: ShortText
+    phone: Annotated[str, StringConstraints(max_length=40)] | None = None
+    wants: Annotated[str, StringConstraints(max_length=500)] | None = None
+    value_paisa: int | None = Field(default=None, ge=0, le=2**53 - 1)
+    next_date: Annotated[date, Field(strict=False)] | None = None
+
+
+class LeadEdit(LeadInput):
+    version: int = Field(ge=1)
+    stage: Literal["new", "contacted", "quoted", "won", "lost"]
+    party_id: Annotated[UUID, Field(strict=False)] | None = None  # the customer a won lead already is
 
 
 class FollowupInput(Body):

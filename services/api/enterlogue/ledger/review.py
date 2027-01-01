@@ -146,8 +146,8 @@ def inspect_payload(conn, shop_id, payload):
     products = {}
     if ids:
         products = {
-            str(row["id"]): row["unit"] for row in conn.execute(
-                "SELECT id, unit FROM products WHERE shop_id = %s AND id = ANY(%s::uuid[])",
+            str(row["id"]): row for row in conn.execute(
+                "SELECT id, name, unit, retired_at FROM products WHERE shop_id = %s AND id = ANY(%s::uuid[])",
                 (shop_id, sorted(ids)),
             ).fetchall()
         }
@@ -168,10 +168,12 @@ def inspect_payload(conn, shop_id, payload):
         unit = line.get("quoted_unit")
         if unit is not None and (not isinstance(unit, str) or not unit.strip() or len(unit) > 160):
             raise Problem(422, f"Line {n}: the quoted unit must be short text.")
-        if unit and product in products and base_unit(products[product]) != base_unit(unit):
-            issues.append(f"Line {n}: the spoken unit is {unit}. Re-enter quantity and price in {products[product]}.")
+        if unit and product in products and base_unit(products[product]["unit"]) != base_unit(unit):
+            issues.append(f"Line {n}: the spoken unit is {unit}. Re-enter quantity and price in {products[product]['unit']}.")
         if product not in products:
             issues.append(f"Line {n}: choose a product from this shop.")
+        elif products[product]["retired_at"]:
+            issues.append(f"Line {n}: {products[product]['name']} is retired. Bring it back in Catalogue first.")
         value = line.get("quantity")
         quantity = Decimal(value) if isinstance(value, str) and QUANTITY.fullmatch(value) else None
         price = line.get("unit_price_paisa")
@@ -219,12 +221,14 @@ def inspect_payload(conn, shop_id, payload):
     if party is not None:
         pid = valid_id(party)
         row = conn.execute(
-            "SELECT role FROM parties WHERE shop_id = %s AND id = %s", (shop_id, pid)
+            "SELECT name, role, retired_at FROM parties WHERE shop_id = %s AND id = %s", (shop_id, pid)
         ).fetchone() if pid else None
         if not row:
             issues.append("Choose a party from this shop.")
         elif kind in ("sale", "purchase") and row["role"] != ("customer" if kind == "sale" else "supplier"):
             issues.append("Choose a customer for a sale or a supplier for a purchase.")
+        elif row["retired_at"]:
+            issues.append(f"{row['name']} is retired. Bring them back in Catalogue first.")
     elif due:
         issues.append("Choose the customer or supplier who owes or is owed the remaining balance.")
     return list(dict.fromkeys(issues)), lines, total, due, legs
