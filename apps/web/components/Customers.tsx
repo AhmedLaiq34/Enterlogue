@@ -314,6 +314,7 @@ function FollowupForm({ token, partyId, onSaved }: { token: string; partyId: str
 
 export default function Customers({ token, onStatement }: { token: string; onStatement: (partyId: string) => void }) {
   const writes = useCan("entry.draft");
+  const edits = useCan("catalogue.write");
   const [role, setRole] = useState<Party["role"]>("customer");
   const [data, setData] = useState<PartyOverview | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
@@ -545,7 +546,7 @@ export default function Customers({ token, onStatement }: { token: string; onSta
               <FollowupList items={party.followups} today={data.today} busy={busy} onDone={finish} />
             )}
           </section>
-          {writes && <ProfileForm
+          {edits && <ProfileForm
             key={`${party.id}:${party.version}`}
             token={token}
             party={party}

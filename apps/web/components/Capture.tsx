@@ -30,6 +30,7 @@ import {
   type SpokenQuantity,
 } from "../lib/api";
 import AudioCapture from "./AudioCapture";
+import { useCan } from "../lib/session";
 import { confirmRequest, ownReceipt } from "../lib/correction";
 import { StockChange } from "./EntryReview";
 import { ReceiptButton } from "./Receipt";
@@ -278,6 +279,7 @@ export function Review({
   // An approval was sent and its outcome is unknown, so the draft must not change.
   const [unresolved, setUnresolved] = useState(recovered);
   const [reloaded, setReloaded] = useState(recovered);
+  const posts = useCan("ledger.post");
   const lock = useRef(false);
   const frozen = !!busy || unresolved;
   // In a spoken message the summary shows what the service works out, such as too little stock.
@@ -852,6 +854,9 @@ export function Review({
           {error}
         </p>
       )}
+      {!posts && !dirty && !issues.length && (
+        <p role="status">Saved. The owner approves it from Open drafts.</p>
+      )}
       <div className="toolbar">
         <button
           className={`btn ${dirty ? "primary" : "secondary"}`}
@@ -861,7 +866,7 @@ export function Review({
           <Save size={16} aria-hidden />
           {busy === "save" ? "Saving…" : "Save revision"}
         </button>
-        {!part && <button
+        {!part && posts && <button
           className={`btn ${dirty ? "secondary" : "primary"}`}
           disabled={
             !!busy ||

@@ -289,7 +289,7 @@ def test_the_owner_functions_refuse_a_viewer_a_stranger_and_a_dead_session(dispo
     calls = ("SELECT * FROM public.qwiklog_members(%s)", "SELECT * FROM public.qwiklog_tokens(%s)",
              "SELECT * FROM public.qwiklog_invitations(%s)",
              "SELECT public.qwiklog_issue_token(%s, 'x', repeat('e', 64))",
-             "SELECT public.qwiklog_create_invitation(%s, repeat('f', 64), NULL, now() + interval '1 day')")
+             "SELECT public.qwiklog_create_invitation(%s, repeat('f', 64), NULL, now() + interval '1 day', 'staff')")
     for digest in (cred(viewer).digest, cred(stranger).digest, "0" * 64):
         for call in calls:
             with writer() as conn:
@@ -320,7 +320,7 @@ def test_an_accepted_invitation_cannot_promote_an_existing_owner(disposable_data
     me = signed_in(owner_id, shop)
     code_hash = "a" * 64
     with writer() as conn:
-        conn.execute("SELECT public.qwiklog_create_invitation(%s, %s, NULL, now() + interval '1 day')",
+        conn.execute("SELECT public.qwiklog_create_invitation(%s, %s, NULL, now() + interval '1 day', 'staff')",
                      (cred(me).digest, code_hash))
         conn.execute("SELECT public.qwiklog_accept_invitation(%s, %s)", (cred(me).digest, code_hash))
     with migrator() as conn:

@@ -17,6 +17,7 @@ def _database():
     # The reader also switches to the Ask role and reads its newest view (migration 010).
     for name, queries in (("ENTERLOGUE_WRITER_DSN", ("SELECT 1 FROM public.leads LIMIT 0",
                                                   "SELECT public.qwiklog_authenticate_session('')",
+                                                  "SELECT 'public.qwiklog_actor_can_draft()'::regprocedure",
                                                   "SELECT 'public.qwiklog_create_shop(text, text)'::regprocedure")),
                           ("ENTERLOGUE_READER_DSN", ("SET LOCAL ROLE qwiklog_ask_reader",
                                                   "SELECT 1 FROM ask.sale_lines LIMIT 0"))):

@@ -16,6 +16,7 @@ import {
   type Tender,
 } from "../lib/api";
 import { confirmRequest, ownReceipt } from "../lib/correction";
+import { useCan } from "../lib/session";
 import { ReceiptButton } from "./Receipt";
 
 type Props = {
@@ -61,6 +62,7 @@ export default function PaymentReview({
   const [stale, setStale] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const posts = useCan("ledger.post");
   const lock = useRef(false);
   const customer = statement.role === "customer";
   const changed =
@@ -351,7 +353,10 @@ export default function PaymentReview({
               </tbody>
             </table>
           </div>
-          <div>
+          {!posts && !changed && !preview.issues.length && (
+            <p role="status">Saved. The owner approves it from Open drafts.</p>
+          )}
+          {posts && <div>
             <button
               type="button"
               className="btn primary"
@@ -362,7 +367,7 @@ export default function PaymentReview({
                 ? "Retry confirmation"
                 : "Confirm payment · revision " + preview.version}
             </button>
-          </div>
+          </div>}
         </>
       )}
     </section>
