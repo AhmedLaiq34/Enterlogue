@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import Image from "next/image";
 import { ArrowRight, Eye, EyeOff, KeyRound, Lock, Store } from "lucide-react";
 import { api, sendJson } from "../lib/api";
@@ -173,8 +173,17 @@ export default function SignIn({
   const [name, setName] = useState("");
   const [code, setCode] = useState("");
   const [token, setToken] = useState("");
+  const [signupCode, setSignupCode] = useState("");
+  const [needsCode, setNeedsCode] = useState(false);
   const [info, setInfo] = useState("");
   const { busy, error, setError, run } = useRun();
+  useEffect(() => {
+    if (mode !== "register") return;
+    api<{ signup_code: boolean }>("", "/api/auth/options").then(
+      (options) => setNeedsCode(options.signup_code),
+      (cause) => setError(errorMessage(cause)),
+    );
+  }, [mode, setError]);
   async function send() {
     setInfo("");
     if (mode === "token") return onToken(token.trim());
@@ -187,7 +196,7 @@ export default function SignIn({
       return;
     }
     await onSession(
-      mode === "register" ? await register(identifier, password, name) : await signIn(identifier, password),
+      mode === "register" ? await register(identifier, password, name, signupCode) : await signIn(identifier, password),
     );
   }
   function submit(e: FormEvent) {
@@ -231,6 +240,13 @@ export default function SignIn({
           <label className="field">
             Your name (optional)
             <input dir="auto" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" maxLength={80} />
+          </label>
+        )}
+        {mode === "register" && needsCode && (
+          <label className="field">
+            Sign-up code
+            <input value={signupCode} onChange={(e) => setSignupCode(e.target.value)} autoComplete="off" maxLength={128} required />
+            <small>New accounts need a code from Enterlogue for now.</small>
           </label>
         )}
         {mode === "reset" && (

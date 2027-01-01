@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import os
+import secrets
 
 import psycopg
 from psycopg.rows import dict_row
@@ -32,10 +33,20 @@ def clear_cookie(response) -> None:
     response.delete_cookie(COOKIE, path="/", httponly=True, samesite="lax", secure=cookie_secure())
 
 
-def register(identifier, password, display_name, *, ip) -> None:
+def signup_code() -> str:
+    """The code a new account needs, while sign-up is not open to everyone. Empty means it is open."""
+    return os.getenv("ENTERLOGUE_SIGNUP_CODE", "").strip()
+
+
+def register(identifier, password, display_name, code=None, *, ip) -> None:
     """The same answer whether or not the identifier is taken (the caller returns REGISTERED)."""
     with accounts.writer() as conn:
         ratelimit.check(conn, "register", ip=ip)
+        needed = signup_code()
+        if needed and not secrets.compare_digest((code or "").strip().encode(), needed.encode()):
+            accounts.record_event(conn, "register", False, ip=ip)  # counted, so the code cannot be guessed
+            conn.commit()
+            raise Problem(403, "That sign-up code is not right. Ask Enterlogue for one.")
     accounts.register(identifier, password, display_name, ip=ip)
 
 

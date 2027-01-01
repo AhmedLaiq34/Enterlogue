@@ -393,6 +393,7 @@ class RegisterInput(Body):
     identifier: Annotated[str, StringConstraints(min_length=1, max_length=254)]
     password: Secret
     display_name: Annotated[str, StringConstraints(max_length=80)] | None = None
+    signup_code: Annotated[str, StringConstraints(max_length=128)] | None = None
 
 
 class LoginInput(Body):

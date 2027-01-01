@@ -40,8 +40,13 @@ export async function signIn(identifier: string, password: string): Promise<Sess
 }
 
 // Registering answers the same whether or not the address is taken, so signing in is what tells them apart.
-export async function register(identifier: string, password: string, name: string): Promise<Session> {
-  await api("", "/api/auth/register", sendJson("POST", { identifier, password, display_name: name.trim() || null }));
+export async function register(identifier: string, password: string, name: string, code = ""): Promise<Session> {
+  await api("", "/api/auth/register", sendJson("POST", {
+    identifier,
+    password,
+    display_name: name.trim() || null,
+    signup_code: code.trim() || null,
+  }));
   try {
     return await signIn(identifier, password);
   } catch (cause) {
