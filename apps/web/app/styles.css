@@ -769,6 +769,9 @@ tbody tr:last-child > * {
     transition: none;
   }
 }
+a.btn {
+  text-decoration: none;
+}
 .groups {
   display: block;
   color: var(--muted);

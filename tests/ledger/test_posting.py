@@ -312,6 +312,7 @@ def test_receipt_traces_original_words_and_discount_and_is_shop_scoped(shop, new
     assert record == {
         "event_id": event_id, "business_date": day["business_date"].isoformat(),
         "kind": "purchase", "text": "Owner-corrected entry", "party_name": "Noor",
+        "party_id": shop.supplier_id, "shop_name": "Ledger Test Shop",
         "original_transcript": "Original voice entry",
         "total_paisa": 400, "discount_paisa": 50, "due_paisa": 100, "paid_paisa": 300,
         "reason": None, "reference_date": None, "original_event_id": None, "replaces_event_id": None,
