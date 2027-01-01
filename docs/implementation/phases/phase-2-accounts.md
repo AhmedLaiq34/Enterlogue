@@ -269,6 +269,8 @@ Session body (also returned for a bearer credential, with `user` and `csrf_token
 
 ### Step 8. Web: session client, sign-in and register (2.1d)
 
+> **Built 2 January 2027, with one change.** The shop token stays as a second way to sign in, so the demo and operator shops keep opening. `api(token, ...)` keeps its argument: an empty token means the session cookie. Invitation links carry the code after `#`, so it is never in a server log.
+
 **Goal.** The page signs in with a password and no longer asks for a shop token.
 
 **Files.** Create `apps/web/lib/session.ts`, `apps/web/components/SignIn.tsx`, `apps/web/components/Register.tsx`, `apps/web/tests/session.test.mjs`. Change `apps/web/app/page.tsx`, `apps/web/lib/api.ts`, and every caller of `api(token, ...)`: `components/Adjust.tsx`, `AudioCapture.tsx`, `Balances.tsx`, `Catalogue.tsx`, `Correction.tsx`, `EntryReview.tsx`, `Statements.tsx`, `Capture.tsx`, `ReturnItems.tsx`, `OtherEntries.tsx`, `PaymentReview.tsx`, `Questions.tsx`, `Reports.tsx`, `Receipt.tsx`, `lib/useApproval.ts`. Update `apps/web/e2e/fixtures.mjs` (`signIn`) and `tests/e2e/serve.py` (`/api/e2e/shop` also makes a user: it returns `{token, identifier, password}`, so API-style e2e helpers keep using the token).
@@ -286,6 +288,8 @@ Session body (also returned for a bearer credential, with `user` and `csrf_token
 **Stream.** C. **Depends on.** 3. Merge in one step: the signature change touches every component and cannot be split without a broken build.
 
 ### Step 9. Web: shop, members, tokens and the viewer's page (2.1d)
+
+> **Built 2 January 2027,** except the API token screen (`AccessTokens.tsx`), which is still to do. What a viewer may not do is hidden through the `Access` context in `lib/session.ts`.
 
 **Goal.** Create a shop, invite and remove viewers, manage tokens, and hide forms a viewer cannot use.
 

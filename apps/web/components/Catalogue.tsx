@@ -13,6 +13,7 @@ import {
   sendJson,
   type Catalog,
 } from "../lib/api";
+import { useCan } from "../lib/session";
 import { errorMessage } from "../lib/errorMessage";
 
 type CatalogueKind = "product" | "party";
@@ -29,6 +30,7 @@ function CataloguePanel({
   onChanged: () => Promise<void>;
 }) {
   const isProduct = kind === "product";
+  const writes = useCan("catalogue.write");
   const [busy, setBusy] = useState(false);
   const [success, setSuccess] = useState("");
   const [error, setError] = useState("");
@@ -88,8 +90,8 @@ function CataloguePanel({
   }
 
   return (
-    <div className="tool-grid">
-      <section className="card">
+    <div className={writes ? "tool-grid" : undefined}>
+      {writes && <section className="card">
         <div className="card-head">
           <div>
             <p className="eyebrow">Shop setup</p>
@@ -174,7 +176,7 @@ function CataloguePanel({
             </button>
           </div>
         </form>
-      </section>
+      </section>}
       <section className="card">
         <div className="card-head">
           <h2 className="section-title">

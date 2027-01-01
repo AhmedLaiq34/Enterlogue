@@ -30,7 +30,7 @@ State of `main` now (differs from the status page and build plan section 19, whi
 | Phase 4 step 22 (remove old Ask) | **Kept, last, skip if out of time** | Cleanup only; the demo does not need it |
 | Phase 4 step 20 (gate) | **Reduced**: one live run of 16 questions, section 4 | Development numbers for the paper's system section |
 | The paper (R3, shrunk), section 5 | **Kept** | The deliverable |
-| Phase 2 steps 7 to 29 | Cut until after submission | Web sign-in, catalogue and vocabulary are not in the demo path. Steps 1 to 6 are merged and stay |
+| Phase 2 steps 7 and 10 to 29 (steps 8 and 9, the sign-in pages, were built on 2 January 2027 at the product lead's request) | Cut until after submission | Web sign-in, catalogue and vocabulary are not in the demo path. Steps 1 to 6 are merged and stay |
 | 3A steps A1 to A3 (PRs 56, 58, 59, built) | **Kept: review and merge** (59 is a draft that waits for its short live check L1) | Already built; CI green |
 | 3A steps A4 to A15 | Cut until after submission | Not built |
 | 3B (every kind by sentence) | Cut | Entry for sales and purchases is the demo's entry story |

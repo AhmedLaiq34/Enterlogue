@@ -269,6 +269,7 @@ Removed in Phase 0: the offline rule parser and question interpreter and their u
 | An entry of more than 4 items is refused with "split it" on the default model, after the read call has spent its tokens | `capture/graph.py` | Replace in task 3.2 with a measured limit (target 8 items) and chunking above it. A limit, not a substitute path. Added 1 Dec 2026 |
 | No stated discount means zero. Not when the review heard a discount, or the words mention one: then it is blank | `capture/guard.py`, `ledger/review.py` | Keep: shown before approval |
 | An unreadable `Retry-After` from Groq means waiting 60 seconds | `ai/gateway.py` | Keep |
+| If browser storage is blocked, a shop token is not remembered after a reload. A password sign-in uses a cookie and is not affected | `apps/web/app/app/page.tsx` | Keep while shop tokens open the page. Found unlisted on 2 Jan 2027 |
 | If browser storage is blocked, the remembered party on Statements is not kept after a reload | `components/Statements.tsx` | Keep: the selection works for this visit |
 | If browser storage is blocked, an unresolved approval cannot be recovered after a reload. The card says to keep the tab open | `apps/web/components/Capture.tsx`, `PaymentReview.tsx`, `lib/useApproval.ts` | Keep: the person is told. Added for entries in 0.3 |
 | The study shrinks to 24 question families if review time or quota runs short | Research protocol (R1, R2) | **Now the plan, not a fallback (owner, 6 Dec 2026):** the submission study uses 24 families, in two forms. Declared before the set was written |

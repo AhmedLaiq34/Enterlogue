@@ -464,19 +464,28 @@ export class ApiError extends Error {
   }
 }
 
+// Sent with every change made under a password session (lib/session.ts sets it).
+let csrfToken = "";
+export function setCsrfToken(token: string) {
+  csrfToken = token;
+}
+
+// An empty token means the session cookie, which the browser sends by itself.
 export async function api<T>(
   token: string,
   path: string,
   options: RequestInit = {},
 ): Promise<T> {
   const headers = new Headers(options.headers);
-  headers.set("Authorization", `Bearer ${token}`);
+  if (token) headers.set("Authorization", `Bearer ${token}`);
+  else if (csrfToken && (options.method ?? "GET") !== "GET") headers.set("X-CSRF-Token", csrfToken);
   headers.set("Accept", "application/json");
   const response = await fetch(path, {
     ...options,
     headers,
     cache: "no-store",
   });
+  if (response.status === 204) return undefined as T;
   let data;
   try {
     data = await response.json();
