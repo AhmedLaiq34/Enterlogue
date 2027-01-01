@@ -122,8 +122,15 @@ def operation(role, shop, actor):
 @app.post("/api/auth/register", status_code=202)
 def register(body: RegisterInput, request: Request):
     csrf.check_origin(request)
-    auth.register(body.identifier, body.password, body.display_name, ip=ratelimit.client_ip(request))
+    auth.register(body.identifier, body.password, body.display_name, body.signup_code,
+                  ip=ratelimit.client_ip(request))
     return {"detail": auth.REGISTERED}
+
+
+@app.get("/api/auth/options")
+def auth_options():
+    """What the sign-up form must ask for."""
+    return {"signup_code": bool(auth.signup_code())}
 
 
 @app.post("/api/auth/login")

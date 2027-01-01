@@ -235,3 +235,21 @@ def test_the_session_body_gives_each_role_its_capabilities():
     assert "members.manage" in owner["capabilities"] and "model.use" in owner["capabilities"]
     assert viewer_body["shop"]["role"] == "viewer" and viewer_body["capabilities"] == ["shop.read"]
     assert viewer_browser.get("/api/catalog").status_code == 200
+
+
+def test_sign_up_needs_the_code_while_one_is_set(monkeypatch):
+    browser = client()
+    assert browser.get("/api/auth/options").json() == {"signup_code": False}
+    monkeypatch.setenv("ENTERLOGUE_SIGNUP_CODE", "chai-doodh")
+    assert browser.get("/api/auth/options").json() == {"signup_code": True}
+    who = {"identifier": new_identifier(), "password": PASSWORD}
+
+    def register(**given):
+        return browser.post("/api/auth/register", json={**who, **given})
+    for given in ({}, {"signup_code": "wrong"}):
+        refused = register(**given)
+        assert refused.status_code == 403 and "sign-up code" in refused.text
+    assert browser.post("/api/auth/login", json=who).status_code == 401
+    assert register(signup_code=" chai-doodh ").status_code == 202
+    assert browser.post("/api/auth/login", json=who).status_code == 200
+    assert [register(signup_code="guess").status_code for _ in range(3)] == [403, 403, 429]
