@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { CalendarCheck, Check, MessageCircle, RefreshCw } from "lucide-react";
+import MessageRound from "./MessageRound";
 import { useCan } from "../lib/session";
 import { api, fromPkr, money, sendJson, toPkr, type Party } from "../lib/api";
 import {
@@ -143,6 +144,7 @@ function ProfileForm({
     days: party.payment_days?.toString() ?? "",
     limit: toPkr(party.credit_limit_paisa),
     notes: party.notes ?? "",
+    groups: party.groups.join(", "),
   });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -168,6 +170,7 @@ function ProfileForm({
           notes: form.notes.trim() || null,
           payment_days: form.days.trim() ? Number(form.days) : null,
           credit_limit_paisa: limit,
+          groups: form.groups.split(",").map((name) => name.trim()).filter(Boolean),
         }),
       );
       onSaved();
@@ -215,6 +218,11 @@ function ProfileForm({
               />
             </label>
           )}
+          <label className="field">
+            Groups
+            <input dir="auto" placeholder="Dealers, Eid list" value={form.groups} onChange={(e) => set({ groups: e.target.value })} />
+            <small>Separate groups with commas.</small>
+          </label>
         </div>
         <label className="field">
           Notes
@@ -309,6 +317,8 @@ export default function Customers({ token, onStatement }: { token: string; onSta
   const [role, setRole] = useState<Party["role"]>("customer");
   const [data, setData] = useState<PartyOverview | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
+  const [group, setGroup] = useState("");
+  const [messaging, setMessaging] = useState(false);
   const [party, setParty] = useState<PartyDetail | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -365,6 +375,8 @@ export default function Customers({ token, onStatement }: { token: string; onSta
   }
 
   const customers = role === "customer";
+  const groups = Array.from(new Set(data?.parties.flatMap((row) => row.groups) ?? [])).sort();
+  const rows = data?.parties.filter((row) => !group || row.groups.includes(group)) ?? [];
   const due = data?.followups.filter((item) => item.due_date !== null && item.due_date <= data.today) ?? [];
   const later = data?.followups.filter((item) => item.due_date !== null && item.due_date > data.today) ?? [];
   return (
@@ -381,12 +393,27 @@ export default function Customers({ token, onStatement }: { token: string; onSta
                 setRole(id);
                 setSelected(null);
                 setData(null);
+                setGroup("");
+                setMessaging(false);
               }}
             >
               {id === "customer" ? "Who owes me" : "Whom I owe"}
             </button>
           ))}
         </div>
+        {groups.length > 0 && (
+          <select aria-label="Group" value={group} onChange={(e) => setGroup(e.target.value)}>
+            <option value="">Every group</option>
+            {groups.map((name) => (
+              <option key={name}>{name}</option>
+            ))}
+          </select>
+        )}
+        {writes && customers && (
+          <button type="button" className="btn secondary" aria-expanded={messaging} onClick={() => setMessaging(!messaging)}>
+            <MessageCircle size={15} aria-hidden /> Message customers
+          </button>
+        )}
         <button type="button" className="btn quiet" disabled={busy} onClick={() => void load()}>
           <RefreshCw size={15} aria-hidden /> Refresh
         </button>
@@ -397,6 +424,9 @@ export default function Customers({ token, onStatement }: { token: string; onSta
         </p>
       )}
       {!data && busy && <p role="status">Loading…</p>}
+      {data && messaging && (
+        <MessageRound key={group} token={token} customers={rows} group={group} onReminded={(id) => void logReminder(id)} />
+      )}
       {data && (
         <>
           <div className="metric-grid">
@@ -443,7 +473,7 @@ export default function Customers({ token, onStatement }: { token: string; onSta
                     </tr>
                   </thead>
                   <tbody>
-                    {data.parties.map((row) => (
+                    {rows.map((row) => (
                       <tr key={row.id}>
                         <th scope="row">
                           <button
@@ -455,6 +485,7 @@ export default function Customers({ token, onStatement }: { token: string; onSta
                             {row.name}
                           </button>
                           {row.over_limit && <span className="badge late">Over limit</span>}
+                          {row.groups.length > 0 && <small className="groups">{row.groups.join(", ")}</small>}
                         </th>
                         <td>{money(row.balance_paisa)}</td>
                         {[row.not_due_paisa, row.days_1_30_paisa, row.days_31_60_paisa, row.days_over_60_paisa].map(

@@ -191,3 +191,18 @@ async def test_the_pitch_records_are_added_once_and_the_books_balance(client):
     assert sum(f["due_date"] == str(TODAY) for f in overview["followups"]) == 2
     accounts = ok(await client.get("/api/reports/trial-balance"))
     assert accounts["total_paisa"] == 0
+
+
+async def test_a_round_reminds_everyone_who_is_late(client):
+    for name, days in (("Late One", 40), ("Later Two", 90), ("In Time", 1)):
+        made = ok(await client.post("/api/parties", json={"name": name, "role": "customer"}))["id"]
+        await owes(client, made, 50000, days_ago=days)
+    first = ok(await client.get("/api/crm/reminders"))
+    names = [row["name"] for row in first]
+    assert names.index("Later Two") < names.index("Late One") and "In Time" not in names
+    row = first[names.index("Later Two")]
+    assert row["url"] is None and row["last_reminded"] is None and "PKR 500" in row["text"]
+    ok(await client.put(f"/api/crm/parties/{row['party_id']}/profile", json={"version": 0, "phone": "0300 1234567"}))
+    ok(await client.post("/api/crm/followups", json={"party_id": row["party_id"], "kind": "reminder", "note": "Sent"}))
+    row = next(r for r in ok(await client.get("/api/crm/reminders")) if r["name"] == "Later Two")
+    assert row["url"].startswith("https://wa.me/923001234567") and row["last_reminded"] == str(TODAY)

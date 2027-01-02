@@ -28,6 +28,8 @@ export function postedAmount(kind: EventKind, amount: number) {
 
 // What the page does when someone asks to return items from, or correct, a posted entry.
 export type Task = { type: "return" | "correction"; eventId: string };
+import { BillActions } from "./Bill";
+
 export const ReceiptActions = createContext<((task: Task) => void) | null>(null);
 
 // The verb for each tender row of a receipt. A reversal and a count are shown by their journal alone,
@@ -297,6 +299,7 @@ function Details({
           </table>
         </div>
       </details>
+      {receipt.kind === "sale" && !receipt.reversed_by && <BillActions token={token} receipt={receipt} />}
       {onStart && (
         <div className="toolbar">
           {merchandise &&

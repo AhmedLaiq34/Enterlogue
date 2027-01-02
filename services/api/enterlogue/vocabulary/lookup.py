@@ -18,9 +18,9 @@ THRESHOLD = 0.2
 _SCORE = ("(SELECT max(public.similarity(term, label)) FROM unnest(%s::text[]) AS term,"
           " unnest(array_prepend(r.name, r.aliases)) AS label) AS score")
 _PRODUCTS = ("SELECT r.id::text AS id, r.name, r.unit, r.sale_price_paisa, r.aliases, " + _SCORE +
-             " FROM public.products AS r WHERE r.shop_id = %s")
+             " FROM public.products AS r WHERE r.shop_id = %s AND r.retired_at IS NULL")
 _PARTIES = ("SELECT r.id::text AS id, r.name, NULL AS unit, NULL AS sale_price_paisa, r.aliases, " + _SCORE +
-            " FROM public.parties AS r WHERE r.shop_id = %s AND r.role = %s")
+            " FROM public.parties AS r WHERE r.shop_id = %s AND r.role = %s AND r.retired_at IS NULL")
 
 
 def _find(conn, shop_id, kind, terms):

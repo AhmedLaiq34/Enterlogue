@@ -305,6 +305,8 @@ Session body (also returned for a bearer credential, with `user` and `csrf_token
 
 ### Step 10. Catalogue maintenance: edit, history, receipts as posted (2.2)
 
+> **Built 2 January 2027 in migration 015 (`shop_upkeep`),** simpler than below: products and parties are replaced whole with `PUT` and a `version`; the unit never changes; only names are kept as history (`record_names`), because prices are on the posted lines already.
+
 **Goal.** The owner renames a product or party and changes a price, with every earlier version kept and old receipts unchanged.
 
 **Files.** Migration M4 (015, first half). Change `platform/catalog.py`, `main.py`, `api_models.py`, `ledger/reporting.py`, `ledger/reports.py`.
@@ -323,6 +325,8 @@ Session body (also returned for a bearer credential, with `user` and `csrf_token
 **Stream.** A. **Depends on.** 2.
 
 ### Step 11. Retire, reactivate, and duplicate warnings (2.2)
+
+> **Built 2 January 2027 in migration 015 (`shop_upkeep`),** simpler than below: `PUT .../retired` both ways; the look-alike warning is still to do.
 
 **Goal.** Retired records leave the pickers but stay in history, and the owner is warned of look-alike records.
 
@@ -548,6 +552,8 @@ Session body (also returned for a bearer credential, with `user` and `csrf_token
 
 ### Step 24. Drafts: list, resume, discard, stale (2.5)
 
+> **Built 2 January 2027 in migration 015 (`shop_upkeep`),** simpler than below: `ledger/open_drafts.py`: opening a draft saves a fresh revision instead of an unsaved recompute; there is no stale flag, the page shows the day it was started.
+
 **Goal.** The owner finds an abandoned draft, resumes it, or discards it, and a correction leaves no unusable replacement draft.
 
 **Files.** Migration M12 (023). Create `services/api/enterlogue/ledger/open_drafts.py`. Change `ledger/drafts.py`, `ledger/entries.py`, `ledger/settlements.py`, `ledger/posting/__init__.py` (`confirm`), `main.py`, `api_models.py`.
@@ -567,6 +573,8 @@ Session body (also returned for a bearer credential, with `user` and `csrf_token
 **Stream.** A. **Depends on.** 7 (owner-only read policy).
 
 ### Step 25. Web: the Drafts page (2.5)
+
+> **Built 2 January 2027 in migration 015 (`shop_upkeep`),** simpler than below: `components/Drafts.tsx`; a reversal is discarded there and started again from its receipt.
 
 **Goal.** A page that lists open drafts, flags stale ones, and resumes or discards each.
 

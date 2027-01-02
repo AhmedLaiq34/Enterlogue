@@ -12,10 +12,11 @@ from .ledger.review import valid_id
 
 # Fallback (build plan, section 3): a party with no payment days of its own is given these.
 DEFAULT_PAYMENT_DAYS = 15
-PROFILE_FIELDS = ("phone", "address", "notes", "payment_days", "credit_limit_paisa")
+PROFILE_FIELDS = ("phone", "address", "notes", "payment_days", "credit_limit_paisa", "groups")
 BUCKETS = ("not_due_paisa", "days_1_30_paisa", "days_31_60_paisa", "days_over_60_paisa")
 _PARTY = """SELECT p.id::text, p.name, p.role, p.aliases, f.phone, f.address, f.notes, f.payment_days,
-                   f.credit_limit_paisa, coalesce(f.version, 0) AS version
+                   f.credit_limit_paisa, coalesce(f.groups, '{}') AS groups, coalesce(f.version, 0) AS version,
+                   p.retired_at IS NOT NULL AS retired
             FROM public.parties p LEFT JOIN public.party_profiles f ON (f.shop_id, f.party_id) = (p.shop_id, p.id)
             WHERE p.shop_id = %s"""
 _FOLLOWUP = """SELECT f.id::text, f.party_id::text, p.name, p.role, f.kind, f.note, f.due_date::text,
@@ -117,7 +118,7 @@ def _record(party, balances, documents, today):
 
 def overview(conn, shop_id, role, today):
     """Every customer (or supplier), those with the longest overdue money first, and the follow-ups to do."""
-    parties = conn.execute(_PARTY + " AND p.role = %s", (shop_id, role)).fetchall()
+    parties = conn.execute(_PARTY + " AND p.role = %s AND p.retired_at IS NULL", (shop_id, role)).fetchall()
     balances, documents = _open_documents(conn, shop_id)
     rows = [_record(party, balances, documents, today) for party in parties]
     rows.sort(key=lambda row: (-row["days_late"], -row["balance_paisa"], row["name"].lower()))
@@ -143,17 +144,19 @@ def save_profile(conn, shop_id, actor_id, party_id, version, fields):
     values["phone"] = phone_number(values["phone"])
     for name in ("address", "notes"):
         values[name] = (values[name] or "").strip() or None
+    groups = [" ".join(name.split()) for name in values["groups"] or [] if name.strip()]
+    values["groups"] = list({name.lower(): name for name in reversed(groups)}.values())[::-1]
     row = {**values, "shop": shop_id, "party": party["id"], "actor": actor_id, "version": version}
     if version == 0:
         saved = conn.execute(
             """INSERT INTO public.party_profiles
-                   (shop_id, party_id, phone, address, notes, payment_days, credit_limit_paisa, updated_by)
+                   (shop_id, party_id, phone, address, notes, payment_days, credit_limit_paisa, groups, updated_by)
                VALUES (%(shop)s, %(party)s, %(phone)s, %(address)s, %(notes)s, %(payment_days)s,
-                       %(credit_limit_paisa)s, %(actor)s) ON CONFLICT DO NOTHING RETURNING version""", row).fetchone()
+                       %(credit_limit_paisa)s, %(groups)s, %(actor)s) ON CONFLICT DO NOTHING RETURNING version""", row).fetchone()
     else:
         saved = conn.execute(
             """UPDATE public.party_profiles SET phone = %(phone)s, address = %(address)s, notes = %(notes)s,
-                   payment_days = %(payment_days)s, credit_limit_paisa = %(credit_limit_paisa)s,
+                   payment_days = %(payment_days)s, credit_limit_paisa = %(credit_limit_paisa)s, groups = %(groups)s,
                    version = version + 1, updated_by = %(actor)s, updated_at = statement_timestamp()
                WHERE shop_id = %(shop)s AND party_id = %(party)s AND version = %(version)s RETURNING version""",
             row).fetchone()
@@ -195,6 +198,15 @@ _REMINDERS = {
 }
 
 
+def _message(conn, shop_id, party, language):
+    shop = conn.execute("SELECT name FROM public.shops WHERE id = %s", (shop_id,)).fetchone()["name"]
+    opening, late, close = _REMINDERS[language]
+    text = (opening + (late if party["overdue_paisa"] else "") + close).format(
+        name=party["name"], shop=shop, balance=rupees(party["balance_paisa"]), overdue=rupees(party["overdue_paisa"]))
+    url = f"https://wa.me/{party['phone'][1:]}?text={quote(text)}" if party["phone"] else None
+    return {"text": text, "phone": party["phone"], "url": url}
+
+
 def reminder(conn, shop_id, party_id, language, today):
     """The message and a link that opens it in the owner's own WhatsApp. The owner presses Send there."""
     party = detail(conn, shop_id, party_id, today)
@@ -202,9 +214,16 @@ def reminder(conn, shop_id, party_id, language, today):
         raise Problem(422, "Payment reminders are for customers.")
     if party["balance_paisa"] <= 0:
         raise Problem(409, f"{party['name']} owes nothing, so there is nothing to remind them about.")
-    shop = conn.execute("SELECT name FROM public.shops WHERE id = %s", (shop_id,)).fetchone()["name"]
-    opening, late, close = _REMINDERS[language]
-    text = (opening + (late if party["overdue_paisa"] else "") + close).format(
-        name=party["name"], shop=shop, balance=rupees(party["balance_paisa"]), overdue=rupees(party["overdue_paisa"]))
-    url = f"https://wa.me/{party['phone'][1:]}?text={quote(text)}" if party["phone"] else None
-    return {"text": text, "phone": party["phone"], "url": url}
+    return _message(conn, shop_id, party, language)
+
+
+def reminders(conn, shop_id, language, today):
+    """A reminder for every customer with money past its due date, the latest first, and when each was last reminded."""
+    last = {row["party_id"]: row["on"] for row in conn.execute(
+        """SELECT party_id::text, max((created_at AT TIME ZONE 'Asia/Karachi')::date)::text AS on
+           FROM public.party_followups WHERE shop_id = %s AND kind = 'reminder' GROUP BY party_id""", (shop_id,)).fetchall()}
+    return [{"party_id": party["id"], "name": party["name"], "groups": party["groups"],
+             "overdue_paisa": party["overdue_paisa"], "last_reminded": last.get(party["id"]),
+             **_message(conn, shop_id, party, language)}
+            for party in overview(conn, shop_id, "customer", today)["parties"]
+            if party["overdue_paisa"] and party["balance_paisa"] > 0]

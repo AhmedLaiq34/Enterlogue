@@ -33,6 +33,7 @@ export interface PartyRecord extends Party, Ages {
   notes: string | null;
   payment_days: number | null;
   credit_limit_paisa: number | null;
+  groups: string[];
   version: number;
   balance_paisa: number;
   overdue_paisa: number;

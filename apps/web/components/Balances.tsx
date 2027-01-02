@@ -61,7 +61,10 @@ export function Balances({
               <tbody>
                 {summary.stock.map((item) => (
                   <tr key={item.product_id}>
-                    <th scope="row">{item.name}</th>
+                    <th scope="row">
+                      {item.name}
+                      {item.low && <span className="badge late">Low</span>}
+                    </th>
                     <td>{item.quantity}</td>
                     <td>{item.unit}</td>
                   </tr>

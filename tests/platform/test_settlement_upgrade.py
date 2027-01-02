@@ -11,7 +11,6 @@ from psycopg.rows import dict_row
 from enterlogue.ledger import confirm
 from enterlogue.ledger.drafts import insert_draft, save_revision
 from enterlogue.platform import manage
-from enterlogue.platform.catalog import catalog
 from enterlogue.platform.db import session
 
 
@@ -45,7 +44,7 @@ def test_upgrade_preserves_in_flight_merchandise_review(request, tmp_path, monke
         shop, actor = str(identity["shop_id"]), str(identity["actor_id"])
         conn.execute("SELECT set_config('app.shop_id', %s, true), set_config('app.token_hash', %s, true)",
                      (shop, digest))
-        product = catalog(conn, shop)["products"][0]
+        product = conn.execute("SELECT id FROM products").fetchone()  # today's catalogue reads later columns
         # Saved as the old code saved it. The preview that create_draft now makes reads the journal, which
         # schema 3 does not keep: the shop's cash was a column then.
         draft_id = insert_draft(conn, shop, actor, "Bought one bottle")

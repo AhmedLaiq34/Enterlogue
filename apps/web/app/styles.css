@@ -769,6 +769,37 @@ tbody tr:last-child > * {
     transition: none;
   }
 }
+a.btn {
+  text-decoration: none;
+}
+.groups {
+  display: block;
+  color: var(--muted);
+  font-weight: 400;
+}
+.retired {
+  margin-top: 14px;
+}
+.toolbar select {
+  border: 1px solid #c9d0c1;
+  border-radius: 7px;
+  padding: 8px 10px;
+  min-height: 40px;
+  background: white;
+}
+/* The pages scroll inside the sidebar, so leaving is always in reach. */
+@media (min-width: 741px) {
+  .sidebar {
+    overflow: hidden;
+  }
+  .sidebar nav {
+    flex: 0 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: #cdd5c6 transparent;
+  }
+}
 .late-amount {
   color: #915a35;
   font-weight: 600;

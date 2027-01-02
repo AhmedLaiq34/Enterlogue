@@ -130,6 +130,11 @@ def test_upgrade_from_schema_8_keeps_every_balance_and_opens_each_shop(request, 
     assert {k: v for k, v in after.items() if k not in ("cash", "opening_equity")} == {
         k: v for k, v in accounts.items() if k not in ("cash", "opening_equity")}
     assert after["cash"] == accounts["cash"] + 100000 and after["opening_equity"] == -100000
+    # Posting reads columns that later migrations add, so they are applied before the draft is approved.
+    for migration in source.glob("*.sql"):
+        copyfile(migration, tmp_path / migration.name)
+    with psycopg.connect(dsn) as conn:
+        manage.migrate(conn)
     with session(token) as (conn, shop_id, actor_id):
         first = conn.execute("SELECT min(posting_seq) AS n FROM ledger_events").fetchone()["n"]
         assert first == 0

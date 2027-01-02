@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import {
   Package,
   Plus,
@@ -11,7 +11,10 @@ import {
   fromPkr,
   money,
   sendJson,
+  toPkr,
   type Catalog,
+  type Party,
+  type Product,
 } from "../lib/api";
 import { useCan } from "../lib/session";
 import { errorMessage } from "../lib/errorMessage";
@@ -31,11 +34,68 @@ function CataloguePanel({
 }) {
   const isProduct = kind === "product";
   const writes = useCan("catalogue.write");
+  const path = isProduct ? "/api/products" : "/api/parties";
+  const [editing, setEditing] = useState<Product | Party | null>(null);
+  const product = editing && "unit" in editing ? editing : null;
+  const [asking, setAsking] = useState<string | null>(null); // the record to retire, asked once more
+  const [retired, setRetired] = useState<(Product | Party)[] | null>(null); // null until asked for
   const [busy, setBusy] = useState(false);
   const [success, setSuccess] = useState("");
   const [error, setError] = useState("");
   const count = isProduct ? catalog.products.length : catalog.parties.length;
   const label = isProduct ? "product" : "party";
+
+  const loadRetired = async () => {
+    const gone = await api<Catalog>(token, "/api/catalog?retired=true");
+    setRetired(isProduct ? gone.products : gone.parties);
+  };
+  useEffect(() => setAsking(null), [catalog]);
+  async function setUse(record: Product | Party, out: boolean) {
+    if (busy) return;
+    setBusy(true);
+    setSuccess("");
+    setError("");
+    try {
+      await api(token, `${path}/${record.id}/retired`, sendJson("PUT", { version: record.version, retired: out }));
+      setSuccess(out ? `${record.name} is retired. Its history stays.` : `${record.name} is back in use.`);
+      setEditing(null);
+      if (retired) await loadRetired();
+      await onChanged();
+    } catch (cause) {
+      setError(errorMessage(cause));
+    } finally {
+      setBusy(false);
+    }
+  }
+  const actions = (record: Product | Party) =>
+    writes && (
+      <td>
+        <div className="toolbar">
+          <button
+            type="button"
+            className="btn quiet"
+            disabled={busy}
+            aria-label={`Edit ${record.name}`}
+            onClick={() => {
+              setEditing(record);
+              setSuccess("");
+              setError("");
+            }}
+          >
+            Edit
+          </button>
+          <button
+            type="button"
+            className={`btn ${asking === record.id ? "primary" : "quiet"}`}
+            disabled={busy}
+            aria-label={asking === record.id ? `Yes, retire ${record.name}` : `Retire ${record.name}`}
+            onClick={() => (asking === record.id ? void setUse(record, true) : setAsking(record.id))}
+          >
+            {asking === record.id ? "Yes, retire" : "Retire"}
+          </button>
+        </div>
+      </td>
+    );
 
   async function create(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -50,7 +110,7 @@ function CataloguePanel({
       .filter(Boolean);
     setSuccess("");
     setError("");
-    if (!name || (isProduct && !value("unit"))) {
+    if (!name || (isProduct && !editing && !value("unit"))) {
       setError(
         isProduct ? "Enter a product name and a unit." : "Enter a party name.",
       );
@@ -65,16 +125,22 @@ function CataloguePanel({
     }
     setBusy(true);
     try {
-      const body = isProduct
-        ? { name, aliases, unit: value("unit"), sale_price_paisa: price }
-        : { name, aliases, role: value("role") };
-      await api(
-        token,
-        isProduct ? "/api/products" : "/api/parties",
-        sendJson("POST", body),
-      );
-      form.reset();
-      setSuccess(`Added ${name} to the catalogue.`);
+      const common = isProduct
+        ? { name, aliases, sale_price_paisa: price, reorder_level: value("reorder") || null }
+        : { name, aliases };
+      if (editing) {
+        await api(token, `${path}/${editing.id}`, sendJson("PUT", { ...common, version: editing.version }));
+        setEditing(null);
+        setSuccess(`Saved ${name}.`);
+      } else {
+        await api(
+          token,
+          path,
+          sendJson("POST", isProduct ? { ...common, unit: value("unit") } : { ...common, role: value("role") }),
+        );
+        form.reset();
+        setSuccess(`Added ${name} to the catalogue.`);
+      }
       try {
         await onChanged();
       } catch (refreshError) {
@@ -95,7 +161,7 @@ function CataloguePanel({
         <div className="card-head">
           <div>
             <p className="eyebrow">Shop setup</p>
-            <h2 className="section-title">Add a {label}</h2>
+            <h2 className="section-title">{editing ? `Edit ${editing.name}` : `Add a ${label}`}</h2>
           </div>
           {isProduct ? (
             <Package size={22} aria-hidden="true" />
@@ -103,11 +169,12 @@ function CataloguePanel({
             <Users size={22} aria-hidden="true" />
           )}
         </div>
-        <form className="stack" onSubmit={create}>
+        <form className="stack" onSubmit={create} key={editing?.id ?? "new"}>
           <label className="field">
             {isProduct ? "Product name" : "Party name"}
             <input
               name="name"
+              defaultValue={editing?.name}
               placeholder={
                 isProduct ? "e.g. Full Cream Milk 1 L" : "e.g. Aslam"
               }
@@ -121,15 +188,17 @@ function CataloguePanel({
                 Base unit
                 <input
                   name="unit"
+                  defaultValue={product?.unit}
                   placeholder="e.g. bottle"
                   required
-                  disabled={busy}
+                  disabled={busy || !!editing}
                 />
               </label>
               <label className="field">
                 Sale price (PKR)
                 <input
                   name="price"
+                  defaultValue={product ? toPkr(product.sale_price_paisa) : undefined}
                   type="number"
                   min="0"
                   step="0.01"
@@ -138,11 +207,21 @@ function CataloguePanel({
                   disabled={busy}
                 />
               </label>
+              <label className="field">
+                Tell me when stock falls to (optional)
+                <input
+                  name="reorder"
+                  inputMode="decimal"
+                  defaultValue={product?.reorder_level ?? undefined}
+                  placeholder="e.g. 5"
+                  disabled={busy}
+                />
+              </label>
             </div>
           ) : (
             <label className="field">
               Party role
-              <select name="role" disabled={busy}>
+              <select name="role" disabled={busy || !!editing} defaultValue={editing && "role" in editing ? editing.role : undefined}>
                 <option value="customer">Customer</option>
                 <option value="supplier">Supplier</option>
               </select>
@@ -152,6 +231,7 @@ function CataloguePanel({
             Aliases (optional)
             <input
               name="aliases"
+              defaultValue={editing?.aliases.join(", ")}
               placeholder={
                 isProduct ? "e.g. milk, doodh" : "Other names used in the shop"
               }
@@ -169,11 +249,16 @@ function CataloguePanel({
               {success}
             </p>
           )}
-          <div>
+          <div className="toolbar">
             <button className="btn primary" type="submit" disabled={busy}>
-              <Plus size={16} aria-hidden="true" />
-              {busy ? "Adding…" : `Add ${label}`}
+              {!editing && <Plus size={16} aria-hidden="true" />}
+              {busy ? "Saving…" : editing ? "Save changes" : `Add ${label}`}
             </button>
+            {editing && (
+              <button className="btn secondary" type="button" disabled={busy} onClick={() => setEditing(null)}>
+                Cancel
+              </button>
+            )}
           </div>
         </form>
       </section>}
@@ -205,6 +290,7 @@ function CataloguePanel({
                     <th scope="col">Role</th>
                   )}
                   <th scope="col">Aliases</th>
+                  {writes && <th scope="col">Change</th>}
                 </tr>
               </thead>
               <tbody>
@@ -215,6 +301,7 @@ function CataloguePanel({
                         <td>{product.unit}</td>
                         <td>{money(product.sale_price_paisa)}</td>
                         <td>{product.aliases.join(", ") || "—"}</td>
+                        {actions(product)}
                       </tr>
                     ))
                   : catalog.parties.map((party) => (
@@ -224,10 +311,38 @@ function CataloguePanel({
                           {party.role === "supplier" ? "Supplier" : "Customer"}
                         </td>
                         <td>{party.aliases.join(", ") || "—"}</td>
+                        {actions(party)}
                       </tr>
                     ))}
               </tbody>
             </table>
+          </div>
+        )}
+        {writes && (
+          <div className="retired">
+            <button
+              type="button"
+              className="text-btn"
+              aria-expanded={!!retired}
+              onClick={() =>
+                retired ? setRetired(null) : void loadRetired().catch((cause) => setError(errorMessage(cause)))
+              }
+            >
+              {retired ? "Hide retired" : "Show retired"}
+            </button>
+            {retired?.length === 0 && <p className="empty">Nothing is retired.</p>}
+            {retired && retired.length > 0 && (
+              <ul className="followups" aria-label="Retired">
+                {retired.map((record) => (
+                  <li key={record.id}>
+                    <span dir="auto">{record.name}</span>
+                    <button type="button" className="btn secondary" disabled={busy} onClick={() => void setUse(record, false)}>
+                      Bring back
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
         )}
       </section>

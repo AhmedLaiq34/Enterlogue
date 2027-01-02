@@ -202,8 +202,8 @@ Written 5 December 2026 for this plan, each detailing one part of it and changin
 | 012 | `accounts_and_sessions` | Phase 2 M1 |
 | 013 | `shops_and_members` | Phase 2 M2 |
 | 014 | `customer_records` | Customer records (built 31 December 2026) |
-| 015 | `reader_grants` | Phase 2 M3 |
-| 016 | `catalogue_maintenance` | Phase 2 M4 |
+| 015 | `shop_upkeep` | Catalogue edits and retiring, reorder levels, draft discard, leads and customer groups (built 2 January 2027) |
+| 016 | `reader_grants` | Phase 2 M3 |
 | 017 | `expense_categories` | Phase 2 M5 |
 | 018 | `ask_views_catalogue` | Phase 2 M6 |
 | 019 | `aliases` | Phase 2 M7 |
@@ -211,14 +211,13 @@ Written 5 December 2026 for this plan, each detailing one part of it and changin
 | 021 | `ask_view_aliases` | Phase 2 M9 |
 | 022 | `packs` | Phase 2 M10 |
 | 023 | `ask_views_packs` | Phase 2 M11 |
-| 024 | `draft_discard` | Phase 2 M12 |
-| 025 | `interpretations_clarify` | Phase 3 A11 |
-| 026 | `voice_transcriptions` | Phase 5 step 5.4 |
-| 027 | `telegram_links` | Phase 6 step 6.9 |
-| 028 | `audit_channel` | Phase 6 step 6.10 |
-| 029 | `entry_documents_grants` | Phase 3 B6, only if needed |
+| 024 | `interpretations_clarify` | Phase 3 A11 |
+| 025 | `voice_transcriptions` | Phase 5 step 5.4 |
+| 026 | `telegram_links` | Phase 6 step 6.9 |
+| 027 | `audit_channel` | Phase 6 step 6.10 |
+| 028 | `entry_documents_grants` | Phase 3 B6, only if needed |
 
-`customer_records` took 014 on 31 December 2026, so every later number moved up by one. **A phase plan written before that date still shows the old number for 014 to 028: add one.**
+`shop_upkeep` took 015 on 2 January 2027 and did the work of `catalogue_maintenance` and `draft_discard`, which are gone from the list: `reader_grants` is now 016, 017 to 023 keep the numbers shown here, and those after them moved down by one. `customer_records` took 014 on 31 December 2026, so every later number moved up by one. **A phase plan written before that date still shows the old number for 014 to 028: add one.**
 
 Rules:
 

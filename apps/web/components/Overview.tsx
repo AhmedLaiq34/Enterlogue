@@ -37,6 +37,7 @@ export default function Overview({
   navigate: (view: "balances" | "capture") => void;
 }) {
   const writes = useCan("entry.draft");
+  const low = summary.stock.filter((item) => item.low);
   return (
     <div className="stack">
       {writes && <section className="entry-banner">
@@ -90,6 +91,25 @@ export default function Overview({
           ))}
         </div>
       </section>
+
+      {low.length > 0 && (
+        <section className="card" aria-label="Running low">
+          <div className="section-line">
+            <h2 className="section-title">Running low</h2>
+            <span className="badge late">{low.length}</span>
+          </div>
+          <ul className="followups">
+            {low.map((item) => (
+              <li key={item.product_id}>
+                <strong dir="auto">{item.name}</strong>
+                <span>
+                  {item.quantity} {item.unit} left, reorder at {item.reorder_level}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <section className="card recent-card" aria-labelledby="overview-recent">
         <div className="section-line">
